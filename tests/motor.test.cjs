@@ -82,6 +82,8 @@ t('cor da situação', () => {
   const s = M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', razao_social: 'NORTE SUL S.A.' }, linha);
   assert.strictEqual(s.tom, 'warn');
   assert.strictEqual(s.especial, 'Recuperação judicial');
+  assert.strictEqual(s.rotulo, 'Recuperação judicial', 'o rótulo é a situação real, não Ativa');
+  assert.strictEqual(s.receita, 'Ativa');
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', situacao_especial: 'RECUPERACAO JUDICIAL' }, linha).especial, 'Recuperação judicial', 'um alerta só');
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }, ['FALIDA', '2020-01-01', 'X']).tom, 'crit');
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }, null).tom, 'ok');

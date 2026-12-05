@@ -3772,7 +3772,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.4.0';
+const VERSAO_APP = '0.4.1';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -3915,7 +3915,9 @@ function classificarSituacao(d, cvm) {
   // o mesmo alerta de duas fontes aparece uma vez, com acento quando alguma fonte tem
   const unicos = new Map();
   for (const a of alertas) { const k = sem(a.texto); if (!unicos.has(k) || /[^\x00-\x7f]/.test(a.texto)) unicos.set(k, a.texto); }
-  return { tom, rotulo: titulo(desc) || 'Sem dado', especial: [...unicos.values()].join(', '), alertas };
+  // o rótulo é a situação real: com alerta, o alerta ("Recuperação judicial"), não o "Ativa" da Receita
+  const especial = [...unicos.values()].join(', ');
+  return { tom, rotulo: especial || titulo(desc) || 'Sem dado', receita: titulo(desc) || 'Sem dado', especial, alertas };
 }
 
 // Organiza a resposta bruta em seções de campos { rotulo, valor }, mais as tabelas de CNAEs, sócios e regime.
@@ -3937,7 +3939,8 @@ function organizarFicha(d, cvm, cvmLido) {
       ['Ente federativo responsável', d.ente_federativo_responsavel],
     ] },
     { id: 'situacao', titulo: 'Situação cadastral', campos: [
-      ['Situação', titulo(d.descricao_situacao_cadastral)],
+      ['Situação', ''],
+      ['Situação na Receita', titulo(d.descricao_situacao_cadastral)],
       ['Desde', fmtData(d.data_situacao_cadastral)],
       ['Motivo', titulo(d.descricao_motivo_situacao_cadastral)],
       ['Situação especial', d.situacao_especial],
@@ -4109,7 +4112,8 @@ if (window.Grin && Grin.ICONS) Grin.ICONS.aranha = '<circle cx="12" cy="14" r="3
 
 /* Situação: badge com cor, ícone e texto */
 const ICONE_TOM = { ok: 'check-circle', warn: 'alert-triangle', crit: 'alert-circle' };
-const badgeSituacao = (s) => `<span class="badge ${s.tom}"><i data-icon="${ICONE_TOM[s.tom]}"></i>${esc(s.rotulo)}${s.especial ? ' · ' + esc(s.especial) : ''}</span>`;
+// fichas salvas antes da 0.4.1 não têm `receita`: o rótulo delas era o da Receita, e o alerta vinha em `especial`
+const badgeSituacao = (s) => `<span class="badge ${s.tom}"><i data-icon="${ICONE_TOM[s.tom]}"></i>${esc(s.receita === undefined ? s.especial || s.rotulo : s.rotulo)}</span>`;
 
 /* Consultas salvas: IndexedDB do navegador (banco webb, loja consultas) */
 const BANCO = {
@@ -4258,7 +4262,7 @@ function htmlUm() {
 }
 
 function htmlFicha(f, fonte) {
-  const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao({ ...f.situacao, especial: '' })}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
+  const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
   const cartao = (titulo, corpo, extra = '', largo = false) => `<article class="card${largo ? ' largo' : ''}"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}</div></header><div class="card-body">${corpo}</div></article>`;
   const tabela = (cols, linhas) => `<table class="table"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
   const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição', 'Tipo'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td>${esc(c.descricao)}</td><td>${c.principal ? '<span class="badge">Principal</span>' : 'Secundária'}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
@@ -4367,12 +4371,12 @@ function abasExcel(itens) {
   const ok = itens.filter((x) => x.ficha);
   const empresas = {
     nome: 'Empresas',
-    colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 40 }, { t: 'Nome fantasia', l: 26 }, { t: 'Situação', l: 12 }, { t: 'Cor da situação', l: 12 }, { t: 'Situação especial', l: 20 }, { t: 'Matriz ou filial', l: 12 }, { t: 'Natureza jurídica', l: 30 }, { t: 'Porte', l: 14 }, { t: 'Capital social', tipo: 'rs', l: 18 }, { t: 'Início da atividade', l: 14 }, { t: 'CNAE principal', l: 12 }, { t: 'Atividade principal', l: 40 }, { t: 'Município', l: 20 }, { t: 'UF', l: 6 }, { t: 'CEP', l: 11 }, { t: 'Logradouro', l: 36 }, { t: 'Bairro', l: 18 }, { t: 'Telefone', l: 16 }, { t: 'E-mail', l: 28 }, { t: 'Simples', l: 9 }, { t: 'MEI', l: 7 }, { t: 'Regime tributário', l: 18 }, { t: 'Ano do regime', tipo: 'ano', l: 10 }, { t: 'Fonte', l: 14 }, { t: 'Erro', l: 30 }],
+    colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 40 }, { t: 'Nome fantasia', l: 26 }, { t: 'Situação', l: 22 }, { t: 'Cor da situação', l: 12 }, { t: 'Situação na Receita', l: 14 }, { t: 'Matriz ou filial', l: 12 }, { t: 'Natureza jurídica', l: 30 }, { t: 'Porte', l: 14 }, { t: 'Capital social', tipo: 'rs', l: 18 }, { t: 'Início da atividade', l: 14 }, { t: 'CNAE principal', l: 12 }, { t: 'Atividade principal', l: 40 }, { t: 'Município', l: 20 }, { t: 'UF', l: 6 }, { t: 'CEP', l: 11 }, { t: 'Logradouro', l: 36 }, { t: 'Bairro', l: 18 }, { t: 'Telefone', l: 16 }, { t: 'E-mail', l: 28 }, { t: 'Simples', l: 9 }, { t: 'MEI', l: 7 }, { t: 'Regime tributário', l: 18 }, { t: 'Ano do regime', tipo: 'ano', l: 10 }, { t: 'Fonte', l: 14 }, { t: 'Erro', l: 30 }],
     linhas: itens.map((x) => {
       const f = x.ficha;
       if (!f) return [formatarCNPJ(x.cnpj), '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', x.erro || 'Não buscado'];
       const cor = { ok: 'Verde', warn: 'Amarelo', crit: 'Vermelho' }[f.situacao.tom];
-      return [formatarCNPJ(f.cnpj), f.razao, f.fantasia, f.situacao.rotulo, cor, f.situacao.especial, campoF(f, 'identificacao', 'Matriz ou filial'), campoF(f, 'identificacao', 'Natureza jurídica'), f.porte, x.bruto && x.bruto.capital_social != null ? Number(x.bruto.capital_social) : '', campoF(f, 'identificacao', 'Início da atividade'), f.cnaes[0] ? f.cnaes[0].codigo : '', f.cnaes[0] ? f.cnaes[0].descricao : '', f.municipio, f.uf, campoF(f, 'endereco', 'CEP'), campoF(f, 'endereco', 'Logradouro'), campoF(f, 'endereco', 'Bairro'), campoF(f, 'contato', 'Telefone'), campoF(f, 'contato', 'E-mail'), campoF(f, 'simples', 'Optante pelo Simples'), campoF(f, 'simples', 'MEI'), f.regime[0] ? f.regime[0].forma : '', f.regime[0] ? f.regime[0].ano : '', x.fonte || '', ''];
+      return [formatarCNPJ(f.cnpj), f.razao, f.fantasia, f.situacao.receita === undefined ? f.situacao.especial || f.situacao.rotulo : f.situacao.rotulo, cor, f.situacao.receita || f.situacao.rotulo, campoF(f, 'identificacao', 'Matriz ou filial'), campoF(f, 'identificacao', 'Natureza jurídica'), f.porte, x.bruto && x.bruto.capital_social != null ? Number(x.bruto.capital_social) : '', campoF(f, 'identificacao', 'Início da atividade'), f.cnaes[0] ? f.cnaes[0].codigo : '', f.cnaes[0] ? f.cnaes[0].descricao : '', f.municipio, f.uf, campoF(f, 'endereco', 'CEP'), campoF(f, 'endereco', 'Logradouro'), campoF(f, 'endereco', 'Bairro'), campoF(f, 'contato', 'Telefone'), campoF(f, 'contato', 'E-mail'), campoF(f, 'simples', 'Optante pelo Simples'), campoF(f, 'simples', 'MEI'), f.regime[0] ? f.regime[0].forma : '', f.regime[0] ? f.regime[0].ano : '', x.fonte || '', ''];
     }),
   };
   const socios = { nome: 'Sócios', colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 36 }, { t: 'Nome', l: 36 }, { t: 'Qualificação', l: 26 }, { t: 'Documento', l: 16 }, { t: 'Entrada', l: 12 }, { t: 'Faixa etária', l: 20 }, { t: 'Representante', l: 30 }], linhas: [] };

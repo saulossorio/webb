@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.1] - 2026-12-05
+### Mudado
+- A situação mostra o estado real: uma empresa em recuperação judicial aparece como “Recuperação judicial”, não “Ativa”. O “Ativa” da Receita fica na linha Situação na Receita (na ficha e no Excel).
+
 ## [0.4.0] - 2026-12-05
 ### Corrigido
 - Empresas em recuperação judicial apareciam como ativas, em verde, porque a Receita quase nunca registra a recuperação. A cor agora junta a Receita, o nome da empresa e a situação na CVM (companhias abertas); a ficha ganhou a linha Situação na CVM.
