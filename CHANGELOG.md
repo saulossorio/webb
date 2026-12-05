@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.5.1] - 2026-12-05
+### Corrigido
+- Situação escrita com acento quando vem da Receita ou do nome ("Recuperação judicial", não "Recuperacao judicial").
+
 ## [0.5.0] - 2026-12-05
 ### Mudado
 - Movimento com as durações e curvas do Grin, como no Vezen: troca de tela e de aba com o conteúdo entrando pela direita; a ficha e a lista entram subindo; na busca da lista, a barra anda e só a linha que muda é redesenhada. Quem pede menos animação recebe tudo na hora.

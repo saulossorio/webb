@@ -3797,7 +3797,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.5.0';
+const VERSAO_APP = '0.5.1';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -3925,7 +3925,9 @@ const titulo = (s) => String(s || '').toLowerCase().replace(/(^|[\s/(-])([a-zà-
 const sem = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const tomAlerta = (t) => (/FALEN|FALID|LIQUIDA|EXTINC|ENCERRA/.test(sem(t)) ? 'crit' : 'warn');
 const PIOR = { ok: 0, warn: 1, crit: 2 };
-const frase = (t) => { const x = String(t || '').trim().toLowerCase(); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
+// a Receita escreve sem acento ("RECUPERACAO JUDICIAL"); os termos de situação voltam com acento
+const ACENTOS = { recuperacao: 'recuperação', liquidacao: 'liquidação', falencia: 'falência', extincao: 'extinção', intervencao: 'intervenção', operacao: 'operação' };
+const frase = (t) => { const x = String(t || '').trim().toLowerCase().replace(/[a-zç]+/g, (w) => ACENTOS[w] || w); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
 function classificarSituacao(d, cvm) {
   const desc = sem(d.descricao_situacao_cadastral);
   const cod = Number(d.situacao_cadastral);
