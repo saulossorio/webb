@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.11.0] - 2026-12-05
+### Adicionado
+- OpenCNPJ como terceira base de reserva do CNPJ.
+- Site da empresa na ficha, pelo domínio do e-mail (CNPJá), com a confirmação do dono no Registro.br; Montar dorks já leva o site.
+- Cartão Inscrições estaduais (CNPJ.ws), com a UF e se está ativa.
+- Site e inscrições ativas no Excel da ficha.
+### Mudado
+- Dados financeiros logo depois da situação, na ficha.
+
 ## [0.10.1] - 2026-12-05
 ### Adicionado
 - Ajuda > Dados públicos e atualização: a data de cada arquivo de dados, como funciona a atualização automática e o passo a passo para atualizar à mão, pelo GitHub ou no computador.

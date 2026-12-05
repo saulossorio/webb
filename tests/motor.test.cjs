@@ -111,6 +111,17 @@ t('dados financeiros: companhia aberta, banco e empresa fechada', () => {
   assert.strictEqual(M.fmtCompacto(497549000000), 'R$ 497,5 bi');
 });
 
+t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
+  const o = { cnpj: '11222333000181', razao_social: 'NORTE SUL S.A.', situacao_cadastral: 'Ativa', matriz_filial: 'Matriz', cnae_principal: '8230001', cnaes_secundarios: ['7319002'], capital_social: '1500000,50', telefones: [{ ddd: '11', numero: '30001000', is_fax: false }], opcao_simples: 'N', QSA: [{ nome_socio: 'ANA LIMA', qualificacao_socio: 'Diretor', cnpj_cpf_socio: '***123456**' }] };
+  const f = M.organizarFicha(M.deOpenCNPJ(o));
+  assert.strictEqual(f.situacao.tom, 'ok');
+  assert.strictEqual(f.cnaes[0].codigo, '8230-0/01');
+  assert.strictEqual(f.socios[0].nome, 'ANA LIMA');
+  assert.ok(f.secoes.find((x) => x.id === 'identificacao').campos.find((c) => c.rotulo === 'Capital social').valor.includes('1.500.000,50'));
+  assert.strictEqual(M.dominioDoEmail('contato@nortesul.com.br'), 'nortesul.com.br');
+  assert.strictEqual(M.dominioDoEmail('fulano@gmail.com'), '', 'e-mail pessoal não é site');
+});
+
 t('ficha organizada', () => {
   const f = M.organizarFicha(require('./dados/ficha-ficticia.json'));
   const campo = (s, r) => f.secoes.find((x) => x.id === s).campos.find((c) => c.rotulo === r).valor;
