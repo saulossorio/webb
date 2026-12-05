@@ -9,7 +9,7 @@
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.14, copiado de https://github.com/saulossorio/grin/releases/tag/v3.14 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.15, copiado de https://github.com/saulossorio/grin/releases/tag/v3.15 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -106,7 +106,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.14 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.15 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -2136,11 +2136,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.14 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.15 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.14';
+Grin.version = '3.15';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3743,6 +3743,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .lista-rodape .row { gap: var(--space-2); }
 .ficha .fonte { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
 .ficha .fonte svg { width: 12px; height: 12px; }
+.grupo-sub { font-size: var(--text-sm); margin: var(--space-4) 0 var(--space-2); }
+.grupo-filhas { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--text-sm); }
 .diarios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .diario { padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-soft); }
 .diario:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -3822,8 +3824,8 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.12.1';
-const VERSAO_GRIN = '3.14';
+const VERSAO_APP = '0.13.0';
+const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
 const PAISES = {
@@ -3858,6 +3860,13 @@ function validarCNPJ(v) {
   if (d.length !== 14 || /^(\d)\1{13}$/.test(d)) return false;
   const dv = (n) => { let s = 0, p = n - 7; for (let i = 0; i < n; i++) { s += +d[i] * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
   return dv(12) === +d[12] && dv(13) === +d[13];
+}
+// CNPJ da matriz a partir da raiz (8 dígitos): ordem 0001 e os dígitos verificadores
+function cnpjMatriz(v) {
+  const b = soDigitos(v).padStart(14, '0').slice(0, 8) + '0001';
+  const dv = (d) => { let s = 0, p = d.length - 7; for (let i = 0; i < d.length; i++) { s += +d[i] * p--; if (p < 2) p = 9; } const r = s % 11; return r < 2 ? 0 : 11 - r; };
+  const d1 = dv(b), d2 = dv(b + d1);
+  return b + d1 + d2;
 }
 const formatarCNPJ = (v) => { const d = soDigitos(v); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(v || ''); };
 
@@ -4120,7 +4129,7 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4318,7 +4327,7 @@ async function textoDoArquivo(arq) {
 const GRUPOS = [
   { id: 'situacao', rot: 'Situação' }, { id: 'financeiro', rot: 'Dados financeiros' }, { id: 'identificacao', rot: 'Identificação' }, { id: 'inscricoes', rot: 'Inscrições estaduais' }, { id: 'endereco', rot: 'Endereço' },
   { id: 'contato', rot: 'Contato' }, { id: 'simples', rot: 'Simples e MEI' }, { id: 'regime', rot: 'Regime tributário' },
-  { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' }, { id: 'diarios', rot: 'Diários oficiais' },
+  { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' }, { id: 'grupo', rot: 'Grupo econômico' }, { id: 'diarios', rot: 'Diários oficiais' },
 ];
 function lerGrupos() { try { const g = JSON.parse(localStorage.getItem('webb.grupos') || 'null'); if (Array.isArray(g)) return new Set(g); } catch (e) { /* sem armazenamento */ } return new Set(GRUPOS.map((g) => g.id)); }
 function gravarGrupos() { try { localStorage.setItem('webb.grupos', JSON.stringify([...UI.grupos])); } catch (e) { /* sem armazenamento: segue sem lembrar */ } }
@@ -4364,6 +4373,9 @@ const COLUNAS = [
   { g: 'regime', t: 'Regime tributário', l: 18, v: (f) => (f.regime[0] ? f.regime[0].forma : ''), h: (f) => (f.regime[0] ? `${esc(f.regime[0].forma)} <small class="text-secondary">${esc(f.regime[0].ano)}</small>` : '') },
   { g: 'regime', t: 'Ano do regime', tipo: 'ano', l: 10, v: (f) => (f.regime[0] ? f.regime[0].ano : '') },
   { g: 'socios', t: 'Sócios', tipo: 'int', l: 8, v: (f) => f.socios.length, h: (f) => String(f.socios.length) },
+  { g: 'grupo', t: 'Código LEI', l: 22, v: (f) => (f.extras && f.extras.grupo ? f.extras.grupo.lei : '') },
+  { g: 'grupo', t: 'Empresa mãe final', l: 34, v: (f) => (f.extras && f.extras.grupo && (f.extras.grupo.maeFinal || f.extras.grupo.maeDireta) ? (f.extras.grupo.maeFinal || f.extras.grupo.maeDireta).nome : '') },
+  { g: 'grupo', t: 'Filhas diretas', tipo: 'int', l: 10, v: (f) => (f.extras && f.extras.grupo ? f.extras.grupo.totalFilhas : '') },
   { g: 'diarios', t: 'Diários oficiais que citam o CNPJ', tipo: 'int', l: 12, v: (f) => (f.extras && f.extras.diarios ? f.extras.diarios.total : '') },
   { t: 'Fonte', l: 14, v: (f, x) => x.fonte || '' },
 ];
@@ -4514,13 +4526,32 @@ function htmlFinanceiro(f) {
 // para o mais velho. Pelo CNPJ e não pelo nome: o nome traz homônimos e listas de IPTU
 const urlDiarios = (cnpj, n) => 'https://api.queridodiario.org.br/gazettes?' + new URLSearchParams({ querystring: `"${formatarCNPJ(cnpj)}" | "${soDigitos(cnpj)}"`, size: n, sort_by: 'descending_date', excerpt_size: 300, number_of_excerpts: 1 });
 const urlDiariosSite = (cnpj) => 'https://queridodiario.ok.org.br/pesquisa?' + new URLSearchParams({ term: `"${formatarCNPJ(cnpj)}"` });
+// GLEIF: o código LEI da empresa (pela matriz, que é o CNPJ registrado), a empresa mãe direta e a final e as filhas.
+// Só existe para empresas com LEI (grandes, financeiras ou com títulos no exterior). Devolve null quando não há LEI.
+const GLEIF = 'https://api.gleif.org/api/v1/lei-records';
+async function buscarGrupo(cnpj) {
+  const j = (u) => fetch(u).then((r) => (r.ok ? r.json() : r.status === 404 ? { data: null } : Promise.reject(r.status)));
+  const reg = await j(`${GLEIF}?filter[entity.registeredAs]=${encodeURIComponent(formatarCNPJ(cnpjMatriz(cnpj)))}&page[size]=1`);
+  const r = reg.data && reg.data[0];
+  if (!r) return null;
+  const emp = (x) => x && { lei: x.id, nome: x.attributes.entity.legalName.name, pais: x.attributes.entity.legalAddress.country, doc: x.attributes.entity.registeredAs || '' };
+  const [dp, up, dc, uc] = await Promise.all([j(`${GLEIF}/${r.id}/direct-parent`), j(`${GLEIF}/${r.id}/ultimate-parent`), j(`${GLEIF}/${r.id}/direct-children?page[size]=20`), j(`${GLEIF}/${r.id}/ultimate-children?page[size]=1`)]);
+  return {
+    lei: r.id, situacao: r.attributes.registration.status, maeDireta: emp(dp.data), maeFinal: emp(up.data),
+    filhas: (dc.data || []).map(emp), totalFilhas: (dc.meta && dc.meta.pagination && dc.meta.pagination.total) || 0,
+    totalGrupo: (uc.meta && uc.meta.pagination && uc.meta.pagination.total) || 0,
+  };
+}
+
 async function buscarExtras(f) {
-  const ex = { site: null, ies: null, diarios: null, erroIe: '', erroSite: '', erroDiarios: '' };
-  const [cj, ws, qd] = await Promise.allSettled([
+  const ex = { site: null, ies: null, diarios: null, grupo: undefined, erroIe: '', erroSite: '', erroDiarios: '', erroGrupo: '' };
+  const [cj, ws, qd, gl] = await Promise.allSettled([
     fetch(`https://open.cnpja.com/office/${f.cnpj}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
     fetch(`https://publica.cnpj.ws/cnpj/${f.cnpj}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
     fetch(urlDiarios(f.cnpj, 10)).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+    buscarGrupo(f.cnpj),
   ]);
+  if (gl.status === 'fulfilled') ex.grupo = gl.value; else ex.erroGrupo = 'A GLEIF não respondeu.';
   if (cj.status === 'fulfilled') {
     const doms = [...new Set((cj.value.emails || []).map((e) => dominioDoEmail(e.address)).concat(dominioDoEmail(campoF(f, 'contato', 'E-mail'))).filter(Boolean))];
     if (doms.length) {
@@ -4544,7 +4575,7 @@ async function buscarExtras(f) {
 }
 async function completarFicha() {
   const f = UI.cnpj.ficha;
-  if (!f || (f.extras && !f.extras.erroIe && !f.extras.erroSite && !f.extras.erroDiarios && f.extras.diarios !== undefined) || UI.cnpj.buscandoExtras) return;
+  if (!f || (f.extras && !f.extras.erroIe && !f.extras.erroSite && !f.extras.erroDiarios && !f.extras.erroGrupo && f.extras.diarios !== undefined && f.extras.grupo !== undefined) || UI.cnpj.buscandoExtras) return;
   UI.cnpj.buscandoExtras = true; abrirFicha();
   const ex = await buscarExtras(f);
   UI.cnpj.buscandoExtras = false;
@@ -4561,6 +4592,22 @@ function htmlExtrasSite(f) {
   const sel = ex.site.confirmado === true ? '<span class="badge ok"><i data-icon="check-circle"></i>Confirmado no Registro.br</span>'
     : ex.site.confirmado === false ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Domínio de outro CNPJ</span>' : '<span class="badge">Domínio do e-mail</span>';
   return `<dt>Site</dt><dd><a href="https://${esc(ex.site.dominio)}" target="_blank" rel="noopener">${esc(ex.site.dominio)}</a><br>${sel}</dd>`;
+}
+function htmlGrupo(f) {
+  const ex = f.extras;
+  const cab = (desc) => `<header class="card-header"><div><h3 class="card-title">Grupo econômico</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="https://search.gleif.org/${ex && ex.grupo ? '#/record/' + esc(ex.grupo.lei) : ''}" target="_blank" rel="noopener">GLEIF, registro mundial de códigos LEI</a></p></div></header>`;
+  if (!ex || ex.grupo === undefined) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">${UI.cnpj.buscandoExtras ? 'Buscando' : 'Sem dado'}</p></div></article>`;
+  if (ex.erroGrupo) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">${esc(ex.erroGrupo)}</p><button type="button" class="btn xs" data-acao="extras-de-novo"><i data-icon="refresh"></i>Tentar de novo</button></div></article>`;
+  const g = ex.grupo;
+  if (!g) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Sem código LEI. A GLEIF só registra empresas com LEI: em geral grandes, financeiras ou com títulos no exterior.</p></div></article>`;
+  // empresa do grupo: com CNPJ brasileiro, o nome abre a ficha dela
+  const emp = (e) => { const c = soDigitos(e.doc); return `${c.length === 14 && validarCNPJ(c) ? `<a href="#/scraper/cnpj" data-acao="abrir-cnpj" data-cnpj="${c}">${esc(e.nome)}</a>` : esc(e.nome)} <small class="text-secondary">${esc(e.pais)}${e.doc ? ' · ' + esc(c.length === 14 ? formatarCNPJ(c) : e.doc) : ''}</small>`; };
+  const linhas = [];
+  if (g.maeFinal && (!g.maeDireta || g.maeFinal.lei !== g.maeDireta.lei)) linhas.push(['Empresa mãe final', emp(g.maeFinal)]);
+  if (g.maeDireta) linhas.push(['Empresa mãe direta', emp(g.maeDireta)]);
+  if (!g.maeDireta && !g.maeFinal) linhas.push(['Empresa mãe', '<span class="vazio">Nenhuma registrada: é a controladora do grupo ou não informou</span>']);
+  const filhas = g.filhas.length ? `<h4 class="grupo-sub">Filhas diretas (${g.totalFilhas})</h4><ul class="grupo-filhas">${g.filhas.map((e) => `<li>${emp(e)}</li>`).join('')}</ul>${g.totalFilhas > g.filhas.length ? `<p class="secao-desc">E mais ${g.totalFilhas - g.filhas.length} na GLEIF.</p>` : ''}` : '';
+  return `<article class="card">${cab(`Código LEI ${esc(g.lei)}${g.totalGrupo ? `; ${plural(g.totalGrupo, 'empresa', 'empresas')} abaixo dela no grupo` : ''}.`)}<div class="card-body"><dl>${linhas.map(([r, v]) => `<dt>${r}</dt><dd>${v}</dd>`).join('')}</dl>${filhas}</div></article>`;
 }
 function htmlDiarios(f) {
   const ex = f.extras, cab = (desc) => `<header class="card-header"><div><h3 class="card-title">Diários oficiais municipais</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="${esc(urlDiariosSite(f.cnpj))}" target="_blank" rel="noopener">Querido Diário, Open Knowledge Brasil</a></p></div></header>`;
@@ -4583,11 +4630,13 @@ function htmlInscricoes(f) {
 function abrirFicha() {
   const d = $('#gaveta-ficha'), f = UI.cnpj.ficha;
   if (!f) return;
-  const y = d.open && d.querySelector('.drawer-body') ? d.querySelector('.drawer-body').scrollTop : 0; // redesenhar mantém a rolagem
+  // redesenhar a mesma empresa mantém a rolagem; outra empresa (do grupo econômico) começa do topo
+  const y = d.open && d.dataset.cnpj === f.cnpj && d.querySelector('.drawer-body') ? d.querySelector('.drawer-body').scrollTop : 0;
+  d.dataset.cnpj = f.cnpj;
   d.innerHTML = htmlFicha(f, UI.cnpj.fonte);
   if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
   if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; } else d.querySelector('.drawer-body').scrollTop = y;
-  if ((!f.extras || f.extras.diarios === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 não têm os diários
+  if ((!f.extras || f.extras.diarios === undefined || f.extras.grupo === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 e da 0.13.0 não têm os diários e o grupo
 }
 function htmlFicha(f, fonte) {
   const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
@@ -4614,6 +4663,7 @@ function htmlFicha(f, fonte) {
       ${['situacao'].filter(temGrupo).map((id) => cartao(sec[id].titulo, (id === 'contato' ? dl(sec[id].campos).replace(/<\/dl>$/, htmlExtrasSite(f) + '</dl>') : dl(sec[id].campos)) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
       ${temGrupo('financeiro') ? htmlFinanceiro(f) : ''}
       ${['identificacao', 'endereco', 'contato', 'simples'].filter(temGrupo).map((id) => cartao(sec[id].titulo, (id === 'contato' ? dl(sec[id].campos).replace(/<\/dl>$/, htmlExtrasSite(f) + '</dl>') : dl(sec[id].campos)) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
+      ${temGrupo('grupo') ? htmlGrupo(f) : ''}
       ${temGrupo('inscricoes') ? htmlInscricoes(f) : ''}
       ${temGrupo('diarios') ? htmlDiarios(f) : ''}
       ${temGrupo('regime') ? cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.') : ''}
@@ -4680,7 +4730,7 @@ function htmlResumoLista(L) {
   return `<span class="badge ok"><i data-icon="check-circle"></i>${conta.ok} ativas</span>
     <span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>
     <span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>
-    ${nao ? `<span class="badge"><i data-icon="ban"></i>${plural(nao, 'não encontrado', 'não encontrados')}</span>` : ''}
+    ${nao ? `<span class="badge"><i data-icon="search"></i>${plural(nao, 'não encontrado', 'não encontrados')}</span>` : ''}
     ${erros ? `<span class="badge crit"><i data-icon="alert-circle"></i>${plural(erros, 'erro', 'erros')}</span>` : ''}`;
 }
 // `muda`: a linha acabou de mudar de estado; só a situação entra com movimento (grin-rise)
@@ -4688,7 +4738,7 @@ function htmlResumoLista(L) {
 function linhaLista(x, i, muda = false) {
   const f = x.ficha, cols = colunasTabela();
   const estado = x.estado === 'buscando' ? '<span class="badge">Buscando</span>' : x.estado === 'fila' ? '<span class="badge">Na fila</span>'
-    : x.naoEncontrado ? `<span class="badge"><i data-icon="ban"></i>Não encontrado</span>` : `<span class="badge crit"><i data-icon="alert-circle"></i>Erro</span> <span class="text-secondary">${esc(x.erro || '')}</span>`;
+    : x.naoEncontrado ? `<span class="badge"><i data-icon="search"></i>Não encontrado</span>` : `<span class="badge crit"><i data-icon="alert-circle"></i>Erro</span> <span class="text-secondary">${esc(x.erro || '')}</span>`;
   return `<tr data-linha="${i}"${x.estado === 'buscando' ? ' aria-busy="true"' : ''}>${cols.map((c, k) => {
     const html = f ? c.h(f, x, i, muda) : k === 0 ? c.h(f, x, i) : k === 1 ? `<span class="${muda ? 'surge' : ''}">${estado}</span>` : '';
     return `<td${c.q ? ' class="quebra"' : ''}>${html}</td>`;
@@ -4787,7 +4837,7 @@ function htmlSalvos(tipo, semTitulo = false) {
     const conta = { ok: 0, warn: 0, crit: 0 }; let erros = 0;
     s.itens.forEach((x) => (x.ficha ? conta[x.ficha.situacao.tom]++ : erros++));
     const sit = tipo === 'cnpj' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
-      : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="ban"></i>${erros}</span>` : '');
+      : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="search"></i>${erros}</span>` : '');
     return `<tr>
       <td class="quebra"><a href="#/scraper/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
       <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
@@ -4932,6 +4982,8 @@ const ACOES = {
     const id = novoId();
     if (await salvar({ id, tipo: 'cnpj', nome: UI.cnpj.ficha.razao || formatarCNPJ(UI.cnpj.ficha.cnpj), criada: new Date().toISOString(), itens: [itemUm()] })) { UI.cnpj.salvoId = id; abrirFicha(); renderAqui(); }
   },
+  // abrir a ficha de uma empresa do grupo, na mesma gaveta
+  'abrir-cnpj': (el) => { UI.cnpj.entrada = formatarCNPJ(el.dataset.cnpj); UI.modo = 'um'; buscarUm(); },
   'extras-de-novo': () => { if (UI.cnpj.ficha) { UI.cnpj.ficha.extras = null; completarFicha(); } },
   'ficha-dorks': () => {
     const f = UI.cnpj.ficha;

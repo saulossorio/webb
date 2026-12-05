@@ -20,6 +20,7 @@ t('todos os scripts da página sem erro de sintaxe', () => {
 t('versão igual à do package.json', () => assert.strictEqual(M.VERSAO_APP, require('../package.json').version));
 
 t('CNPJ', () => {
+  assert.strictEqual(M.cnpjMatriz('11.222.333/0002-62'), '11222333000181', 'matriz a partir da filial');
   assert.ok(M.validarCNPJ('11.222.333/0001-81'));
   assert.ok(!M.validarCNPJ('11.222.333/0001-82'));
   assert.ok(!M.validarCNPJ('00000000000000'));

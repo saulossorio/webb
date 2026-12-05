@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.13.0] - 2026-12-05
+### Adicionado
+- Cartão Grupo econômico (GLEIF): código LEI, empresa mãe direta e final e filhas diretas; o nome de uma empresa brasileira do grupo abre a ficha dela. Código LEI, mãe final e número de filhas no Excel.
+### Mudado
+- Grin 3.15, a mesma versão do Vezen. Pela regra nova do Grin, o ícone de proibição fica só para bloqueio: “Não encontrado” passa a usar o ícone de busca.
+
 ## [0.12.1] - 2026-12-05
 ### Corrigido
 - A 0.12.0 não abria: um comentário cortou uma linha do código. O teste agora confere a sintaxe de todos os blocos da página.

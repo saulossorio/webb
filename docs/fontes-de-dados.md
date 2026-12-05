@@ -141,7 +141,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 2. **Feito na 0.11.0. Mais reservas de CNPJ e dados novos:** OpenCNPJ como terceira reserva. A CNPJá traz o domínio do e-mail; a CNPJ.ws traz as inscrições estaduais.
 3. **Feito na 0.11.0. Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. O Dork Builder recebe o `site:` certo sozinho.
 4. **Feito na 0.12.0. Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.
-5. **Grupo econômico.** A GLEIF dá a empresa mãe e as filiais das que têm LEI.
+5. **Feito na 0.13.0. Grupo econômico.** A GLEIF dá a empresa mãe e as filiais das que têm LEI.
 6. **Argentina:** BCRA Central de Deudores. É o único dado de crédito oficial e aberto da região.
 7. **Colômbia:** RUES, Supersociedades e SECOP, como no Vezen.
 
