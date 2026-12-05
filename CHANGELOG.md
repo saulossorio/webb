@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.3.1] - 2026-12-05
+### Mudado
+- Ícone do Scraper: uma aranha no traço dos ícones do Grin, no lugar do banco de dados.
+
 ## [0.3.0] - 2026-12-05
 ### Adicionado
 - Scraper CNPJ: lista de CNPJs por arquivo (CSV, TXT ou XLSX) ou colada, com progresso, parar e continuar.

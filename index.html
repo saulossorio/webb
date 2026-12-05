@@ -3772,7 +3772,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.3.0';
+const VERSAO_APP = '0.3.1';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4088,6 +4088,9 @@ async function copiar(texto, msg) {
 }
 function baixar(nome, conteudo, tipo) { baixarBlob(nome, new Blob([conteudo], { type: tipo })); }
 
+/* Ícone próprio do Webb, no traço dos ícones do Grin (que não tem aranha): entra no Grin.ICONS e vale como data-icon="aranha" */
+if (window.Grin && Grin.ICONS) Grin.ICONS.aranha = '<circle cx="12" cy="14" r="3.5"/><circle cx="12" cy="8.2" r="2.2"/><path d="M8.8 12.6 5.5 10 4 5"/><path d="M8.5 14H4.5L2.5 11"/><path d="M8.8 15.6 5.5 18 4 22"/><path d="M15.2 12.6 18.5 10 20 5"/><path d="M15.5 14h4l2-3"/><path d="M15.2 15.6 18.5 18 20 22"/>';
+
 /* Situação: badge com cor, ícone e texto */
 const ICONE_TOM = { ok: 'check-circle', warn: 'alert-triangle', crit: 'alert-circle' };
 const badgeSituacao = (s) => `<span class="badge ${s.tom}"><i data-icon="${ICONE_TOM[s.tom]}"></i>${esc(s.rotulo)}${s.especial ? ' · ' + esc(s.especial) : ''}</span>`;
@@ -4156,7 +4159,7 @@ async function textoDoArquivo(arq) {
 
 /* Rotas */
 const NAV = [
-  { rota: '#/scraper', icone: 'database', rotulo: 'Scraper' },
+  { rota: '#/scraper', icone: 'aranha', rotulo: 'Scraper' },
   { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
   { rota: '#/salvos', icone: 'save', rotulo: 'Salvos' },
 ];
@@ -4206,7 +4209,7 @@ function telaCNPJ() {
     <button type="button" class="tab" role="tab" aria-selected="${UI.modo === 'lista'}" data-acao="modo" data-modo="lista"${UI.modo === 'lista' ? '' : ' tabindex="-1"'}>Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}</button>
   </div>`;
   return cabecalho({
-    trilha: '<i data-icon="database"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>',
+    trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>',
     titulo: 'CNPJ',
     desc: 'Ficha cadastral completa da Receita Federal, pelas bases abertas BrasilAPI e Minha Receita.',
     abas,

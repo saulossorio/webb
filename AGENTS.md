@@ -37,6 +37,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 
 ## Regras
 
+- **Ícone próprio.** O Grin não tem aranha: o ícone do Scraper (`aranha`) é desenhado no traço do Lucide e entra no `Grin.ICONS` no começo do bloco `ui`. Outro ícone próprio só para conceito que o Grin não tem.
 - **Grin.** O Grin (https://saulossorio.github.io/grin/) é a fonte da verdade do desenho. Componente novo: procure primeiro no Grin. Necessidade genérica vai primeiro para o Grin. O Webb usa a mesma versão do Grin que o Laika e o Vezen. Use só tokens semânticos, nunca cor fixa.
 - **Tom dos textos.** Seco e informativo: sem saudação, exclamação, adjetivos ou frase de efeito. A interface é em português.
 - **Privacidade.** Nenhum dado real de empresa ou pessoa entra no repositório. Os testes usam só dados fictícios, em `tests/dados/`.
