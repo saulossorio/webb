@@ -71,7 +71,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 
 ## Pendências
 
-- **LinkedIn.** O dono do produto quer os dados. Não há API aberta (o Proxycurl fechou em julho de 2025 depois de uma ação do LinkedIn; o que sobra é pago). Saiu da tela de APIs na 0.19.0; o caminho (scraper, fornecedor pago ou outro) será conversado com ele.
+- **LinkedIn.** Em aberto: o que já foi tentado, recusado e descoberto está em `docs/fontes-de-dados.md` ("O que falta", LinkedIn). Regra: o Webb é usado por qualquer pessoa, em qualquer computador; nada que dependa de programa instalado no computador do usuário, e nada que burle os bloqueios do LinkedIn.
 - **Outros países no Dork Builder.** Entram por `PAISES`.
 - **O que falta, em ordem.** Está em `docs/fontes-de-dados.md`, seção "O que falta": fechar o Brasil primeiro (dívida ativa da PGFN; trabalho escravo e IBAMA; demonstrações completas e empregados da CVM; ANS e SUSEP; PDFs do site), depois o buscador por API dos dorks e o Peru. Em pausa a pedido do dono do produto em 05/12/2026.
 - **Fontes de dados novas.** A pesquisa de APIs e bases abertas (Brasil, América Latina e global), com o que foi testado e o plano em ordem, está em `docs/fontes-de-dados.md`. Antes de integrar uma fonte, confira ali o acesso (chave, CORS) e o que pede servidor ou arquivo gerado, e pergunte ao dono do produto.

@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.19.1] - 2026-12-05
+### Adicionado
+- `docs/fontes-de-dados.md`: o estado do LinkedIn (o que foi tentado, recusado e descoberto) para a próxima sessão.
+
 ## [0.19.0] - 2026-12-05
 ### Mudado
 - A seção Scraper passa a se chamar **APIs**, porque é isso que ela usa. Dentro dela, a pessoa escolhe a finalidade (hoje, Empresas), depois o país e o documento. Os endereços antigos continuam abrindo.

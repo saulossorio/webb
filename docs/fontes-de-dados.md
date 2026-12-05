@@ -148,7 +148,12 @@ Outras pendências:
 - **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central responde erro 500 desde 05/12/2026; a tarefa semanal tenta de novo toda segunda e avisa por e-mail enquanto falhar.
 - **Listas de CUIT, NIT, RUT e RFC:** hoje só um documento por vez; a lista existe só para CNPJ.
 - **Dork Builder em outros países:** termos e reguladores por país em `PAISES`.
-- **LinkedIn:** sem API aberta; saiu da tela de APIs na 0.19.0. Conversar o caminho (scraper, fornecedor pago ou outro).
+- **LinkedIn (Scraper), em aberto.** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:
+  - Não há API oficial para perfis de terceiros.
+  - A página pública do perfil, sem login, traz os dados em JSON-LD (schema.org Person e os posts com data): nome, foto, título, empresas atuais e anteriores com ano, formação com anos, local, idiomas, "Sobre", seguidores e posts recentes. Contato (e-mail, telefone) não vem sem login.
+  - O LinkedIn entrega essa página a conexões residenciais, mas recusa servidores: um PHP no Hostinger do dono do produto recebeu a recusa (já removido). As ferramentas do mercado contornam com proxies residenciais e disfarce de navegador; isso é burlar um controle do LinkedIn e não será construído.
+  - Recusado pelo dono do produto: salvar o PDF do perfil, copiar e colar a página, extensão de navegador, APIs pagas (Apollo, Lusha) e um ajudante local no computador (o Webb precisa funcionar para qualquer usuário). Não descartado: botão nos favoritos que lê a página aberta (exige abrir o LinkedIn).
+  - Próximo passo: repensar com o dono do produto um caminho que funcione para qualquer usuário sem burlar o bloqueio.
 - **Um nível da escada leva ao seguinte:** quando APIs não acham o dado, oferecer Scraper, Crawler e Dork Builder, nessa ordem. Só quando Scraper e Crawler existirem.
 - **Com chave, para depois:** CMF e Mercado Público (Chile), DENUE do INEGI (México), API do Portal da Transparência.
 
