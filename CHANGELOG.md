@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.15.0] - 2026-12-05
+### Adicionado
+- Argentina, fonte CUIT: dívida da empresa em cada banco e financeira, com a situação de crédito de 1 a 6, 24 meses de histórico e cheques recusados (Banco Central da Argentina, Central de Deudores). O rótulo da empresa é a situação da maior parte da dívida, com o aviso das dívidas em situação pior. Salvar em Empresas salvas e baixar em Excel ou JSON.
+
 ## [0.14.0] - 2026-12-05
 ### Adicionado
 - Scraper começa pelo país da empresa, como no Vezen: lista de países e mapa das Américas; depois, o país num cartão com Trocar país e as fontes dele. Brasil tem o CNPJ; Argentina, Chile, Colômbia, México e Peru aparecem com as fontes em preparação.

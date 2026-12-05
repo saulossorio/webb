@@ -130,6 +130,24 @@ t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
   assert.strictEqual(M.dominioDoEmail('fulano@gmail.com'), '', 'e-mail pessoal não é site');
 });
 
+t('Argentina: CUIT e Central de Deudores', () => {
+  assert.ok(M.validarCUIT('30-50001091-2'));
+  assert.ok(!M.validarCUIT('30-50001091-3'));
+  assert.strictEqual(M.formatarCUIT('30500010912'), '30-50001091-2');
+  const atual = { results: { denominacion: 'NORTE SUL S.A.', periodos: [{ periodo: '202610', entidades: [
+    { entidad: 'BANCO UM', situacion: 1, monto: 1000, diasAtrasoPago: 0 },
+    { entidad: 'BANCO DOIS', situacion: 3, monto: 50.5, diasAtrasoPago: 95, procesoJud: true }] }] } };
+  const hist = { results: { periodos: [{ periodo: '202610', entidades: [{ situacion: 1, monto: 1000 }, { situacion: 3, monto: 50.5 }] }, { periodo: '202609', entidades: [{ situacion: 0, monto: 0 }] }] } };
+  const f = M.organizarDeudas('30500010912', atual, hist, null);
+  assert.strictEqual(f.razao, 'NORTE SUL S.A.');
+  assert.strictEqual(f.dividas[0].entidade, 'BANCO DOIS', 'a pior situação primeiro');
+  assert.strictEqual(f.dividas[1].valor, 1000000, 'milhares de pesos viram pesos');
+  assert.strictEqual(f.situacao.rotulo, 'Normal · 1 dívida em situação 3', 'o rótulo é a situação da maior parte, com o aviso da pior');
+  assert.strictEqual(f.situacao.tom, 'warn');
+  assert.strictEqual(f.historico[1].pior, 0, 'mês sem dívida');
+  assert.strictEqual(M.organizarDeudas('30500010912', null, null, null).situacao.rotulo, 'Sem dívida informada');
+});
+
 t('ficha organizada', () => {
   const f = M.organizarFicha(require('./dados/ficha-ficticia.json'));
   const campo = (s, r) => f.secoes.find((x) => x.id === s).campos.find((c) => c.rotulo === r).valor;
