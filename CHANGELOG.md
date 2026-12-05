@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.0] - 2026-12-05
+### Adicionado
+- Dados: caixas para escolher os grupos de dados (situação, identificação, endereço, contato, Simples e MEI, regime tributário, atividades, sócios), todos marcados por padrão. Valem para a ficha, as colunas da lista e o Excel, e podem mudar depois da busca. A busca não fica mais rápida: a base devolve a ficha inteira numa consulta só.
+- Lista: CNPJ que não existe na Receita aparece como “Não encontrado”, em cinza, separado dos erros, e não entra em “Tentar os erros de novo”.
+
 ## [0.6.0] - 2026-12-05
 ### Mudado
 - A ficha de um CNPJ abre numa gaveta (painel lateral do Grin) por cima da tela, da busca, de uma linha da lista ou de uma empresa salva; nada se acumula embaixo do buscador.
