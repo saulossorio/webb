@@ -33,11 +33,10 @@ t('domínio', () => {
 
 t('dorks completos, do mais preciso ao mais amplo', () => {
   const l = M.montarDorks({ nome: 'Norte Sul Eventos S.A.', outroNome: 'Norte Sul', cnpj: '11222333000181', ano: '2024', site: 'ri.nortesul.com.br', tipo: 'receita' });
-  assert.deepStrictEqual(Array.from(l, (d) => d.id), ['cnpj', 'nome-pdf', 'site', 'site-arquivos', 'regulador', 'publicacao', 'release']);
-  assert.ok(l[0].dork.startsWith('"11.222.333/0001-81"'));
-  assert.ok(l[1].dork.includes('("Norte Sul Eventos" OR "Norte Sul")'));
-  assert.ok(l[1].dork.includes('"receita líquida"') && l[1].dork.includes('2024') && l[1].dork.endsWith('filetype:pdf'));
-  assert.ok(l[2].dork.startsWith('site:ri.nortesul.com.br'));
+  assert.deepStrictEqual(Array.from(l, (d) => d.id), ['nome-pdf', 'site', 'site-arquivos', 'regulador', 'publicacao', 'release']);
+  assert.ok(l[0].dork.includes('("Norte Sul Eventos" OR "Norte Sul")'));
+  assert.ok(l[0].dork.includes('"receita líquida"') && l[0].dork.includes('2024') && l[0].dork.endsWith('filetype:pdf'));
+  assert.ok(l[1].dork.startsWith('site:ri.nortesul.com.br'));
   for (const d of l) assert.strictEqual(d.url, 'https://www.google.com/search?q=' + encodeURIComponent(d.dork));
 });
 
@@ -47,8 +46,8 @@ t('dorks só com o nome', () => {
   assert.ok(!l.some((d) => /\s\s|\s$/.test(d.dork)), 'sem espaços sobrando');
 });
 
-t('sem nome nem CNPJ válido, nenhum dork', () => {
-  assert.strictEqual(M.montarDorks({ cnpj: '123' }).length, 0);
+t('sem nome, nenhum dork', () => {
+  assert.strictEqual(M.montarDorks({ cnpj: '11222333000181' }).length, 0);
 });
 
 t('ficha organizada', () => {

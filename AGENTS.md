@@ -8,7 +8,7 @@ O Webb junta ferramentas para levantar dados de empresas. Tem duas:
 - **Scraper:** escolhe a fonte e traz os dados organizados. Fonte em uso: **CNPJ** (ficha cadastral completa da Receita Federal). Pendente: **LinkedIn** (veja “Pendências”).
 - **Dork Builder:** monta buscas do Google (dorks) para achar demonstrações financeiras, principalmente a receita líquida da DRE, com o link do Google pronto.
 
-É um único arquivo, `index.html`, que funciona sem instalar nada. O nome vem do telescópio James Webb; o logo são três triângulos numa fila (para baixo, para cima, para baixo), como uma aranha, no desenho do logo do Laika (`assets/webb-logo.svg`).
+É um único arquivo, `index.html`, que funciona sem instalar nada. O nome vem do telescópio James Webb; o logo são três triângulos unidos pelas pontas, o do meio para cima e os dos lados para baixo, como uma aranha: o logo do Laika invertido (`assets/webb-logo.svg`).
 
 Faz parte da família do Canis, ao lado do Laika e do Vezen.
 
@@ -27,9 +27,9 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 
 ## Como funciona
 
-- **Dork Builder.** Entradas: empresa (razão social), outro nome (fantasia ou marca), CNPJ, ano do exercício, site da empresa ou de RI e o dado procurado (receita líquida ou demonstrações financeiras). `montarDorks` devolve a lista do mais preciso ao mais amplo: pelo CNPJ (formatado, em PDF), pelo nome em PDF, no site da empresa, arquivos do site, no site do regulador (CVM), publicação legal e releases. Cada item tem o dork e o link do Google. A forma societária sai do nome (`limparNome`). O que falta só tira o dork que depende dele. As entradas ficam no navegador (`webb.dorks` no `localStorage`). Digitar só redesenha a lista, para não perder o foco.
+- **Dork Builder.** Entradas: empresa (razão social), outro nome (fantasia ou marca), ano do exercício, site da empresa ou de RI e o dado procurado (receita líquida ou demonstrações financeiras). `montarDorks` devolve a lista do mais preciso ao mais amplo: pelo nome em PDF, no site da empresa, arquivos do site, no site do regulador (CVM), publicação legal e releases. Cada item tem o dork e o link do Google. A forma societária sai do nome (`limparNome`). O que falta só tira o dork que depende dele. Não há dork pelo CNPJ: o dono do produto o tirou na 0.2.0 porque não acha nada. As entradas ficam no navegador (`webb.dorks` no `localStorage`). Digitar só redesenha a lista, para não perder o foco.
 - **Por país.** Termos, sufixos societários, documento fiscal e regulador vêm de `PAISES[cod]`. Um país novo é uma entrada nova ali e a escolha na tela; `montarDorks` não muda. Hoje só `BR`.
-- **Scraper CNPJ.** Busca na BrasilAPI e, se ela falhar, na Minha Receita (mesmo formato; as duas são abertas, sem chave, com CORS). `organizarFicha` transforma a resposta em seções (identificação, situação, endereço, contato, Simples e MEI) e tabelas (CNAEs, regime tributário por ano, sócios). Campo vazio aparece como “Sem dado”. Copiar texto, Baixar JSON (ficha organizada e resposta bruta) e Montar dorks (leva razão social, fantasia e CNPJ para o Dork Builder).
+- **Scraper CNPJ.** Busca na BrasilAPI e, se ela falhar, na Minha Receita (mesmo formato; as duas são abertas, sem chave, com CORS). `organizarFicha` transforma a resposta em seções (identificação, situação, endereço, contato, Simples e MEI) e tabelas (CNAEs, regime tributário por ano, sócios). Campo vazio aparece como “Sem dado”. Copiar texto, Baixar JSON (ficha organizada e resposta bruta) e Montar dorks (leva razão social e fantasia para o Dork Builder).
 - **Fonte que precisa de servidor.** O navegador só lê APIs com CORS. Ler páginas ou PDFs de outros sites exige um servidor pequeno (por exemplo, uma função na Vercel); decida com o dono do produto antes de criar.
 
 ## Regras

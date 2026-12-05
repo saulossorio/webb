@@ -7,7 +7,7 @@
 <meta name="author" content="Saúl Ossorio">
 <title>Webb</title>
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -38.28 106 106'><g fill='%238dc63f'><polygon points='0,0 34,0 17,29.44'/><polygon points='34,29.44 68,29.44 51,0'/><polygon points='68,0 102,0 85,29.44'/></g></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
 <!-- Grin 3.14, copiado de https://github.com/saulossorio/grin/releases/tag/v3.14 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
@@ -3736,7 +3736,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
-  <symbol id="i-marca" viewBox="-2 -38.28 106 106"><polygon points="0,0 34,0 17,29.44"/><polygon points="34,29.44 68,29.44 51,0"/><polygon points="68,0 102,0 85,29.44"/></symbol>
+  <symbol id="i-marca" viewBox="-2 -23.56 106 106"><polygon points="34,29.44 68,29.44 51,0"/><polygon points="0,29.44 34,29.44 17,58.89"/><polygon points="68,29.44 102,29.44 85,58.89"/></symbol>
 </defs></svg>
 <div class="app">
   <nav class="sidebar" id="sidebar" aria-label="Navegação principal">
@@ -3760,7 +3760,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.1.0';
+const VERSAO_APP = '0.2.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -3818,7 +3818,7 @@ const ou = (lista) => (lista.length === 1 ? aspas(lista[0]) : `(${lista.map(aspa
 const urlGoogle = (dork) => 'https://www.google.com/search?q=' + encodeURIComponent(dork);
 
 // Monta a lista de dorks, da busca mais precisa para a mais ampla.
-// e: { nome, outroNome, cnpj, ano, site, tipo, pais }
+// e: { nome, outroNome, ano, site, tipo, pais }
 function montarDorks(e) {
   const pais = PAISES[e.pais || 'BR'];
   const T = pais.termos;
@@ -3827,15 +3827,13 @@ function montarDorks(e) {
   for (const x of [e.nome, e.outroNome]) { const n = limparNome(x, e.pais || 'BR'); if (n && !nomes.some((m) => m.toUpperCase() === n.toUpperCase())) nomes.push(n); }
   const ano = /^\d{4}$/.test(String(e.ano || '').trim()) ? String(e.ano).trim() : '';
   const dom = dominio(e.site);
-  const cnpj = validarCNPJ(e.cnpj) ? formatarCNPJ(e.cnpj) : '';
-  if (!nomes.length && !cnpj) return [];
+  if (!nomes.length) return [];
   const N = nomes.length ? ou(nomes) : '';
   const alvo = tipo === 'receita' ? `${ou(T.receita)} ${ou(T.dre)}` : ou(T.dfs);
   const juntar = (...p) => p.filter(Boolean).join(' ');
   const lista = [];
   const add = (id, titulo, desc, dork) => lista.push({ id, titulo, desc, dork, url: urlGoogle(dork) });
 
-  if (cnpj) add('cnpj', `Pelo ${pais.idFiscal}`, `O ${pais.idFiscal} aparece no cabeçalho das demonstrações publicadas. É a busca mais precisa.`, juntar(aspas(cnpj), ou(T.dfs), 'filetype:pdf'));
   if (N) add('nome-pdf', 'Pelo nome, em PDF', 'Demonstrações em PDF com o nome da empresa.', juntar(N, alvo, ano, 'filetype:pdf'));
   if (dom) add('site', 'No site da empresa', `Páginas de ${dom} com o dado procurado.`, juntar(`site:${dom}`, tipo === 'receita' ? ou(T.receita) : ou(T.dfs), ano));
   if (dom) add('site-arquivos', 'Arquivos no site da empresa', `PDFs e planilhas de ${dom}.`, juntar(`site:${dom}`, '(filetype:pdf OR filetype:xlsx)', ou(T.dfs)));
@@ -3947,7 +3945,7 @@ const UI = {
   dorks: lerDorks(),
 };
 function lerDorks() {
-  const base = { nome: '', outroNome: '', cnpj: '', ano: '', site: '', tipo: 'receita', pais: 'BR' };
+  const base = { nome: '', outroNome: '', ano: '', site: '', tipo: 'receita', pais: 'BR' };
   try { return { ...base, ...JSON.parse(localStorage.getItem('webb.dorks') || '{}') }; } catch (e) { return base; }
 }
 function gravarDorks() { try { localStorage.setItem('webb.dorks', JSON.stringify(UI.dorks)); } catch (e) { /* sem armazenamento: segue sem lembrar */ } }
@@ -4080,14 +4078,12 @@ async function buscarCNPJ() {
 function telaDorks() {
   const e = UI.dorks;
   const campo = (id, rotulo, extra = '', dica = '') => `<div class="field"><label class="field-label" for="d-${id}">${rotulo}</label><input class="input${id === 'cnpj' ? ' mono' : ''}" id="d-${id}" data-campo="${id}" value="${esc(e[id])}" autocomplete="off"${extra}>${dica ? `<p class="field-hint">${dica}</p>` : ''}</div>`;
-  const cnpjRuim = e.cnpj && !validarCNPJ(e.cnpj);
   return cabecalho({ titulo: 'Dork Builder', desc: 'Monta buscas do Google para achar demonstrações financeiras de uma empresa. País: Brasil.' }) + `
   <main class="page-content">
     <form class="form-dorks" data-form="dorks" novalidate>
       <div class="field-grid">
         ${campo('nome', 'Empresa<span class="required" aria-hidden="true">*</span>', ' placeholder="Razão social"', 'A forma societária (S.A., Ltda.) sai da busca.')}
         ${campo('outroNome', 'Outro nome', ' placeholder="Nome fantasia ou marca"')}
-        ${campo('cnpj', 'CNPJ', ' inputmode="numeric" placeholder="00.000.000/0000-00"', cnpjRuim ? 'CNPJ inválido: fica fora da busca.' : '')}
         ${campo('ano', 'Ano do exercício', ' inputmode="numeric" maxlength="4" placeholder="2024"')}
         ${campo('site', 'Site da empresa ou de RI', ' inputmode="url" placeholder="ri.empresa.com.br"')}
         <div class="field campo-tipo"><span class="field-label" id="d-tipo-rot">Dado procurado</span>
@@ -4103,7 +4099,7 @@ function telaDorks() {
 
 function htmlDorks() {
   const lista = montarDorks(UI.dorks);
-  if (!lista.length) return '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Nenhum dork ainda</h3><p>Digite o nome da empresa ou o CNPJ.</p></div>';
+  if (!lista.length) return '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Nenhum dork ainda</h3><p>Digite o nome da empresa.</p></div>';
   return `<h2 class="secao-titulo">${lista.length} dorks</h2><p class="secao-desc">Do mais preciso para o mais amplo.</p>
   <div class="dorks">${lista.map((d, i) => `<article class="card dork">
     <header class="card-header"><div><h3 class="card-title">${i + 1}. ${esc(d.titulo)}</h3><p class="card-description">${esc(d.desc)}</p></div></header>
@@ -4118,7 +4114,7 @@ const ACOES = {
   'baixar-ficha': () => baixar(`cnpj-${UI.cnpj.ficha.cnpj}.json`, JSON.stringify({ fonte: UI.cnpj.fonte, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto }, null, 2), 'application/json'),
   'ficha-dorks': () => {
     const f = UI.cnpj.ficha;
-    UI.dorks = { ...UI.dorks, nome: f.razao, outroNome: f.fantasia, cnpj: formatarCNPJ(f.cnpj), site: '' };
+    UI.dorks = { ...UI.dorks, nome: f.razao, outroNome: f.fantasia, site: '' };
     gravarDorks();
     location.hash = '#/dorks';
   },
@@ -4142,14 +4138,8 @@ document.addEventListener('input', (ev) => {
   if (!campo) return;
   UI.dorks[campo] = ev.target.value;
   gravarDorks();
-  // só a lista e a dica do CNPJ mudam: o formulário fica, para não perder o foco
+  // só a lista muda: o formulário fica, para não perder o foco
   $('#lista-dorks').innerHTML = htmlDorks();
-  if (campo === 'cnpj') {
-    const dica = ev.target.parentElement.querySelector('.field-hint');
-    const ruim = ev.target.value && !validarCNPJ(ev.target.value);
-    if (ruim && !dica) ev.target.insertAdjacentHTML('afterend', '<p class="field-hint">CNPJ inválido: fica fora da busca.</p>');
-    if (!ruim && dica) dica.remove();
-  }
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#lista-dorks'));
 });
 
