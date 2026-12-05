@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.6.0] - 2026-12-05
+### Mudado
+- A ficha de um CNPJ abre numa gaveta (painel lateral do Grin) por cima da tela, da busca, de uma linha da lista ou de uma empresa salva; nada se acumula embaixo do buscador.
+- Lista: arquivo e CNPJs colados lado a lado, em duas colunas.
+### Corrigido
+- O rótulo da situação é o que decide a cor: uma empresa baixada que ainda tem “recuperação judicial” na Receita aparecia em vermelho com o rótulo “Recuperação judicial”; agora diz “Baixada”.
+- Motivo e situação especial com acento e sem caixa alta.
+
 ## [0.5.1] - 2026-12-05
 ### Corrigido
 - Situação escrita com acento quando vem da Receita ou do nome ("Recuperação judicial", não "Recuperacao judicial").

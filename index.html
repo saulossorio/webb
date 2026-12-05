@@ -3712,16 +3712,14 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .fontes .action-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .busca-cnpj { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; max-width: 560px; }
 .busca-cnpj .field { flex: 1 1 260px; }
-.ficha { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); margin-top: var(--space-6); }
-.ficha .largo { grid-column: 1 / -1; }
+.gaveta-ficha { width: min(640px, calc(100vw - 24px)); } /* a ficha tem tabelas: a gaveta do Grin (480 px) fica mais larga só aqui */
+.gaveta-ficha .drawer-heading > span:last-child { margin-top: var(--space-1); }
+.ficha { gap: var(--space-4); }
 .ficha dl { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .ficha dt { color: var(--muted-foreground); font-size: var(--text-sm); }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
 .ficha .vazio { color: var(--muted-foreground); }
 .ficha .card-body { overflow-x: auto; }
-.ficha-topo { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: var(--space-6); }
-.ficha-topo h2 { font-size: var(--text-xl); margin: 0; }
-.ficha-topo p { margin: var(--space-1) 0 0; color: var(--muted-foreground); }
 .form-dorks { max-width: 760px; }
 .form-dorks .segmented { margin-top: var(--space-1); }
 .form-dorks .campo-tipo { grid-column: 1 / -1; }
@@ -3732,8 +3730,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .mono { font-family: var(--font-mono); }
 .secao-titulo { font-size: var(--text-lg); margin: var(--space-8) 0 var(--space-1); }
 .secao-desc { color: var(--muted-foreground); margin: 0; }
-.ficha-topo h2 .badge { vertical-align: middle; margin-left: var(--space-2); }
-.lista-entrada { display: grid; gap: var(--space-4); max-width: 760px; }
+.lista-entrada { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr; align-items: stretch; }
+@media (max-width: 760px) { .lista-entrada { grid-template-columns: 1fr; } }
+.lista-entrada > .row { grid-column: 1 / -1; }
+.lista-entrada > .field { display: flex; flex-direction: column; }
+.lista-entrada > .field .textarea { flex: 1; min-height: 160px; }
 .lista-topo { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .lista-topo .progress-field { flex: 1 1 240px; max-width: 360px; }
 .lista-resumo { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
@@ -3746,7 +3747,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .app-main { overflow-x: clip; } /* a entrada pela direita não abre rolagem lateral */
 .surge { animation: grin-rise var(--dur-slow) var(--ease); }
 td > .surge { display: inline-block; animation-duration: var(--dur); }
-.ficha.surge { animation-delay: 60ms; animation-fill-mode: both; }
 .lista-topo .progress > i { transition: width var(--dur-slow) var(--ease); }
 @keyframes entra-dir { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
 @keyframes sai-esq { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-32px); } }
@@ -3787,6 +3787,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   </div>
   <div class="app-main" id="app"></div>
 </div>
+<dialog class="drawer gaveta-ficha" id="gaveta-ficha" aria-labelledby="ficha-titulo"></dialog>
 <dialog class="dialog" id="dlg-confirmar" aria-labelledby="dlg-titulo">
   <form method="dialog">
     <div class="dialog-header"><h2 id="dlg-titulo"></h2></div>
@@ -3797,7 +3798,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.5.1';
+const VERSAO_APP = '0.6.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -3926,7 +3927,7 @@ const sem = (t) => String(t || '').toUpperCase().normalize('NFD').replace(/[\u03
 const tomAlerta = (t) => (/FALEN|FALID|LIQUIDA|EXTINC|ENCERRA/.test(sem(t)) ? 'crit' : 'warn');
 const PIOR = { ok: 0, warn: 1, crit: 2 };
 // a Receita escreve sem acento ("RECUPERACAO JUDICIAL"); os termos de situação voltam com acento
-const ACENTOS = { recuperacao: 'recuperação', liquidacao: 'liquidação', falencia: 'falência', extincao: 'extinção', intervencao: 'intervenção', operacao: 'operação' };
+const ACENTOS = { recuperacao: 'recuperação', liquidacao: 'liquidação', falencia: 'falência', extincao: 'extinção', intervencao: 'intervenção', operacao: 'operação', voluntaria: 'voluntária', omissao: 'omissão', declaracoes: 'declarações', incorporacao: 'incorporação', cisao: 'cisão', fusao: 'fusão', inaptidao: 'inaptidão', localizacao: 'localização', irregularidade: 'irregularidade' };
 const frase = (t) => { const x = String(t || '').trim().toLowerCase().replace(/[a-zç]+/g, (w) => ACENTOS[w] || w); return x ? x[0].toUpperCase() + x.slice(1) : ''; };
 function classificarSituacao(d, cvm) {
   const desc = sem(d.descricao_situacao_cadastral);
@@ -3938,13 +3939,16 @@ function classificarSituacao(d, cvm) {
   const m = sem(d.razao_social).match(/(EM )?RECUPERACAO (JUDICIAL|EXTRAJUDICIAL)|MASSA FALIDA|FALID[AO]|EM FALENCIA|EM LIQUIDACAO( JUDICIAL| EXTRAJUDICIAL)?/);
   if (m) alertas.push({ texto: frase(m[0].replace(/^EM /, '')), fonte: 'nome', desde: '' });
   if (cvm && cvm[0]) alertas.push({ texto: frase(cvm[0].replace(/^EM /, '').replace(/ OU EQUIVALENTE$/, '')), fonte: 'CVM', desde: fmtData(cvm[1]) });
-  for (const a of alertas) { const t = tomAlerta(a.texto); if (PIOR[t] > PIOR[tom]) tom = t; }
+  // o rótulo é a situação que decide a cor: baixada com recuperação judicial é "Baixada" (vermelho); ativa com recuperação é "Recuperação judicial"
+  let rotulo = titulo(desc) || 'Sem dado', venceu = false;
+  for (const a of alertas) { const t = tomAlerta(a.texto); if (PIOR[t] > PIOR[tom] || (PIOR[t] === PIOR[tom] && !venceu)) { tom = t; rotulo = a.texto; venceu = true; } }
   // o mesmo alerta de duas fontes aparece uma vez, com acento quando alguma fonte tem
   const unicos = new Map();
   for (const a of alertas) { const k = sem(a.texto); if (!unicos.has(k) || /[^\x00-\x7f]/.test(a.texto)) unicos.set(k, a.texto); }
   // o rótulo é a situação real: com alerta, o alerta ("Recuperação judicial"), não o "Ativa" da Receita
   const especial = [...unicos.values()].join(', ');
-  return { tom, rotulo: especial || titulo(desc) || 'Sem dado', receita: titulo(desc) || 'Sem dado', especial, alertas };
+  if (venceu) rotulo = unicos.get(sem(rotulo)) || rotulo;
+  return { tom, rotulo, receita: titulo(desc) || 'Sem dado', especial, alertas };
 }
 
 // Organiza a resposta bruta em seções de campos { rotulo, valor }, mais as tabelas de CNAEs, sócios e regime.
@@ -3969,8 +3973,8 @@ function organizarFicha(d, cvm, cvmLido) {
       ['Situação', ''],
       ['Situação na Receita', titulo(d.descricao_situacao_cadastral)],
       ['Desde', fmtData(d.data_situacao_cadastral)],
-      ['Motivo', titulo(d.descricao_motivo_situacao_cadastral)],
-      ['Situação especial', d.situacao_especial],
+      ['Motivo', frase(d.descricao_motivo_situacao_cadastral)],
+      ['Situação especial', frase(d.situacao_especial)],
       ['Data da situação especial', fmtData(d.data_situacao_especial)],
       ['Situação na CVM', cvm && cvm[0] ? `${frase(cvm[0])}${cvm[1] ? ', desde ' + fmtData(cvm[1]) : ''}` : cvmLido ? 'Sem restrição registrada' : ''],
     ] },
@@ -4302,35 +4306,43 @@ function htmlUm() {
       </div>
       <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
     </form>
-    ${c.ficha ? htmlFicha(c.ficha, c.fonte) : ''}
     ${htmlSalvos('cnpj')}`;
 }
 
+/* A ficha abre na gaveta do Grin (<dialog class="drawer">, que entra deslizando), por cima da tela: da busca,
+   de uma linha da lista ou de uma empresa salva. Nada se acumula embaixo do buscador. */
+function abrirFicha() {
+  const d = $('#gaveta-ficha'), f = UI.cnpj.ficha;
+  if (!f) return;
+  d.innerHTML = htmlFicha(f, UI.cnpj.fonte);
+  if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
+  if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; }
+}
 function htmlFicha(f, fonte) {
   const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
-  const cartao = (titulo, corpo, extra = '', largo = false) => `<article class="card${largo ? ' largo' : ''}"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}</div></header><div class="card-body">${corpo}</div></article>`;
+  const cartao = (titulo, corpo, extra = '') => `<article class="card"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}</div></header><div class="card-body">${corpo}</div></article>`;
   const tabela = (cols, linhas) => `<table class="table"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
-  const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição', 'Tipo'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td class="quebra">${esc(c.descricao)}</td><td>${c.principal ? '<span class="badge">Principal</span>' : 'Secundária'}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
-  const regime = f.regime.length ? tabela(['Ano', 'Forma de tributação', 'Escriturações'], f.regime.map((r) => `<tr><td class="mono">${esc(r.ano)}</td><td>${esc(r.forma)}</td><td>${esc(r.escrituracoes)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
-  const socios = f.socios.length ? tabela(['Nome', 'Qualificação', 'Documento', 'Entrada', 'Faixa etária'], f.socios.map((s) => `<tr><td class="quebra">${esc(s.nome)}${s.representante ? `<br><small class="text-secondary">Representante: ${esc(s.representante)}</small>` : ''}</td><td>${esc(s.qualificacao)}</td><td class="mono">${esc(s.documento)}</td><td>${esc(s.entrada)}</td><td>${esc(s.faixaEtaria)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
+  const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td class="quebra">${esc(c.descricao)}${c.principal ? ' <span class="badge">Principal</span>' : ''}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
+  const regime = f.regime.length ? tabela(['Ano', 'Forma de tributação'], f.regime.map((r) => `<tr><td class="mono">${esc(r.ano)}</td><td>${esc(r.forma)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
+  const socios = f.socios.length ? tabela(['Nome', 'Qualificação', 'Entrada'], f.socios.map((s) => `<tr><td class="quebra">${esc(s.nome)}${s.documento ? `<br><small class="text-secondary mono">${esc(s.documento)}</small>` : ''}${s.representante ? `<br><small class="text-secondary">Representante: ${esc(s.representante)}</small>` : ''}</td><td class="quebra">${esc(s.qualificacao)}</td><td>${esc(s.entrada)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const sec = Object.fromEntries(f.secoes.map((s) => [s.id, s]));
   const salvo = !!UI.cnpj.salvoId;
-  return `<div class="ficha-topo${UI.surgir ? ' surge' : ''}">
-      <div><h2>${esc(f.razao)} ${badgeSituacao(f.situacao)}</h2><p>${esc(formatarCNPJ(f.cnpj))}${f.fantasia ? ' · ' + esc(f.fantasia) : ''} · fonte: ${esc(fonte)}</p></div>
-      <div class="toolbar">
-        ${UI.cnpj.deLista ? '<button type="button" class="btn" data-acao="voltar-lista"><i data-icon="arrow-left"></i>Voltar à lista</button>' : ''}
-        <button type="button" class="btn" data-acao="copiar-ficha"><i data-icon="copy"></i>Copiar texto</button>
-        <button type="button" class="btn" data-acao="excel-um"><i data-icon="download"></i>Excel</button>
-        <button type="button" class="btn" data-acao="json-um"><i data-icon="download"></i>JSON</button>
-        ${UI.cnpj.deLista ? '' : `<button type="button" class="btn" data-acao="salvar-um"${salvo ? ' disabled' : ''}><i data-icon="${salvo ? 'check' : 'save'}"></i>${salvo ? 'Salvo' : 'Salvar'}</button>`}
-        <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Montar dorks</button>
-      </div>
+  return `<div class="drawer-header">
+      <div class="drawer-heading"><h2 id="ficha-titulo">${esc(f.razao)}</h2><span class="text-secondary">${esc(formatarCNPJ(f.cnpj))}${f.fantasia ? ' · ' + esc(f.fantasia) : ''} · fonte: ${esc(fonte)}</span><span>${badgeSituacao(f.situacao)}</span></div>
+      <button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button>
     </div>
-    <div class="ficha${UI.surgir ? ' surge' : ''}">
-      ${['identificacao', 'situacao', 'endereco', 'contato', 'simples'].map((id) => cartao(sec[id].titulo, dl(sec[id].campos))).join('')}
+    <div class="drawer-body ficha">
+      ${['situacao', 'identificacao', 'endereco', 'contato', 'simples'].map((id) => cartao(sec[id].titulo, dl(sec[id].campos))).join('')}
       ${cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.')}
-      ${cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.'), true)}
-      ${cartao('Quadro de sócios e administradores', socios, `${plural(f.socios.length, 'pessoa', 'pessoas')}. A Receita mascara o CPF.`, true)}
+      ${cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.'))}
+      ${cartao('Quadro de sócios e administradores', socios, `${plural(f.socios.length, 'pessoa', 'pessoas')}. A Receita mascara o CPF.`)}
+    </div>
+    <div class="drawer-footer">
+      <button type="button" class="btn" data-acao="copiar-ficha"><i data-icon="copy"></i>Copiar</button>
+      <button type="button" class="btn" data-acao="excel-um"><i data-icon="download"></i>Excel</button>
+      <button type="button" class="btn" data-acao="json-um"><i data-icon="download"></i>JSON</button>
+      ${UI.cnpj.deLista ? '' : `<button type="button" class="btn" data-acao="salvar-um"${salvo ? ' disabled' : ''}><i data-icon="${salvo ? 'check' : 'save'}"></i>${salvo ? 'Salvo' : 'Salvar'}</button>`}
+      <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Montar dorks</button>
     </div>`;
 }
 
@@ -4540,9 +4552,9 @@ async function buscarUm() {
   try {
     const { bruto, fonte } = await consultarCNPJ(d);
     Object.assign(c, { carregando: false, bruto, fonte, ficha: await fichaDe(bruto), salvoId: null });
-    UI.surgir = true;
   } catch (e) { Object.assign(c, { carregando: false, erro: e.message, ficha: null, bruto: null }); }
-  renderAqui(); UI.surgir = false;
+  renderAqui();
+  abrirFicha();
 }
 async function lerArquivo(arq) {
   if (!arq) return;
@@ -4564,15 +4576,15 @@ const ACOES = {
   'json-um': () => baixar(`webb-${UI.cnpj.ficha.cnpj}.json`, jsonItens([itemUm()]), 'application/json'),
   'salvar-um': async () => {
     const id = novoId();
-    if (await salvar({ id, tipo: 'cnpj', nome: UI.cnpj.ficha.razao || formatarCNPJ(UI.cnpj.ficha.cnpj), criada: new Date().toISOString(), itens: [itemUm()] })) { UI.cnpj.salvoId = id; render(); }
+    if (await salvar({ id, tipo: 'cnpj', nome: UI.cnpj.ficha.razao || formatarCNPJ(UI.cnpj.ficha.cnpj), criada: new Date().toISOString(), itens: [itemUm()] })) { UI.cnpj.salvoId = id; abrirFicha(); renderAqui(); }
   },
   'ficha-dorks': () => {
     const f = UI.cnpj.ficha;
+    $('#gaveta-ficha').close();
     UI.dorks = { ...UI.dorks, nome: f.razao, outroNome: f.fantasia, site: '' };
     gravarDorks();
     location.hash = '#/dorks';
   },
-  'voltar-lista': () => trocarSuave(() => { UI.modo = 'lista'; render(); window.scrollTo(0, 0); }),
   'buscar-lista': () => {
     const { cnpjs } = extrairCNPJs(UI.lista.texto);
     if (!cnpjs.length) return;
@@ -4587,8 +4599,8 @@ const ACOES = {
   },
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
-    Object.assign(UI.cnpj, { entrada: formatarCNPJ(x.cnpj), erro: '', carregando: false, ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
-    trocarSuave(() => { UI.modo = 'um'; render(); window.scrollTo(0, 0); });
+    Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
+    abrirFicha();
   },
   'excel-lista': () => baixarExcel(`webb-lista-${dataArquivo()}.xlsx`, abasExcel(UI.lista.itens)),
   'json-lista': () => baixar(`webb-lista-${dataArquivo()}.json`, jsonItens(UI.lista.itens), 'application/json'),
@@ -4605,8 +4617,9 @@ const ACOES = {
       UI.modo = 'lista';
     } else {
       const x = s.itens[0];
-      Object.assign(UI.cnpj, { entrada: formatarCNPJ(x.cnpj), erro: '', carregando: false, ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: false, salvoId: s.id });
-      UI.modo = 'um';
+      Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: false, salvoId: s.id });
+      abrirFicha();
+      return;
     }
     if (location.hash === '#/scraper/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/scraper/cnpj';
   },

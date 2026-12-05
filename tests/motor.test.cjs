@@ -88,6 +88,11 @@ t('cor da situação', () => {
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', situacao_especial: 'RECUPERACAO JUDICIAL' }, linha).especial, 'Recuperação judicial', 'um alerta só');
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }, ['FALIDA', '2020-01-01', 'X']).tom, 'crit');
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }, null).tom, 'ok');
+  // baixada com recuperação judicial: vermelho, e o rótulo é o que decide a cor (Baixada), não a recuperação
+  const bx = M.classificarSituacao({ situacao_cadastral: 8, descricao_situacao_cadastral: 'BAIXADA', situacao_especial: 'RECUPERACAO JUDICIAL', razao_social: 'NORTE SUL LTDA EM RECUPERACAO JUDICIAL' });
+  assert.strictEqual(bx.tom, 'crit');
+  assert.strictEqual(bx.rotulo, 'Baixada');
+  assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 3, descricao_situacao_cadastral: 'SUSPENSA' }).rotulo, 'Suspensa');
 });
 
 t('ficha organizada', () => {
