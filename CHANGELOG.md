@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.12.0] - 2026-12-05
+### Adicionado
+- Cartão Diários oficiais municipais: os diários que citam o CNPJ (Querido Diário), do mais novo para o mais velho, com o trecho e o PDF; contagem no Excel.
+
 ## [0.11.0] - 2026-12-05
 ### Adicionado
 - OpenCNPJ como terceira base de reserva do CNPJ.

@@ -3743,6 +3743,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .lista-rodape .row { gap: var(--space-2); }
 .ficha .fonte { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
 .ficha .fonte svg { width: 12px; height: 12px; }
+.diarios { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.diario { padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-soft); }
+.diario:last-child { border-bottom: 0; padding-bottom: 0; }
+.diario-cab { font-size: var(--text-sm); }
+.diario-trecho { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--muted-foreground); overflow-wrap: anywhere; }
 .link-mapa { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }
 .link-mapa svg { width: 14px; height: 14px; }
 .painel-dados .todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-soft); }
@@ -3817,7 +3822,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.11.0';
+const VERSAO_APP = '0.12.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4313,7 +4318,7 @@ async function textoDoArquivo(arq) {
 const GRUPOS = [
   { id: 'situacao', rot: 'Situação' }, { id: 'financeiro', rot: 'Dados financeiros' }, { id: 'identificacao', rot: 'Identificação' }, { id: 'inscricoes', rot: 'Inscrições estaduais' }, { id: 'endereco', rot: 'Endereço' },
   { id: 'contato', rot: 'Contato' }, { id: 'simples', rot: 'Simples e MEI' }, { id: 'regime', rot: 'Regime tributário' },
-  { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' },
+  { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' }, { id: 'diarios', rot: 'Diários oficiais' },
 ];
 function lerGrupos() { try { const g = JSON.parse(localStorage.getItem('webb.grupos') || 'null'); if (Array.isArray(g)) return new Set(g); } catch (e) { /* sem armazenamento */ } return new Set(GRUPOS.map((g) => g.id)); }
 function gravarGrupos() { try { localStorage.setItem('webb.grupos', JSON.stringify([...UI.grupos])); } catch (e) { /* sem armazenamento: segue sem lembrar */ } }
@@ -4359,6 +4364,7 @@ const COLUNAS = [
   { g: 'regime', t: 'Regime tributário', l: 18, v: (f) => (f.regime[0] ? f.regime[0].forma : ''), h: (f) => (f.regime[0] ? `${esc(f.regime[0].forma)} <small class="text-secondary">${esc(f.regime[0].ano)}</small>` : '') },
   { g: 'regime', t: 'Ano do regime', tipo: 'ano', l: 10, v: (f) => (f.regime[0] ? f.regime[0].ano : '') },
   { g: 'socios', t: 'Sócios', tipo: 'int', l: 8, v: (f) => f.socios.length, h: (f) => String(f.socios.length) },
+  { g: 'diarios', t: 'Diários oficiais que citam o CNPJ', tipo: 'int', l: 12, v: (f) => (f.extras && f.extras.diarios ? f.extras.diarios.total : '') },
   { t: 'Fonte', l: 14, v: (f, x) => x.fonte || '' },
 ];
 const colunasTabela = () => COLUNAS.filter((c) => c.h && temGrupo(c.g));
@@ -4504,11 +4510,16 @@ function htmlFinanceiro(f) {
 /* Dados extras de uma ficha, buscados depois que ela abre (as bases têm limite: só uma empresa por vez, nunca na lista):
    o site, pelo domínio do e-mail na CNPJá, confirmado no Registro.br quando é .br; e as inscrições estaduais, na CNPJ.ws
    (3 consultas por minuto). Ficam em ficha.extras e entram no salvar. */
+// Querido Diário (Open Knowledge Brasil): diários oficiais municipais que citam o CNPJ, com e sem pontuação, do mais novo
+// para o mais velho. Pelo CNPJ e não pelo nome: o nome traz homônimos e listas de IPTU
+const urlDiarios = (cnpj, n) => 'https://api.queridodiario.org.br/gazettes?' + new URLSearchParams({ querystring: `"${formatarCNPJ(cnpj)}" | "${soDigitos(cnpj)}"`, size: n, sort_by: 'descending_date', excerpt_size: 300, number_of_excerpts: 1 });
+const urlDiariosSite = (cnpj) => 'https://queridodiario.ok.org.br/pesquisa?' + new URLSearchParams({ term: `"${formatarCNPJ(cnpj)}"` });
 async function buscarExtras(f) {
-  const ex = { site: null, ies: null, erroIe: '', erroSite: '' };
-  const [cj, ws] = await Promise.allSettled([
+  const ex = { site: null, ies: null, diarios: null, erroIe: '', erroSite: '', erroDiarios: '' };
+  const [cj, ws, qd] = await Promise.allSettled([
     fetch(`https://open.cnpja.com/office/${f.cnpj}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
     fetch(`https://publica.cnpj.ws/cnpj/${f.cnpj}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
+    fetch(urlDiarios(f.cnpj, 10)).then((r) => (r.ok ? r.json() : Promise.reject(r.status))),
   ]);
   if (cj.status === 'fulfilled') {
     const doms = [...new Set((cj.value.emails || []).map((e) => dominioDoEmail(e.address)).concat(dominioDoEmail(campoF(f, 'contato', 'E-mail'))).filter(Boolean))];
@@ -4525,11 +4536,14 @@ async function buscarExtras(f) {
   if (ws.status === 'fulfilled') {
     ex.ies = ((ws.value.estabelecimento || {}).inscricoes_estaduais || []).map((i) => ({ uf: (i.estado || {}).sigla || '', ie: i.inscricao_estadual || '', ativa: !!i.ativo })).sort((a, b) => b.ativa - a.ativa || a.uf.localeCompare(b.uf));
   } else ex.erroIe = ws.reason === 429 ? 'Limite da CNPJ.ws: 3 consultas por minuto. Tentar de novo em 1 minuto.' : 'A CNPJ.ws não respondeu.';
+  if (qd.status === 'fulfilled') {
+    ex.diarios = { total: qd.value.total_gazettes || 0, itens: (qd.value.gazettes || []).map((g) => ({ data: g.date || '', municipio: g.territory_name || '', uf: g.state_code || '', url: g.url || '', trecho: String((g.excerpts || [])[0] || '').replace(/[\uE000-\uF8FF\u0000-\u001F\uFFFD]/g, ' ').replace(/\s+/g, ' ').trim() // tira os marcadores dos PDFs (caracteres de uso privado) })) };
+  } else ex.erroDiarios = 'O Querido Diário não respondeu.';
   return ex;
 }
 async function completarFicha() {
   const f = UI.cnpj.ficha;
-  if (!f || (f.extras && !f.extras.erroIe && !f.extras.erroSite) || UI.cnpj.buscandoExtras) return;
+  if (!f || (f.extras && !f.extras.erroIe && !f.extras.erroSite && !f.extras.erroDiarios && f.extras.diarios !== undefined) || UI.cnpj.buscandoExtras) return;
   UI.cnpj.buscandoExtras = true; abrirFicha();
   const ex = await buscarExtras(f);
   UI.cnpj.buscandoExtras = false;
@@ -4547,6 +4561,15 @@ function htmlExtrasSite(f) {
     : ex.site.confirmado === false ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Domínio de outro CNPJ</span>' : '<span class="badge">Domínio do e-mail</span>';
   return `<dt>Site</dt><dd><a href="https://${esc(ex.site.dominio)}" target="_blank" rel="noopener">${esc(ex.site.dominio)}</a><br>${sel}</dd>`;
 }
+function htmlDiarios(f) {
+  const ex = f.extras, cab = (desc) => `<header class="card-header"><div><h3 class="card-title">Diários oficiais municipais</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="${esc(urlDiariosSite(f.cnpj))}" target="_blank" rel="noopener">Querido Diário, Open Knowledge Brasil</a></p></div></header>`;
+  if (!ex || ex.diarios === undefined) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">${UI.cnpj.buscandoExtras ? 'Buscando' : 'Sem dado'}</p></div></article>`;
+  if (ex.erroDiarios) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">${esc(ex.erroDiarios)}</p><button type="button" class="btn xs" data-acao="extras-de-novo"><i data-icon="refresh"></i>Tentar de novo</button></div></article>`;
+  const d = ex.diarios;
+  if (!d.total) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Nenhum diário oficial dos municípios cobertos cita o CNPJ.</p></div></article>`;
+  const itens = d.itens.map((g) => `<li class="diario"><div class="diario-cab"><b>${esc(fmtData(g.data))}</b> · ${esc(g.municipio)}${g.uf ? ' · ' + esc(g.uf) : ''}${g.url ? ` · <a href="${esc(g.url)}" target="_blank" rel="noopener">PDF</a>` : ''}</div>${g.trecho ? `<p class="diario-trecho">${esc(g.trecho)}</p>` : ''}</li>`).join('');
+  return `<article class="card">${cab(`${plural(d.total, 'diário cita', 'diários citam')} o CNPJ${d.total > d.itens.length ? `; os ${d.itens.length} mais recentes abaixo` : ''}. A cobertura é parcial: só os municípios que o projeto lê.`)}<div class="card-body"><ul class="diarios">${itens}</ul>${d.total > d.itens.length ? `<a class="link-mapa" href="${esc(urlDiariosSite(f.cnpj))}" target="_blank" rel="noopener"><i data-icon="external-link"></i>Ver todos no Querido Diário</a>` : ''}</div></article>`;
+}
 function htmlInscricoes(f) {
   const ex = f.extras, cab = (desc) => `<header class="card-header"><div><h3 class="card-title">Inscrições estaduais</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="https://publica.cnpj.ws/cnpj/${esc(f.cnpj)}" target="_blank" rel="noopener">CNPJ.ws</a></p></div></header>`;
   if (!ex) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">${UI.cnpj.buscandoExtras ? 'Buscando' : 'Sem dado'}</p></div></article>`;
@@ -4563,7 +4586,7 @@ function abrirFicha() {
   d.innerHTML = htmlFicha(f, UI.cnpj.fonte);
   if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
   if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; } else d.querySelector('.drawer-body').scrollTop = y;
-  if (!f.extras && !UI.cnpj.buscandoExtras) completarFicha();
+  if ((!f.extras || f.extras.diarios === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 não têm os diários
 }
 function htmlFicha(f, fonte) {
   const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
@@ -4591,6 +4614,7 @@ function htmlFicha(f, fonte) {
       ${temGrupo('financeiro') ? htmlFinanceiro(f) : ''}
       ${['identificacao', 'endereco', 'contato', 'simples'].filter(temGrupo).map((id) => cartao(sec[id].titulo, (id === 'contato' ? dl(sec[id].campos).replace(/<\/dl>$/, htmlExtrasSite(f) + '</dl>') : dl(sec[id].campos)) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
       ${temGrupo('inscricoes') ? htmlInscricoes(f) : ''}
+      ${temGrupo('diarios') ? htmlDiarios(f) : ''}
       ${temGrupo('regime') ? cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.') : ''}
       ${temGrupo('cnaes') ? cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.')) : ''}
       ${temGrupo('socios') ? cartao('Quadro de sócios e administradores', socios, `${plural(f.socios.length, 'pessoa', 'pessoas')}. A Receita mascara o CPF.`) : ''}
