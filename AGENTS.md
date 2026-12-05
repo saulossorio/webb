@@ -54,6 +54,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 
 - **LinkedIn no Scraper.** O dono do produto quer a fonte. Antes de construir, pesquisar como as ferramentas do mercado fazem esse scraping (com fontes) e propor o caminho.
 - **Outros países no Dork Builder.** Entram por `PAISES`.
+- **Fontes de dados novas.** A pesquisa de APIs e bases abertas (Brasil, América Latina e global), com o que foi testado e o plano em ordem, está em `docs/fontes-de-dados.md`. Antes de integrar uma fonte, confira ali o acesso (chave, CORS) e o que pede servidor ou arquivo gerado, e pergunte ao dono do produto.
 
 ## Ao terminar uma mudança
 

@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.9.1] - 2026-12-05
+### Adicionado
+- `docs/fontes-de-dados.md`: pesquisa de APIs e bases abertas de dados de empresas (Brasil, América Latina e global), com o teste de cada uma (resposta, chave, leitura pelo navegador) e o plano de integração em ordem.
+
 ## [0.9.0] - 2026-12-05
 ### Mudado
 - Os salvos saíram da tela de busca: ficam em Empresas salvas e Listas salvas, subitens do Scraper na barra lateral, com a contagem.

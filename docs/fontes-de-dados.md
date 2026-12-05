@@ -1,0 +1,165 @@
+# Fontes de dados de empresas: pesquisa e plano
+
+Pesquisa feita em 05/12/2026 para o Webb: APIs e bases gratuitas ou abertas sobre empresas, primeiro do Brasil e depois da América Latina. O foco é dado financeiro (receita líquida, DRE, dívida), com outros dados úteis: sanções, contratos públicos, processos, domínio e notícias.
+
+Cada fonte marcada como **testada** foi chamada daqui em 05/12/2026 com CNPJs de companhias abertas (Petrobras, Vale, Banco do Brasil). Nesses testes foram vistos:
+- se a fonte responde;
+- se o navegador consegue ler a resposta (CORS);
+- se pede chave;
+- que campos devolve.
+
+O que não foi testado vem das fontes citadas e pode ter mudado.
+
+## Como ler
+
+- **No navegador**: o `index.html` do Webb lê direto (a resposta traz `Access-Control-Allow-Origin`).
+- **Precisa de servidor**: o navegador é bloqueado (sem CORS) ou a fonte é um arquivo grande. Há dois caminhos: gerar um arquivo no repositório com um script (como `tools/situacao-cvm.cjs`, rodado à mão) ou criar um servidor pequeno. As duas coisas só com o acordo do dono do produto, e nenhuma automação sem perguntar.
+- **Chave grátis**: pede cadastro (e-mail) e uma chave, sem custo. Para usar no navegador, cada pessoa digita a própria chave, que fica guardada no navegador dela.
+
+## Brasil
+
+### Cadastro (CNPJ)
+
+| Fonte | O que traz além do básico | Acesso | Navegador | Situação |
+|---|---|---|---|---|
+| [BrasilAPI](https://brasilapi.com.br/docs) | Ficha completa, regime tributário por ano | Livre | Sim | Em uso no Webb, testada |
+| [Minha Receita](https://minhareceita.org) | Igual à BrasilAPI | Livre | Sim | Em uso (reserva), testada |
+| [OpenCNPJ](https://opencnpj.com.br/documentacao/) | Ficha completa; até 30 consultas por segundo | Livre | Sim | Testada |
+| [CNPJá aberta](https://cnpja.com/en/api/open) | E-mail da empresa com o **domínio** (pista do site), telefone | Livre, com limite | Sim | Testada |
+| [CNPJ.ws pública](https://docs.cnpj.ws/referencia-de-api/api-publica/limitacoes) | **Inscrições estaduais** por UF, com ativa ou não | 3 consultas por minuto | Sim | Testada |
+| ReceitaWS | Ficha básica | 3 consultas por minuto | Não | Testada |
+| [Receita Federal, base completa](https://dados.gov.br) | Tudo acima, de todas as empresas, mensal | Arquivos de cerca de 7 GB | Precisa de servidor | Não testada (mudou de endereço) |
+
+Todas saem da mesma base mensal da Receita, então trazem os mesmos dados de situação, sócios e atividades. Servem de reserva umas das outras. A CNPJá e a CNPJ.ws somam o domínio e as inscrições estaduais.
+
+### Dados financeiros
+
+| Fonte | O que traz | Acesso | Navegador | Situação |
+|---|---|---|---|---|
+| **Vezen, `dados/receitas-cvm.json`** | Receita líquida da DRE de **698 companhias abertas**, por ano, com o link do documento na CVM | Arquivo publicado pelo Vezen, atualizado toda segunda | **Sim** | Testada: Petrobras 2023, 2024 e 2025 |
+| **Vezen, `dados/receitas-ifdata.json`** | Receita de bancos e financeiras (IF.data do Banco Central) | Idem | **Sim** | Testada |
+| [CVM, DFP e ITR](https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp) | DRE, balanço e fluxo de caixa completos, anual e trimestral, desde 2010 | Arquivos ZIP | Precisa de servidor | Testada (sem CORS) |
+| [CVM, FRE](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fre) | **Número de empregados**, controladores, remuneração, receita por segmento | Arquivos ZIP | Precisa de servidor | Não testada |
+| [CVM, FCA](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca) | Site de RI, auditor, valores mobiliários | Arquivos ZIP | Precisa de servidor | Conjunto confirmado |
+| [Banco Central, IF.data](https://dadosabertos.bcb.gov.br/dataset/ifdata---dados-selecionados-de-instituies-financeiras) | DRE e balanço de bancos | API livre | Sim | Testada (CORS sim) |
+| [ANS, demonstrações contábeis](https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/) | Contabilidade trimestral de **todas as operadoras de planos de saúde**, desde 2001; o cadastro de operadoras liga o registro ao CNPJ | Arquivos ZIP e CSV | Precisa de servidor | Testada: arquivos de 2025 |
+| [SUSEP, SES](https://www2.susep.gov.br/menuestatistica/SES/balanco.aspx?tipo=seg&id=14) | Prêmios, sinistros e balanço de **seguradoras** | Arquivos | Precisa de servidor | Não testada |
+| [SEC, EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Receita oficial anual (20-F, IFRS) de brasileiras com ações nos EUA | API livre, pede identificação | Precisa de servidor | Testada: Petrobras, US$ 91,4 bi em 2024 |
+| [brapi](https://brapi.dev/pricing) | Cotações da B3; balanço e DRE só nos planos pagos | Chave grátis, 15 mil consultas por mês | Sim | Não testada |
+
+**Empresas fechadas (Ltda. e S.A. fechada) não têm base aberta de demonstrações.** As S.A. fechadas maiores publicam o balanço em jornal ou diário oficial. Para essas sobram os dorks, o Querido Diário e o arquivo do site da empresa (ver Outros dados).
+
+### Riscos, sanções e dívidas
+
+| Fonte | O que traz | Acesso | Navegador | Situação |
+|---|---|---|---|---|
+| [Portal da Transparência](https://portaldatransparencia.gov.br/api-de-dados) | Consulta `pessoa-juridica?cnpj=` que responde de uma vez se a empresa está no CEIS, no CNEP, no CEPIM ou no CEAF, se tem contratos e convênios federais e se tem renúncia fiscal. Mais: `ceis`, `cnep`, `acordos-leniencia`, `contratos/cpf-cnpj` | Chave grátis por e-mail; de 90 a 400 consultas por minuto, conforme a fonte | Sim | Testada (pede chave; CORS sim) |
+| [PGFN, dívida ativa da União](https://dadosabertos.pgfn.gov.br/) | **Dívidas com a União, o FGTS e a Previdência por CNPJ**, com valor e situação (parcelada, garantida, suspensa) | Arquivos trimestrais (último: 3º tri de 2026) | Precisa de servidor | Testada |
+| [Lista de trabalho escravo (MTE)](https://dados.gov.br/dados/conjuntos-dados/trabalho-analogo-ao-de-escravo) | Empregadores autuados, com CNPJ | CSV semestral | Precisa de servidor | Não testada |
+| [IBAMA](https://dadosabertos.ibama.gov.br/dataset/fiscalizacao-termo-de-embargo) | Autos de infração e embargos ambientais, com CNPJ sem máscara | CSV, JSON; embargos diários | Precisa de servidor | Testada (catálogo) |
+| [TCU, consulta consolidada](https://portal.tcu.gov.br/carta-de-servicos/certidoes/consulta-consolidada-de-pessoa-juridica) | Licitantes inidôneos, CNJ (improbidade) e CEIS/CNEP numa certidão | Página do TCU | Não | Endereço da API não respondeu |
+| [DataJud (CNJ)](https://datajud-wiki.cnj.jus.br/) | Processos judiciais, **sem busca por CNPJ ou nome da parte** (proteção de dados) | Chave pública | — | Não serve para achar recuperação judicial |
+| Escavador, Judit | Processos por CNPJ, incluindo recuperação judicial e falência | **Pagas** ([Judit](https://judit.io/planos-api/) a partir de R$ 0,50 por consulta) | — | Não testadas |
+
+Recuperação judicial: hoje o Webb junta a Receita, o nome e a CVM. Para empresas fechadas que não trazem isso no nome, só uma base de processos paga resolve.
+
+### Contratos públicos
+
+| Fonte | O que traz | Acesso | Navegador | Situação |
+|---|---|---|---|---|
+| [Compras.gov.br, dados abertos](https://dadosabertos.compras.gov.br/swagger-ui/index.html) | Ficha de fornecedor do SICAF por CNPJ; contratos e itens por fornecedor (`niFornecedor`) | Livre | Não (bloqueia CORS) | Testada: Petrobras no SICAF |
+| [PNCP](https://pncp.gov.br/api/consulta/swagger-ui/index.html) | Contratações de todos os entes (Lei 14.133) | Livre | Sim | Testada; **não filtra por fornecedor**, só por órgão e data |
+| Portal da Transparência, `contratos/cpf-cnpj` | Contratos federais da empresa | Chave grátis | Sim | Ver acima |
+
+### Outros dados úteis
+
+| Fonte | Para quê | Acesso | Navegador | Situação |
+|---|---|---|---|---|
+| [Registro.br, RDAP](https://rdap.registro.br) | Dado um domínio `.br`, confirma o **CNPJ dono** e quantos domínios a empresa tem (Petrobras: 63). Serve para validar o site de RI antes de montar dorks | Livre | Sim | Testada; não lista os domínios |
+| [Internet Archive, CDX](https://github.com/internetarchive/wayback/blob/master/wayback-cdx-server/README.md) | **Lista exata de todos os PDFs guardados de um domínio** (por exemplo, todos os PDFs de `ri.empresa.com.br`). É o que os dorks prometem e não entregam | Livre | Não (precisa de servidor) | Testada: PDFs da Petrobras |
+| [Common Crawl, índice](https://index.commoncrawl.org/) | Igual, a partir do rastreamento aberto da web | Livre | Sim | Testada; instável (erros 502 e 504) |
+| [Querido Diário](https://api.queridodiario.org.br/docs) | Busca de nome ou CNPJ nos **diários oficiais municipais**, onde saem balanços, contratos e licitações | Livre | Sim | Testada; cobre parte dos municípios |
+| [Google Notícias, RSS](https://news.google.com/rss/search?q=Petrobras&hl=pt-BR&gl=BR&ceid=BR:pt-419) | Notícias recentes da empresa | Livre | Não | Testada |
+| [GDELT](https://api.gdeltproject.org/api/v2/doc/doc) | Notícias do mundo, por empresa | Livre, 1 consulta a cada 5 segundos | — | Testada (limite atingido) |
+| [IBGE, CNAE](https://servicodados.ibge.gov.br/api/docs/cnae) | Descrição completa da atividade | Livre | Sim | Testada |
+| [Banco Central, SGS e PTAX](https://dadosabertos.bcb.gov.br) | Inflação (IPCA) e dólar, para corrigir valores | Livre | Sim | Testada |
+| [Wikidata](https://www.wikidata.org) | Site, nomes, às vezes receita e empregados | Livre | Sim | Testada; dados velhos (Petrobras: receita de 2018) e sem o CNPJ |
+
+### Buscadores com API (para rodar os dorks dentro do Webb)
+
+| Serviço | Grátis | Observação |
+|---|---|---|
+| Google Custom Search | Fechado para novos clientes; acaba em 01/01/2027 ([fonte](https://brave.com/learn/google-api-shutdown/)) | Não usar |
+| [Serper](https://serper.dev) | 2.500 buscas, uma vez só | Devolve o resultado do Google, com `site:` e `filetype:` |
+| [SerpApi](https://serpapi.com/pricing) | 250 buscas por mês | Idem |
+| [Brave Search](https://brave.com/search/api/) | US$ 5 de crédito por mês, com cartão | Índice próprio, não o do Google |
+
+Todos precisam de chave, e a chave não pode ficar exposta no código público. Para usar no Webb, cada pessoa digita a sua.
+
+## América Latina
+
+| País | Fonte | O que traz | Acesso | Navegador | Situação |
+|---|---|---|---|---|---|
+| **Argentina** | [BCRA, Central de Deudores](https://www.bcra.gob.ar/archivos/Catalogo/Content/files/pdf/central-deudores-v1.pdf) | **Dívida da empresa em cada banco**, situação de 1 (normal) a 6, dias de atraso, histórico de 24 meses, cheques recusados | Livre, sem chave | **Sim** | Testada: YPF |
+| Argentina | [IGJ](https://datos.jus.gob.ar/dataset/entidades-constituidas-en-la-inspeccion-general-de-justicia-igj) e [Registro Nacional de Sociedades](https://datos.jus.gob.ar/dataset/registro-nacional-de-sociedades) | Sociedades com CUIT, tipo, autoridades, domicílios e balanços apresentados | CSV semestral | Precisa de servidor | Testada (2º semestre de 2026) |
+| Argentina | CNV, AIF | Balanços de companhias abertas | Só consulta na página | Não | Sem API aberta |
+| **Colômbia** | [RUES](https://www.datos.gov.co/resource/c82u-588k.json) e [Supersociedades](https://www.supersociedades.gov.co/datos-abiertos) em datos.gov.co | Cadastro por NIT e **estado de resultados** das sociedades supervisionadas | Livre (Socrata) | Sim | Testada (já usada no Vezen) |
+| Colômbia | [SECOP II](https://www.datos.gov.co/Estad-sticas-Nacionales/SECOP-II-Contratos-Electr-nicos/jbjy-vk9h) | Contratos públicos por NIT do fornecedor | Livre (Socrata) | Sim | Testada |
+| **Chile** | [SII, nómina de empresas](https://www.sii.cl/estadisticas/nominas/) | Todas as pessoas jurídicas: região, atividade, **faixa de vendas e trabalhadores** | ZIP anual (49 MB) | Precisa de servidor | Testada (já usada no Vezen) |
+| Chile | [CMF](https://api.cmfchile.cl/documentacion/Estado-de-Resultados-de-Bancos.html) | Balanço e estado de resultados de bancos | Chave grátis | Sim | Testada (pede chave) |
+| Chile | [Registro de Empresas y Sociedades](https://datos.gob.cl) | Constituições de empresas por ano | CSV | Sim (catálogo) | Testada |
+| Chile | [Mercado Público](https://api.mercadopublico.cl) | Licitações e compras públicas | Chave grátis | Sim | Testada (pede chave) |
+| **México** | [INEGI, DENUE](https://www.inegi.org.mx/servicios/api_denue.html) | Estabelecimentos por nome: atividade, endereço, **faixa de pessoal ocupado**, site e telefone | Chave grátis | Sim | Testada (pede chave) |
+| México | [SAT, lista 69-B](https://efoscheck.mx/lista-69-b) | Empresas que emitem notas de operações simuladas (EFOS) | CSV de 4,5 MB | Precisa de servidor | Testada |
+| México | [Compras MX](https://upcp-compranet.buengobierno.gob.mx/) | Contratos públicos com RFC do fornecedor | CSV por ano | Precisa de servidor | Não testada |
+| México | BMV, CNBV | Balanços de emissoras e de bancos | XBRL da BMV pago; CNBV só consulta | — | Sem opção grátis boa |
+| **Peru** | [SUNAT, padrón reducido](https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html) | Todos os RUC: razão social, estado, condição (habido), ubigeo | ZIP diário de 396 MB | Precisa de servidor | Testada (atualizado hoje) |
+| Peru | [SMV](https://www.smv.gob.pe/SIMV/Default.aspx) | Demonstrações das empresas supervisionadas | Página e datos abiertos | Não | Sem API confirmada |
+| Peru | [OECE (SEACE)](https://www.gob.pe/52005-acceder-al-portal-de-contrataciones-abiertas-de-la-compra-publica-ocds) | Contratos públicos (OCDS) | Arquivos e API | — | Não testada |
+| **Equador** | [Supercías](https://appscvsmovil.supercias.gob.ec/ranking/reporte.html) | Ranking com dados financeiros de todas as companhias ativas | CSV, atualizado a cada 24 h | — | Não testada |
+
+## Global
+
+| Fonte | O que traz | Acesso | Navegador | Situação |
+|---|---|---|---|---|
+| [GLEIF](https://www.gleif.org/en/lei-data/gleif-api) | Código LEI, **empresa mãe e filiais** | Livre, sem cadastro | Sim | Testada: Petrobras |
+| [SEC, EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Receita oficial de latino-americanas com ADR | Livre | Precisa de servidor | Testada |
+| [OpenSanctions](https://www.opensanctions.org/docs/commercial/exemption/) | Sanções e pessoas politicamente expostas, de muitos países | Grátis só para uso não comercial | — | Testada (pede chave) |
+| [Banco Mundial, empresas impedidas](https://www.opensanctions.org/datasets/worldbank_debarred/) | Empresas impedidas pelo Banco Mundial e, por acordo, pelo BID | Arquivo | — | Não testada |
+| OpenCorporates | Registro de empresas mundial | Grátis só para uso público ou acadêmico | — | Não testada |
+| LinkedIn | Empregados e crescimento | Sem API aberta. O Proxycurl fechou em julho de 2025 após ação do LinkedIn ([fonte](https://apiserpent.com/blog/proxycurl-alternative-linkedin-api)); o que sobra é pago (NinjaPear, Coresignal) | — | Pendência já registrada |
+
+## Plano
+
+Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam de servidor ou de arquivo gerado no repositório só andam com o acordo do dono do produto.
+
+### Agora (só navegador, sem chave)
+
+1. **Receita líquida exata das companhias abertas e dos bancos.** O Webb lê os arquivos que o Vezen já publica (`receitas-cvm.json`, `receitas-ifdata.json`): 698 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Cria uma dependência do Vezen; a alternativa é o Webb gerar os próprios arquivos com um script.
+2. **Mais reservas de CNPJ e dados novos:** OpenCNPJ como terceira reserva. A CNPJá traz o domínio do e-mail; a CNPJ.ws traz as inscrições estaduais.
+3. **Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. O Dork Builder recebe o `site:` certo sozinho.
+4. **Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.
+5. **Grupo econômico.** A GLEIF dá a empresa mãe e as filiais das que têm LEI.
+6. **Argentina:** BCRA Central de Deudores. É o único dado de crédito oficial e aberto da região.
+7. **Colômbia:** RUES, Supersociedades e SECOP, como no Vezen.
+
+### Com chave grátis (cada pessoa digita a sua)
+
+8. **Portal da Transparência:** um selo de riscos na ficha (CEIS, CNEP, CEPIM, CEAF, acordo de leniência) e os contratos federais.
+9. **Chile (CMF, Mercado Público) e México (DENUE):** cadastro, porte e compras públicas.
+10. **Buscador com API (Serper ou SerpApi)** para rodar os dorks dentro do Webb e mostrar os resultados, em vez de só abrir o Google.
+
+### Com arquivo gerado no repositório ou servidor (decidir antes)
+
+11. **Lista de PDFs do site da empresa** pelo Internet Archive: a lista exata de demonstrações e releases publicados em `ri.empresa.com.br`.
+12. **Dívida ativa da União (PGFN):** valor devido por CNPJ, por trimestre.
+13. **Demonstrações completas da CVM** (balanço, DRE e fluxo de caixa) e **empregados do FRE**.
+14. **Saúde e seguros:** ANS (operadoras) e SUSEP (seguradoras).
+15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
+16. **Peru:** padrão de RUC da SUNAT, compilado como o padrão do Chile no Vezen.
+
+### Fora por enquanto
+
+- Processos judiciais por CNPJ (Escavador, Judit): pagos. É o único jeito de achar recuperação judicial de empresa fechada.
+- LinkedIn: sem API aberta. Pendência já registrada.
+- BMV e CNV: sem acesso aberto bom.
