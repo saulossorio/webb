@@ -36,8 +36,8 @@ Todas saem da mesma base mensal da Receita, então trazem os mesmos dados de sit
 
 | Fonte | O que traz | Acesso | Navegador | Situação |
 |---|---|---|---|---|
-| **Vezen, `dados/receitas-cvm.json`** | Receita líquida da DRE de **698 companhias abertas**, por ano, com o link do documento na CVM | Arquivo publicado pelo Vezen, atualizado toda segunda | **Sim** | Testada: Petrobras 2023, 2024 e 2025 |
-| **Vezen, `dados/receitas-ifdata.json`** | Receita de bancos e financeiras (IF.data do Banco Central) | Idem | **Sim** | Testada |
+| Método do Vezen (`tools/receitas-cvm.cjs`) | Receita líquida da DRE (conta 3.01) de cerca de 700 companhias abertas, por ano, com o link do documento na CVM | O Webb pode aplicar o mesmo método, com script e arquivo próprios | Arquivo do Webb: sim | Método testado no Vezen |
+| Método do Vezen (`tools/receitas-ifdata.cjs`) | Receita de bancos e financeiras (IF.data do Banco Central) | Idem | Idem | Método testado no Vezen |
 | [CVM, DFP e ITR](https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp) | DRE, balanço e fluxo de caixa completos, anual e trimestral, desde 2010 | Arquivos ZIP | Precisa de servidor | Testada (sem CORS) |
 | [CVM, FRE](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fre) | **Número de empregados**, controladores, remuneração, receita por segmento | Arquivos ZIP | Precisa de servidor | Não testada |
 | [CVM, FCA](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca) | Site de RI, auditor, valores mobiliários | Arquivos ZIP | Precisa de servidor | Conjunto confirmado |
@@ -47,7 +47,7 @@ Todas saem da mesma base mensal da Receita, então trazem os mesmos dados de sit
 | [SEC, EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Receita oficial anual (20-F, IFRS) de brasileiras com ações nos EUA | API livre, pede identificação | Precisa de servidor | Testada: Petrobras, US$ 91,4 bi em 2024 |
 | [brapi](https://brapi.dev/pricing) | Cotações da B3; balanço e DRE só nos planos pagos | Chave grátis, 15 mil consultas por mês | Sim | Não testada |
 
-**Empresas fechadas (Ltda. e S.A. fechada) não têm base aberta de demonstrações.** As S.A. fechadas maiores publicam o balanço em jornal ou diário oficial. Para essas sobram os dorks, o Querido Diário e o arquivo do site da empresa (ver Outros dados).
+**Empresas fechadas (Ltda. e S.A. fechada) não têm base aberta de demonstrações.** As S.A. fechadas maiores publicam o balanço em jornal ou diário oficial. Para essas sobram os dorks, o Querido Diário e o arquivo do site da empresa (ver Outros dados). Quando a empresa for fechada e a pessoa quiser o dado financeiro, o Webb indica a busca direta pelos dorks, com o atalho para o Dork Builder.
 
 ### Riscos, sanções e dívidas
 
@@ -131,11 +131,13 @@ Todos precisam de chave, e a chave não pode ficar exposta no código público. 
 
 ## Plano
 
-Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam de servidor ou de arquivo gerado no repositório só andam com o acordo do dono do produto.
+Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam de servidor ou de arquivo gerado no repositório só andam com o acordo do dono do produto. O plano é revisto item a item com o dono do produto; nenhuma fonte desta pesquisa está descartada.
+
+**Ferramentas independentes.** O Webb, o Vezen e o Laika funcionam cada um por si: o Webb não consulta arquivos nem dados do Vezen ou do Laika. Pode aplicar o mesmo método, com código e arquivos próprios. Esta pesquisa pode servir depois ao Vezen e ao Laika.
 
 ### Agora (só navegador, sem chave)
 
-1. **Receita líquida exata das companhias abertas e dos bancos.** O Webb lê os arquivos que o Vezen já publica (`receitas-cvm.json`, `receitas-ifdata.json`): 698 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Cria uma dependência do Vezen; a alternativa é o Webb gerar os próprios arquivos com um script.
+1. **Receita líquida exata das companhias abertas e dos bancos.** O Webb aplica o método do Vezen com script e arquivos próprios (CVM e IF.data), rodados à mão: cerca de 700 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Empresa fechada sem dado aberto: o cartão indica a busca pelos dorks, com o atalho para o Dork Builder.
 2. **Mais reservas de CNPJ e dados novos:** OpenCNPJ como terceira reserva. A CNPJá traz o domínio do e-mail; a CNPJ.ws traz as inscrições estaduais.
 3. **Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. O Dork Builder recebe o `site:` certo sozinho.
 4. **Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.
@@ -158,7 +160,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
 16. **Peru:** padrão de RUC da SUNAT, compilado como o padrão do Chile no Vezen.
 
-### Fora por enquanto
+### Para depois (não descartadas)
 
 - Processos judiciais por CNPJ (Escavador, Judit): pagos. É o único jeito de achar recuperação judicial de empresa fechada.
 - LinkedIn: sem API aberta. Pendência já registrada.

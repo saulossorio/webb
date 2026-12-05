@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.9.2] - 2026-12-05
+### Mudado
+- Plano de fontes: o Webb não consulta o Vezen (as ferramentas são independentes) e aplica o mesmo método com arquivos próprios; empresa fechada sem dado aberto indica a busca pelos dorks; nenhuma fonte descartada.
+
 ## [0.9.1] - 2026-12-05
 ### Adicionado
 - `docs/fontes-de-dados.md`: pesquisa de APIs e bases abertas de dados de empresas (Brasil, América Latina e global), com o teste de cada uma (resposta, chave, leitura pelo navegador) e o plano de integração em ordem.

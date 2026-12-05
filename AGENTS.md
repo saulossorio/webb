@@ -10,7 +10,7 @@ O Webb junta ferramentas para levantar dados de empresas. Tem duas:
 
 É um único arquivo, `index.html`, que funciona sem instalar nada. O nome vem do telescópio James Webb; o logo são três triângulos unidos pelas pontas, o do meio para cima e os dos lados para baixo, como uma aranha: o logo do Laika invertido (`assets/webb-logo.svg`).
 
-Faz parte da família do Canis, ao lado do Laika e do Vezen.
+Faz parte da família do Canis, ao lado do Laika e do Vezen. **As três ferramentas são independentes:** o Webb não consulta arquivos, dados nem código publicado do Vezen ou do Laika. Pode aplicar o mesmo método, com código e arquivos próprios.
 
 Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é o `index.html` da raiz da branch `main`, e o `.nojekyll` faz o GitHub servir os arquivos como estão. **Cada push na `main` atualiza o site em poucos minutos.**
 
