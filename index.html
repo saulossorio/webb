@@ -3855,7 +3855,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.17.0';
+const VERSAO_APP = '0.18.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4280,6 +4280,50 @@ function organizarNIT(nit, rues, eri, secop) {
   };
 }
 
+/* Chile: RUT e nómina de empresas do SII */
+// RUT: número e dígito verificador (pesos 2 a 7 da direita para a esquerda; 11 vira 0 e 10 vira K)
+function dvRUT(n) { let s = 0, m = 2; for (const d of String(n).split('').reverse()) { s += +d * m; m = m === 7 ? 2 : m + 1; } const r = 11 - (s % 11); return r === 11 ? '0' : r === 10 ? 'K' : String(r); }
+const partesRUT = (v) => { const t = String(v || '').toUpperCase().replace(/[^0-9K]/g, ''); return { n: t.slice(0, -1).replace(/\D/g, ''), dv: t.slice(-1) }; };
+const validarRUT = (v) => { const { n, dv } = partesRUT(v); return n.length >= 7 && n.length <= 8 && dvRUT(n) === dv; };
+const formatarRUT = (v) => { const { n, dv } = partesRUT(v); return n ? `${(+n).toLocaleString('pt-BR')}-${dv}` : String(v || ''); };
+// tramos de vendas anuais do SII, em UF
+const TRAMOS_SII = { 1: 'Sem vendas ou sem informação', 2: 'Micro 1: até 200 UF', 3: 'Micro 2: de 200 a 600 UF', 4: 'Micro 3: de 600 a 2.400 UF', 5: 'Pequena 1: de 2.400 a 5.000 UF', 6: 'Pequena 2: de 5.000 a 10.000 UF', 7: 'Pequena 3: de 10.000 a 25.000 UF', 8: 'Média 1: de 25.000 a 50.000 UF', 9: 'Média 2: de 50.000 a 100.000 UF', 10: 'Grande 1: de 100.000 a 200.000 UF', 11: 'Grande 2: de 200.000 a 600.000 UF', 12: 'Grande 3: de 600.000 a 1.000.000 UF', 13: 'Grande 4: mais de 1.000.000 UF' };
+// r: a linha do bloco ([razão, DV, tramo, trabalhadores, início, término, tipo de término, tipo, subtipo, capital +, capital -,
+// rubro, subrubro, atividade, região, comuna], com os textos como número da lista info.textos)
+function organizarRUT(rut, r, info) {
+  const T = (i) => (i >= 0 && info && info.textos ? info.textos[i] || '' : '');
+  // rut: só o número, sem o dígito verificador
+  const termino = r[5], n = soDigitos(rut), dv = r[1] || dvRUT(n);
+  return {
+    pais: 'CL', rut: n, dv, razao: r[0], ano: info ? info.ano : '',
+    situacao: termino ? { tom: 'crit', rotulo: 'Término de giro', receita: 'Término de giro' } : { tom: 'ok', rotulo: 'Ativa', receita: 'Ativa' },
+    campos: [
+      ['RUT', formatarRUT(n + dv)], ['Razão social', r[0]], ['Tipo de contribuinte', frase(T(r[7]))], ['Subtipo', frase(T(r[8]))],
+      ['Início de atividades', fmtData(r[4])], ['Término de giro', termino ? `${fmtData(termino)}${T(r[6]) ? ' · ' + frase(T(r[6])) : ''}` : ''],
+      ['Rubro', frase(T(r[11]))], ['Subrubro', frase(T(r[12]))], ['Atividade', frase(T(r[13]))], ['Região', frase(T(r[14]))], ['Comuna', frase(T(r[15]))],
+    ],
+    tramo: r[2], tramoTexto: TRAMOS_SII[r[2]] || '', trabalhadores: r[3], capPos: r[9], capNeg: r[10],
+  };
+}
+
+/* México: RFC e listas públicas do SAT (artigos 69 e 69-B) */
+const validarRFC = (v) => /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(String(v || '').toUpperCase().replace(/[\s-]/g, ''));
+const limparRFC = (v) => String(v || '').toUpperCase().replace(/[\s-]/g, '');
+// tom de cada situação: definitivo no 69-B (notas de operações simuladas) é o mais grave; presunto, amarelo;
+// desvirtuado e sentença favorável, a empresa provou o contrário; artigo 69, dívida ou irregularidade fiscal (amarelo)
+function tomSAT(x) {
+  const s = sem(x.s);
+  if (x.a === '69-B') return /DEFINITIV/.test(s) ? 'crit' : /PRESUNT/.test(s) ? 'warn' : 'ok';
+  return /CONDONAD/.test(s) ? 'ok' : 'warn';
+}
+function organizarRFC(rfc, e, info) {
+  const lis = e ? e.l.map((x) => ({ ...x, tom: tomSAT(x) })).sort((a, b) => ({ crit: 0, warn: 1, ok: 2 }[a.tom] - { crit: 0, warn: 1, ok: 2 }[b.tom]) || String(b.d).localeCompare(String(a.d))) : [];
+  const pior = lis[0];
+  const situacao = !pior ? { tom: 'ok', rotulo: 'Fora das listas do SAT' } : pior.tom === 'crit' ? { tom: 'crit', rotulo: 'Lista 69-B: definitivo' } : pior.tom === 'warn' ? { tom: 'warn', rotulo: pior.a === '69-B' ? 'Lista 69-B: presunto' : `Lista 69: ${frase(pior.s)}` } : { tom: 'ok', rotulo: pior.a === '69-B' ? `Lista 69-B: ${frase(pior.s)}` : `Lista 69: ${frase(pior.s)}` };
+  situacao.receita = situacao.rotulo;
+  return { pais: 'MX', rfc: limparRFC(rfc), razao: e ? e.n : '', situacao, listas: lis, atualizado: info ? info.atualizado : '' };
+}
+
 // Texto simples da ficha, para colar em outro lugar
 function fichaTexto(f) {
   const l = [];
@@ -4291,7 +4335,7 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4590,6 +4634,8 @@ const TELAS = {
   '#/scraper/cnpj': telaCNPJ,
   '#/scraper/cuit': () => telaDoc('cuit'),
   '#/scraper/nit': () => telaDoc('nit'),
+  '#/scraper/rut': () => telaDoc('rut'),
+  '#/scraper/rfc': () => telaDoc('rfc'),
   '#/scraper/empresas': () => telaSalvas('cnpj'),
   '#/scraper/listas': () => telaSalvas('lista'),
   '#/dorks': telaDorks,
@@ -4637,9 +4683,9 @@ const FONTES_PAIS = {
     { id: 'linkedin', icone: 'users', nome: 'LinkedIn', desc: 'Em preparação.' },
   ],
   AR: [{ id: 'cuit', rota: '#/scraper/cuit', icone: 'building', nome: 'CUIT', desc: 'Dívida da empresa em cada banco e situação de crédito, com 24 meses de histórico e cheques recusados (Banco Central, Central de Deudores).' }],
-  CL: [{ id: 'rut', icone: 'building', nome: 'RUT', desc: 'Em preparação: nómina de empresas do SII, CMF e Mercado Público.' }],
+  CL: [{ id: 'rut', rota: '#/scraper/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
   CO: [{ id: 'nit', rota: '#/scraper/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
-  MX: [{ id: 'rfc', icone: 'building', nome: 'RFC', desc: 'Em preparação: DENUE do INEGI e lista 69-B do SAT.' }],
+  MX: [{ id: 'rfc', rota: '#/scraper/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
   PE: [{ id: 'ruc', icone: 'building', nome: 'RUC', desc: 'Em preparação: padrón de RUC da SUNAT.' }],
 };
 const prontas = (p) => (FONTES_PAIS[p] || []).filter((f) => f.rota);
@@ -4718,6 +4764,58 @@ const DOCS = {
     html: (f) => htmlFichaCO(f), abas: (f) => abasExcelCO(f), titulo: (f) => f.razao || formatarNIT(f.nit), id: (f) => f.nit,
   },
 };
+// blocos de dados por país (dados/cl, dados/mx), lidos uma vez cada
+const lerBloco = (pais, b) => lerDados(`${pais}/${b}`);
+DOCS.rut = {
+  pais: 'Chile', rotulo: 'RUT', placeholder: '12.345.678-9', validar: validarRUT, formatar: formatarRUT, chave: (d) => d, entradaTexto: true,
+  desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região, pela nómina de empresas do Serviço de Impostos Internos (SII).',
+  invalido: () => 'RUT inválido: o dígito verificador não confere.',
+  async buscar(v) {
+    const { n } = partesRUT(v), [info, bloco] = await Promise.all([lerBloco('cl', 'info'), lerBloco('cl', Math.floor(+n / 1e4))]);
+    if (!info) throw new Error('O arquivo de empresas do Chile não pôde ser lido.');
+    const r = bloco && bloco[+n];
+    if (!r) throw new Error(`O RUT não está na nómina do SII de ${info.ano} entre as empresas com trabalhadores ou vendas acima de 2.400 UF.`);
+    return { ficha: organizarRUT(n, r, info), bruto: { r } };
+  },
+  html: (f) => htmlFichaCL(f), abas: (f) => [{ nome: 'Empresa', colunas: [{ t: 'Campo', l: 30 }, { t: 'Valor', l: 60 }], linhas: [...f.campos, ['Tramo de vendas', f.tramoTexto], ['Trabalhadores', String(f.trabalhadores)], ['Situação', f.situacao.rotulo], ['Nómina do SII', String(f.ano)]] }],
+  titulo: (f) => f.razao || formatarRUT(f.rut + f.dv), id: (f) => f.rut,
+};
+DOCS.rfc = {
+  pais: 'México', rotulo: 'RFC', placeholder: 'ABC010203XY1', validar: validarRFC, formatar: limparRFC, chave: limparRFC, entradaTexto: true,
+  desc: 'Situação da empresa nas listas públicas do SAT: artigo 69-B (notas fiscais de operações simuladas) e artigo 69 (créditos firmes, não localizados, exigíveis, cancelados). O México não tem base aberta de empresas por RFC.',
+  invalido: () => 'RFC inválido: são 12 caracteres para empresas (3 letras, 6 números da data e 3 de homoclave).',
+  async buscar(v) {
+    const rfc = limparRFC(v), b = rfc.slice(0, 2).replace(/[^A-Z0-9]/g, (c) => '_' + c.charCodeAt(0));
+    const [info, bloco] = await Promise.all([lerBloco('mx', 'info'), lerBloco('mx', b)]);
+    if (!info) throw new Error('As listas do SAT não puderam ser lidas.');
+    return { ficha: organizarRFC(rfc, bloco && bloco[rfc], info), bruto: { registro: bloco && bloco[rfc] } };
+  },
+  html: (f) => htmlFichaMX(f), abas: (f) => [{ nome: 'Listas do SAT', colunas: [{ t: 'RFC', l: 16 }, { t: 'Nome', l: 40 }, { t: 'Artigo', l: 8 }, { t: 'Situação', l: 30 }, { t: 'Data', l: 12 }, { t: 'Estado', l: 20 }, { t: 'Valor (MXN)', tipo: 'int', l: 14 }], linhas: f.listas.length ? f.listas.map((x) => [f.rfc, f.razao, x.a, x.s, fmtData(x.d), x.e, x.m || '']) : [[f.rfc, '', '', 'Fora das listas', '', '', '']] }],
+  titulo: (f) => f.razao || f.rfc, id: (f) => f.rfc,
+};
+const fonteP = (href, nome) => `<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="${href}" target="_blank" rel="noopener">${nome}</a></p>`;
+const cartaoP = (t, corpo, desc, fon) => `<article class="card"><header class="card-header"><div><h3 class="card-title">${t}</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fon}</div></header><div class="card-body">${corpo}</div></article>`;
+const cabFicha = (titulo, sub, sit) => `<div class="drawer-header"><div class="drawer-heading"><h2 id="ficha-titulo">${esc(titulo)}</h2><span class="text-secondary">${sub}</span><span>${badgeSituacao(sit)}</span></div><button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button></div>`;
+function htmlFichaCL(f) {
+  const fon = fonteP('https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html', `SII, nómina de empresas personas jurídicas ${esc(f.ano)}`);
+  const dl = (cs) => `<dl>${cs.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v ? esc(v) : 'Sem dado'}</dd>`).join('')}</dl>`;
+  const porte = dl([['Vendas anuais', f.tramoTexto], ['Trabalhadores', f.trabalhadores ? f.trabalhadores.toLocaleString('pt-BR') : 'Nenhum informado'], ['Tramo de capital próprio', f.capPos ? `Positivo, tramo ${f.capPos}` : f.capNeg ? `Negativo, tramo ${f.capNeg}` : '']]);
+  return `${cabFicha(f.razao || formatarRUT(f.rut + f.dv), `RUT ${esc(formatarRUT(f.rut + f.dv))} · Chile`, f.situacao)}
+    <div class="drawer-body ficha">
+      ${cartaoP('Porte', porte, 'O SII publica as vendas por faixa, em unidades de fomento (UF), não o valor exato. Trabalhadores com contrato no ano.', fon)}
+      ${cartaoP('Cadastro', dl(f.campos), '', fon)}
+    </div>
+    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>`;
+}
+function htmlFichaMX(f) {
+  const fon = fonteP('http://omawww.sat.gob.mx/cifras_sat/Paginas/inicio.html', 'SAT, listas públicas de contribuintes (artigos 69 e 69-B)');
+  const corpo = f.listas.length ? `<table class="table"><thead><tr><th scope="col">Lista</th><th scope="col">Situação</th><th scope="col">Data</th></tr></thead><tbody>${f.listas.map((x) => `<tr><td>Artigo ${esc(x.a)}</td><td class="quebra"><span class="badge ${x.tom}"><i data-icon="${ICONE_TOM[x.tom]}"></i>${esc(frase(x.s))}</span>${x.m ? `<br><small class="text-secondary">${esc(Number(x.m).toLocaleString('pt-BR', { style: 'currency', currency: 'MXN', maximumFractionDigits: 0 }))}</small>` : ''}${x.e ? `<br><small class="text-secondary">${esc(frase(x.e))}</small>` : ''}</td><td>${esc(fmtData(x.d))}</td></tr>`).join('')}</tbody></table>`
+    : '<p>O RFC não aparece em nenhuma lista pública do SAT. O SAT não publica cadastro de empresas: para receita e demonstrações, a busca é pelos dorks.</p>';
+  const desc = `Listas de ${esc(fmtData(f.atualizado))}. 69-B definitivo: o SAT concluiu que as notas fiscais da empresa acobertam operações inexistentes. Presunto: em análise. Desvirtuado ou sentença favorável: a empresa provou o contrário.`;
+  return `${cabFicha(f.razao || f.rfc, `RFC ${esc(f.rfc)} · México`, f.situacao)}
+    <div class="drawer-body ficha">${cartaoP('Listas do SAT', corpo, desc, fon)}</div>
+    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>`;
+}
 const estadoDoc = (t) => (UI.docs[t] = UI.docs[t] || { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, salvoId: null });
 function telaDoc(t) {
   const D = DOCS[t], c = estadoDoc(t);
@@ -4729,7 +4827,7 @@ function telaDoc(t) {
     <form class="busca-cnpj" data-form="doc" data-tipo="${t}" novalidate>
       <div class="field">
         <label class="field-label" for="doc">${D.rotulo}</label>
-        <input class="input mono" id="doc" data-tipo="${t}" inputmode="numeric" autocomplete="off" placeholder="${D.placeholder}" value="${esc(c.entrada)}"${msg ? ' aria-invalid="true" aria-describedby="doc-msg"' : ''}>
+        <input class="input mono" id="doc" data-tipo="${t}" inputmode="${D.entradaTexto ? 'text' : 'numeric'}" autocomplete="off" placeholder="${D.placeholder}" value="${esc(c.entrada)}"${msg ? ' aria-invalid="true" aria-describedby="doc-msg"' : ''}>
         ${msg}
       </div>
       <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
@@ -4737,8 +4835,8 @@ function telaDoc(t) {
   </main>`;
 }
 async function buscarDoc(t) {
-  const D = DOCS[t], c = estadoDoc(t), d = soDigitos(c.entrada);
-  if (!D.validar(d)) { c.erro = D.invalido(d); render(); return; }
+  const D = DOCS[t], c = estadoDoc(t), d = D.entradaTexto ? c.entrada : soDigitos(c.entrada);
+  if (!D.validar(d)) { c.erro = D.invalido(soDigitos(d)); render(); return; }
   Object.assign(c, { carregando: true, erro: '' }); render();
   try { Object.assign(c, await D.buscar(d), { carregando: false, salvoId: null }); }
   catch (e) { Object.assign(c, { carregando: false, erro: e.message || 'A fonte não respondeu.', ficha: null }); }
@@ -5229,6 +5327,8 @@ const ARQUIVOS_DADOS = [
   { nome: 'receitas-cvm', titulo: 'Receita das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia', 'companhias'), quando: 'As companhias entregam as demonstrações anuais até 31 de março; algumas corrigem em abril e maio.' },
   { nome: 'receitas-ifdata', titulo: 'Receita dos bancos e financeiras', fonte: '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>', conta: (d) => plural(Object.keys(d.inst || {}).length, 'instituição', 'instituições'), quando: 'Cada semestre sai uns três meses depois do fechamento (junho e dezembro).' },
   { nome: 'sancoes', titulo: 'Sanções de empresas', fonte: '<a href="https://portaldatransparencia.gov.br/download-de-dados" target="_blank" rel="noopener">CGU, Portal da Transparência: CEIS, CNEP, CEPIM e acordos de leniência</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'empresa com registro', 'empresas com registro'), quando: 'A CGU atualiza os cadastros todos os dias; a tarefa traz a versão da semana.' },
+  { nome: 'cl/info', titulo: 'Empresas do Chile', fonte: '<a href="https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html" target="_blank" rel="noopener">SII, nómina de empresas personas jurídicas</a>', conta: (d) => `${plural(d.empresas || 0, 'empresa', 'empresas')} (ano comercial ${d.ano})`, quando: 'O SII publica um ano comercial novo por ano.', data: (d) => `Ano ${d.ano}` },
+  { nome: 'mx/info', titulo: 'Listas do SAT (México)', fonte: '<a href="http://omawww.sat.gob.mx/cifras_sat/Paginas/inicio.html" target="_blank" rel="noopener">SAT, listas dos artigos 69 e 69-B</a>', conta: (d) => plural(d.empresas || 0, 'empresa', 'empresas'), quando: 'O SAT atualiza as listas de tempos em tempos.' },
   { nome: 'situacao-cvm', titulo: 'Situação das companhias na CVM', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-cad" target="_blank" rel="noopener">CVM, cadastro de companhias abertas</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia fora da fase operacional normal', 'companhias fora da fase operacional normal'), quando: 'Muda a qualquer momento (recuperação judicial, falência, liquidação).' },
 ];
 const URL_TAREFA = 'https://github.com/saulossorio/webb/actions/workflows/dados.yml';
@@ -5236,7 +5336,7 @@ function telaAjudaDados() {
   const linhas = ARQUIVOS_DADOS.map((a) => {
     const d = UI.dadosArq && UI.dadosArq[a.nome];
     const estado = d === undefined ? '<span class="badge">Lendo</span>' : d === null ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Ainda sem arquivo</span>'
-      : `<span class="badge ok"><i data-icon="check-circle"></i>${esc(fmtData(d.atualizado))}</span>`;
+      : `<span class="badge ok"><i data-icon="check-circle"></i>${esc(a.data ? a.data(d) : fmtData(d.atualizado))}</span>`;
     return `<tr><td class="quebra"><b>${a.titulo}</b><br><small class="text-secondary">${a.fonte}</small></td><td>${estado}</td><td>${d ? esc(a.conta(d)) : ''}</td><td class="quebra"><small>${a.quando}</small></td></tr>`;
   }).join('');
   if (!UI.dadosArq) {
@@ -5267,6 +5367,8 @@ function telaAjudaDados() {
 node tools/receitas-ifdata.cjs
 node tools/situacao-cvm.cjs
 node tools/sancoes-cgu.cjs
+node tools/empresas-cl.cjs
+node tools/listas-sat-mx.cjs
 git add dados && git commit -m "Dados públicos atualizados" && git push</code></pre>
       <button type="button" class="btn" data-acao="copiar-comandos"><i data-icon="copy"></i>Copiar comandos</button>
       <p class="secao-desc">Cada comando informa quantas empresas leu. Com a fonte fora do ar, o comando termina com erro e o arquivo antigo fica como está.</p>

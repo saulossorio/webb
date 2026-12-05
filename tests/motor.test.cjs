@@ -183,6 +183,21 @@ t('sanções da CGU: vigente, encerrada e outro estabelecimento', () => {
   assert.strictEqual(M.sancoesDe(null, '12345678000100'), null);
 });
 
+t('Chile e México: RUT, RFC e listas do SAT', () => {
+  assert.strictEqual(M.dvRUT('61704000'), 'K');
+  assert.ok(M.validarRUT('61.704.000-K') && !M.validarRUT('61.704.000-1'));
+  const info = { ano: 2025, textos: ['SOCIEDADES', 'COMERCIO', 'XIII REGION METROPOLITANA'] };
+  const f = M.organizarRUT('76111222', ['NORTE SUL SPA', '1', 9, 120, '2010-01-01', '', -1, 0, -1, 0, 0, 1, -1, -1, 2, -1], info);
+  assert.strictEqual(f.tramoTexto, 'Média 2: de 50.000 a 100.000 UF');
+  assert.strictEqual(f.campos[0][1], '76.111.222-1', 'RUT formatado com o número inteiro');
+  assert.strictEqual(f.situacao.tom, 'ok');
+  assert.ok(M.validarRFC('ABC010203XY1') && !M.validarRFC('ABC0102XY1'));
+  const d = M.organizarRFC('ABC010203XY1', { n: 'NORTE SUL SA DE CV', l: [{ a: '69', s: 'FIRMES', d: '2014-01-01' }, { a: '69-B', s: 'Definitivo', d: '2019-05-01' }] }, { atualizado: '2026-12-05' });
+  assert.strictEqual(d.situacao.tom, 'crit');
+  assert.strictEqual(d.listas[0].a, '69-B', 'o definitivo do 69-B primeiro');
+  assert.strictEqual(M.organizarRFC('ABC010203XY1', null, null).situacao.rotulo, 'Fora das listas do SAT');
+});
+
 t('ficha organizada', () => {
   const f = M.organizarFicha(require('./dados/ficha-ficticia.json'));
   const campo = (s, r) => f.secoes.find((x) => x.id === s).campos.find((c) => c.rotulo === r).valor;

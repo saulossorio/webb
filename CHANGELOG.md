@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.18.0] - 2026-12-05
+### Adicionado
+- Chile, fonte RUT: cadastro, porte pelas vendas (faixa em UF) e pelos trabalhadores, atividade e região, pela nómina de empresas do SII, sem chave.
+- México, fonte RFC: situação nas listas públicas do SAT (69-B, operações simuladas; 69, créditos fiscais e não localizados), sem chave.
+- Os dois arquivos entram na tarefa semanal e na Ajuda > Dados públicos.
+
 ## [0.17.0] - 2026-12-05
 ### Adicionado
 - Cartão Sanções: CEIS, CNEP, CEPIM e acordos de leniência da CGU, com o órgão, o período e se o impedimento ainda vale; selo e colunas na lista e no Excel. Os cadastros vêm dos arquivos de download livre do Portal da Transparência, sem chave, atualizados pela tarefa semanal.
