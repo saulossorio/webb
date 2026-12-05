@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.14.0] - 2026-12-05
+### Adicionado
+- Scraper começa pelo país da empresa, como no Vezen: lista de países e mapa das Américas; depois, o país num cartão com Trocar país e as fontes dele. Brasil tem o CNPJ; Argentina, Chile, Colômbia, México e Peru aparecem com as fontes em preparação.
+
 ## [0.13.0] - 2026-12-05
 ### Adicionado
 - Cartão Grupo econômico (GLEIF): código LEI, empresa mãe direta e final e filhas diretas; o nome de uma empresa brasileira do grupo abre a ficha dela. Código LEI, mãe final e número de filhas no Excel.
