@@ -129,6 +129,28 @@ Todos precisam de chave, e a chave não pode ficar exposta no código público. 
 | OpenCorporates | Registro de empresas mundial | Grátis só para uso público ou acadêmico | — | Não testada |
 | LinkedIn | Empregados e crescimento | Sem API aberta. O Proxycurl fechou em julho de 2025 após ação do LinkedIn ([fonte](https://apiserpent.com/blog/proxycurl-alternative-linkedin-api)); o que sobra é pago (NinjaPear, Coresignal) | — | Pendência já registrada |
 
+## O que falta (em 05/12/2026)
+
+Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
+
+| Ordem | Item | País | Como | Situação |
+|---|---|---|---|---|
+| 1 | 12. Dívida ativa da União, do FGTS e da Previdência por CNPJ (PGFN), com valor e situação | Brasil | Arquivos trimestrais na tarefa semanal, como as sanções | A fazer |
+| 2 | 15. Trabalho escravo (MTE) e embargos ambientais (IBAMA) | Brasil | Arquivos na tarefa semanal | A fazer |
+| 3 | 13. Balanço, DRE e fluxo de caixa completos (CVM, DFP e ITR) e número de empregados (CVM, FRE) | Brasil | Arquivos na tarefa semanal | A fazer |
+| 4 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | A fazer |
+| 5 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
+| 6 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
+| 7 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile | A fazer |
+
+Outras pendências:
+- **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).
+- **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central responde erro 500 desde 05/12/2026; a tarefa semanal tenta de novo toda segunda e avisa por e-mail enquanto falhar.
+- **Listas de CUIT, NIT, RUT e RFC:** hoje só um documento por vez; a lista existe só para CNPJ.
+- **Dork Builder em outros países:** termos e reguladores por país em `PAISES`.
+- **LinkedIn:** pesquisar como as ferramentas do mercado fazem antes de propor.
+- **Com chave, para depois:** CMF e Mercado Público (Chile), DENUE do INEGI (México), API do Portal da Transparência.
+
 ## Plano
 
 Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam de servidor ou de arquivo gerado no repositório só andam com o acordo do dono do produto. O plano é revisto item a item com o dono do produto; nenhuma fonte desta pesquisa está descartada.

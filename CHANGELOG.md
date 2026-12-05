@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.18.1] - 2026-12-05
+### Adicionado
+- `docs/fontes-de-dados.md`: o que falta fazer, em ordem, e as outras pendências.
+
 ## [0.18.0] - 2026-12-05
 ### Adicionado
 - Chile, fonte RUT: cadastro, porte pelas vendas (faixa em UF) e pelos trabalhadores, atividade e região, pela nómina de empresas do SII, sem chave.
