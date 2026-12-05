@@ -10,6 +10,13 @@ const M = ctx.module.exports;
 let n = 0;
 const t = (nome, fn) => { fn(); n++; };
 
+t('todos os scripts da página sem erro de sintaxe', () => {
+  // a página publicada quebra inteira com um erro de sintaxe em qualquer bloco (aconteceu na 0.12.0)
+  for (const m of html.matchAll(/<script id="([^"]+)"[^>]*>([\s\S]*?)<\/script>/g)) {
+    try { new vm.Script(m[2], { filename: m[1] }); } catch (e) { assert.fail(`bloco ${m[1]}: ${e.message}`); }
+  }
+});
+
 t('versão igual à do package.json', () => assert.strictEqual(M.VERSAO_APP, require('../package.json').version));
 
 t('CNPJ', () => {

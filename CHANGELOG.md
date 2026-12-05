@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.12.1] - 2026-12-05
+### Corrigido
+- A 0.12.0 não abria: um comentário cortou uma linha do código. O teste agora confere a sintaxe de todos os blocos da página.
+
 ## [0.12.0] - 2026-12-05
 ### Adicionado
 - Cartão Diários oficiais municipais: os diários que citam o CNPJ (Querido Diário), do mais novo para o mais velho, com o trecho e o PDF; contagem no Excel.

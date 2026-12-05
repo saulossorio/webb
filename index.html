@@ -3822,7 +3822,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.12.0';
+const VERSAO_APP = '0.12.1';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4536,8 +4536,9 @@ async function buscarExtras(f) {
   if (ws.status === 'fulfilled') {
     ex.ies = ((ws.value.estabelecimento || {}).inscricoes_estaduais || []).map((i) => ({ uf: (i.estado || {}).sigla || '', ie: i.inscricao_estadual || '', ativa: !!i.ativo })).sort((a, b) => b.ativa - a.ativa || a.uf.localeCompare(b.uf));
   } else ex.erroIe = ws.reason === 429 ? 'Limite da CNPJ.ws: 3 consultas por minuto. Tentar de novo em 1 minuto.' : 'A CNPJ.ws não respondeu.';
+  // o trecho perde os marcadores dos PDFs (caracteres de uso privado)
   if (qd.status === 'fulfilled') {
-    ex.diarios = { total: qd.value.total_gazettes || 0, itens: (qd.value.gazettes || []).map((g) => ({ data: g.date || '', municipio: g.territory_name || '', uf: g.state_code || '', url: g.url || '', trecho: String((g.excerpts || [])[0] || '').replace(/[\uE000-\uF8FF\u0000-\u001F\uFFFD]/g, ' ').replace(/\s+/g, ' ').trim() // tira os marcadores dos PDFs (caracteres de uso privado) })) };
+    ex.diarios = { total: qd.value.total_gazettes || 0, itens: (qd.value.gazettes || []).map((g) => ({ data: g.date || '', municipio: g.territory_name || '', uf: g.state_code || '', url: g.url || '', trecho: String((g.excerpts || [])[0] || '').replace(/[\uE000-\uF8FF\u0000-\u001F\uFFFD]/g, ' ').replace(/\s+/g, ' ').trim() })) };
   } else ex.erroDiarios = 'O Querido Diário não respondeu.';
   return ex;
 }
