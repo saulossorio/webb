@@ -143,7 +143,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 4. **Feito na 0.12.0. Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.
 5. **Feito na 0.13.0. Grupo econômico.** A GLEIF dá a empresa mãe e as filiais das que têm LEI.
 6. **Antes: seletor de país no Scraper (feito na 0.14.0).** **Feito na 0.15.0. Argentina:** BCRA Central de Deudores. É o único dado de crédito oficial e aberto da região.
-7. **Colômbia:** RUES, Supersociedades e SECOP, como no Vezen.
+7. **Feito na 0.16.0. Colômbia:** RUES, Supersociedades e SECOP, como no Vezen.
 
 ### Com chave grátis (cada pessoa digita a sua)
 

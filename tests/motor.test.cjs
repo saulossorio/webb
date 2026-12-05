@@ -148,6 +148,24 @@ t('Argentina: CUIT e Central de Deudores', () => {
   assert.strictEqual(M.organizarDeudas('30500010912', null, null, null).situacao.rotulo, 'Sem dívida informada');
 });
 
+t('Colômbia: NIT, RUES e Supersociedades', () => {
+  assert.strictEqual(M.dvNIT('890900050'), 1);
+  assert.ok(M.validarNIT('890900050') && M.validarNIT('8909000501'));
+  assert.ok(!M.validarNIT('8909000502'));
+  assert.strictEqual(M.formatarNIT('8909000501'), '890.900.050-1');
+  const rues = [
+    { razon_social: 'NORTE SUL S.A.', estado_matricula: 'CANCELADA POR TRASLADO DE DOMICILIO', categoria_matricula: 'PRINCIPAL' },
+    { razon_social: 'NORTE SUL S.A.', estado_matricula: 'ACTIVA', categoria_matricula: 'SOCIEDAD ó PERSONA JURIDICA PRINCIPAL ó ESAL', camara_comercio: 'BOGOTA', fecha_matricula: '20010315' }];
+  const eri = [
+    { fecha_corte: '2024-12-31T00:00:00.000', periodo: 'Periodo Actual', punto_entrada: '10 NIIF Plenas - Individuales', valor: '1000' },
+    { fecha_corte: '2024-12-31T00:00:00.000', periodo: 'Periodo Actual', punto_entrada: '30 NIIF Plenas - Consolidado Grupo 1', valor: '1500' },
+    { fecha_corte: '2024-06-30T00:00:00.000', periodo: 'Periodo Actual', punto_entrada: '30 NIIF Plenas - Consolidado', valor: '700' }];
+  const f = M.organizarNIT('890900050', rues, eri, null);
+  assert.strictEqual(f.situacao.tom, 'ok', 'a matrícula ativa vale mais que a cancelada por mudança de cidade');
+  assert.strictEqual(JSON.stringify(f.receitas.map((x) => [x.ano, x.cons, x.ind])), '[[2024,1500000,1000000]]', 'consolidada e individual separadas, só 31/12, em pesos');
+  assert.strictEqual(M.organizarNIT('1', [{ razon_social: 'X SAS EN LIQUIDACION', estado_matricula: 'ACTIVA' }], [], null).situacao.rotulo, 'Em liquidação');
+});
+
 t('ficha organizada', () => {
   const f = M.organizarFicha(require('./dados/ficha-ficticia.json'));
   const campo = (s, r) => f.secoes.find((x) => x.id === s).campos.find((c) => c.rotulo === r).valor;

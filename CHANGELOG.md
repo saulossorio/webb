@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.16.0] - 2026-12-05
+### Adicionado
+- Colômbia, fonte NIT: registro mercantil (RUES), receita das demonstrações entregues à Supersociedades, consolidada e separada em colunas próprias, e contratos públicos (SECOP II), pelos dados abertos do governo da Colômbia. Salvar em Empresas salvas e baixar em Excel ou JSON.
+### Mudado
+- As fichas de outros países (CUIT, NIT) usam uma estrutura comum: a mesma tela de busca, a gaveta, salvar e baixar.
+
 ## [0.15.0] - 2026-12-05
 ### Adicionado
 - Argentina, fonte CUIT: dívida da empresa em cada banco e financeira, com a situação de crédito de 1 a 6, 24 meses de histórico e cheques recusados (Banco Central da Argentina, Central de Deudores). O rótulo da empresa é a situação da maior parte da dívida, com o aviso das dívidas em situação pior. Salvar em Empresas salvas e baixar em Excel ou JSON.

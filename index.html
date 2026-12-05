@@ -3855,7 +3855,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.15.0';
+const VERSAO_APP = '0.16.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4210,6 +4210,57 @@ function organizarDeudas(cuit, atual, hist, cheques) {
   };
 }
 
+/* Colômbia: NIT, RUES, Supersociedades e SECOP II (datos.gov.co) */
+// NIT: 9 dígitos e o dígito verificador (pesos 3 7 13 17 19 23 29 37 41 43 47 53 59 67 71, da direita para a esquerda)
+function dvNIT(base) {
+  const P = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71], d = soDigitos(base).split('').reverse();
+  const r = d.reduce((a, x, i) => a + +x * P[i], 0) % 11;
+  return r > 1 ? 11 - r : r;
+}
+// aceita só os 9 dígitos ou os 9 com o verificador; com o verificador, ele precisa conferir
+function validarNIT(v) {
+  const d = soDigitos(v);
+  if (d.length === 9) return !/^(\d)\1{8}$/.test(d);
+  return d.length === 10 && dvNIT(d.slice(0, 9)) === +d[9];
+}
+const baseNIT = (v) => soDigitos(v).slice(0, 9);
+const formatarNIT = (v) => { const b = baseNIT(v); return b.length === 9 ? `${b.slice(0, 3)}.${b.slice(3, 6)}.${b.slice(6)}-${dvNIT(b)}` : String(v || ''); };
+// rues: registros da empresa no RUES; eri: linhas "Ingresos de actividades ordinarias" da Supersociedades (milhares de pesos);
+// secop: { n, total, itens } dos contratos públicos em que ela é a fornecedora
+function organizarNIT(nit, rues, eri, secop) {
+  const regs = rues || [];
+  const reg = regs.find((x) => /^ACTIVA$/i.test(x.estado_matricula || '') && /principal/i.test(x.categoria_matricula || '')) || regs.find((x) => /^ACTIVA$/i.test(x.estado_matricula || '')) || regs[0] || {};
+  const est = sem(reg.estado_matricula), nome = sem(reg.razon_social);
+  let situacao = /CANCELADA/.test(est) ? { tom: 'crit', rotulo: 'Matrícula cancelada' } : /^ACTIVA$|NUEVA/.test(est) ? { tom: 'ok', rotulo: 'Ativa' } : est ? { tom: 'warn', rotulo: frase(reg.estado_matricula) } : { tom: 'warn', rotulo: 'Sem matrícula no RUES' };
+  if (/EN LIQUIDACION/.test(nome)) situacao = { tom: 'crit', rotulo: 'Em liquidação' };
+  else if (/EN REORGANIZACION|EN REESTRUCTURACION/.test(nome) && situacao.tom === 'ok') situacao = { tom: 'warn', rotulo: 'Em reorganização (insolvência)' };
+  situacao.receita = frase(reg.estado_matricula || 'Sem dado');
+  // receita por ano, consolidada (o grupo) e separada ou individual (só a empresa) em colunas próprias: misturar as duas
+  // numa série só fazia a receita da Alpina parecer cair à metade de um ano para o outro. Só fechamentos de 31/12.
+  const porAno = {};
+  for (const x of eri || []) {
+    if (!/-12-31/.test(x.fecha_corte || '') || !/actual/i.test(x.periodo || '')) continue;
+    const ano = +x.fecha_corte.slice(0, 4), v = Math.round(+x.valor * 1000);
+    if (!(v > 0)) continue;
+    const a = porAno[ano] = porAno[ano] || { ano, cons: null, ind: null };
+    a[/consolid/i.test(x.punto_entrada || '') ? 'cons' : 'ind'] = v;
+  }
+  const data = (t) => (/^\d{8}$/.test(t || '') ? `${t.slice(6)}/${t.slice(4, 6)}/${t.slice(0, 4)}` : '');
+  return {
+    pais: 'CO', nit: baseNIT(nit), razao: reg.razon_social || '', situacao,
+    registro: reg.razon_social ? [
+      ['NIT', formatarNIT(nit)], ['Razão social', reg.razon_social], ['Organização jurídica', frase(reg.organizacion_juridica)], ['Tipo de sociedade', frase(reg.tipo_sociedad)],
+      ['Estado da matrícula', frase(reg.estado_matricula)], ['Câmara de comércio', frase(reg.camara_comercio)], ['Matrícula', reg.matricula || ''],
+      ['Data da matrícula', data(reg.fecha_matricula)], ['Última renovação', reg.ultimo_ano_renovado || ''],
+      ['Atividade principal (CIIU)', reg.cod_ciiu_act_econ_pri || ''], ['Atividade secundária (CIIU)', reg.cod_ciiu_act_econ_sec || ''],
+      ['Representante legal', reg.representante_legal || ''],
+    ] : [],
+    matriculas: regs.length,
+    receitas: Object.values(porAno).sort((a, b) => b.ano - a.ano),
+    contratos: secop || { n: 0, total: 0, itens: [] },
+  };
+}
+
 // Texto simples da ficha, para colar em outro lugar
 function fichaTexto(f) {
   const l = [];
@@ -4221,7 +4272,7 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4302,7 +4353,7 @@ async function baixarExcel(nome, abas) { baixarBlob(nome, await xlsxBlob(abas));
 /* A tela: rotas, desenho e ações. */
 const UI = {
   modo: 'um', // tela CNPJ: 'um' ou 'lista'
-  cuit: { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, salvoId: null },
+  docs: {}, // fichas de outros países, por documento (estadoDoc)
   cnpj: { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, fonte: '', salvoId: null, deLista: false },
   entrada: 'arquivo', // aba da lista: 'arquivo' ou 'texto'
   lista: { texto: '', arquivo: '', arquivoTexto: '', itens: [], rodando: false, parar: false, salvoId: null, nome: '' },
@@ -4516,7 +4567,8 @@ const NAV = [
 const TELAS = {
   '#/scraper': telaScraper,
   '#/scraper/cnpj': telaCNPJ,
-  '#/scraper/cuit': telaCUIT,
+  '#/scraper/cuit': () => telaDoc('cuit'),
+  '#/scraper/nit': () => telaDoc('nit'),
   '#/scraper/empresas': () => telaSalvas('cnpj'),
   '#/scraper/listas': () => telaSalvas('lista'),
   '#/dorks': telaDorks,
@@ -4565,7 +4617,7 @@ const FONTES_PAIS = {
   ],
   AR: [{ id: 'cuit', rota: '#/scraper/cuit', icone: 'building', nome: 'CUIT', desc: 'Dívida da empresa em cada banco e situação de crédito, com 24 meses de histórico e cheques recusados (Banco Central, Central de Deudores).' }],
   CL: [{ id: 'rut', icone: 'building', nome: 'RUT', desc: 'Em preparação: nómina de empresas do SII, CMF e Mercado Público.' }],
-  CO: [{ id: 'nit', icone: 'building', nome: 'NIT', desc: 'Em preparação: RUES, estados de resultados da Supersociedades e contratos do SECOP II.' }],
+  CO: [{ id: 'nit', rota: '#/scraper/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
   MX: [{ id: 'rfc', icone: 'building', nome: 'RFC', desc: 'Em preparação: DENUE do INEGI e lista 69-B do SAT.' }],
   PE: [{ id: 'ruc', icone: 'building', nome: 'RUC', desc: 'Em preparação: padrón de RUC da SUNAT.' }],
 };
@@ -4603,52 +4655,113 @@ function telaScraper() {
   </main>`;
 }
 
-/* Scraper: Argentina, CUIT. Central de Deudores do BCRA: API aberta, sem chave, lida pelo navegador */
+/* Fichas de outros países: uma estrutura só (DOCS), com a tela de busca, a gaveta, salvar e baixar. Cada documento
+   (CUIT, NIT...) diz como validar, buscar, desenhar a ficha e montar o Excel. A ficha de outro país usa a mesma gaveta
+   do CNPJ e entra em Empresas salvas com o tipo do documento. */
 const BCRA = 'https://api.bcra.gob.ar/CentralDeDeudores/v1.0/Deudas';
-function telaCUIT() {
-  const c = UI.cuit;
-  const msg = c.erro ? `<p class="field-message" id="cuit-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
-  return cabecalho({
-    trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><a href="#/scraper">Argentina</a><i data-icon="chevron-right"></i><span aria-current="page">CUIT</span>',
-    titulo: 'CUIT',
+const SOCRATA = (ds, ps) => fetch(`https://www.datos.gov.co/resource/${ds}.json?` + new URLSearchParams(ps)).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+const DOCS = {
+  cuit: {
+    pais: 'Argentina', rotulo: 'CUIT', placeholder: '00-00000000-0', validar: validarCUIT, formatar: formatarCUIT, chave: soDigitos,
     desc: 'Dívida da empresa em cada banco e situação de crédito, pela Central de Deudores do Banco Central da Argentina (BCRA).',
+    invalido: (d) => (d.length === 11 ? 'CUIT inválido: o dígito verificador não confere.' : 'Digite os 11 dígitos do CUIT.'),
+    async buscar(d) {
+      // 404 do BCRA quer dizer sem registro (sem dívida ou sem cheque), não erro
+      const j = (u) => fetch(u).then((r) => (r.ok ? r.json() : r.status === 404 ? null : Promise.reject(r.status)));
+      const [atual, hist, cheques] = await Promise.all([j(`${BCRA}/${d}`), j(`${BCRA}/Historicas/${d}`), j(`${BCRA}/ChequesRechazados/${d}`)]).catch(() => { throw new Error('O BCRA não respondeu. Tentar de novo em alguns minutos.'); });
+      const f = organizarDeudas(d, atual, hist, cheques);
+      if (!f.razao && !f.dividas.length && !f.historico.length && !f.cheques.length) throw new Error('O BCRA não tem registro deste CUIT: nenhuma dívida em bancos nos últimos 24 meses e nenhum cheque recusado.');
+      return { ficha: f, bruto: { atual, hist, cheques } };
+    },
+    html: (f) => htmlFichaAR(f), abas: (f) => abasExcelAR(f), titulo: (f) => f.razao || formatarCUIT(f.cuit), id: (f) => f.cuit,
+  },
+  nit: {
+    pais: 'Colômbia', rotulo: 'NIT', placeholder: '000.000.000-0', validar: validarNIT, formatar: formatarNIT, chave: baseNIT,
+    desc: 'Registro mercantil (RUES), receita das demonstrações entregues à Supersociedades e contratos públicos (SECOP II), pelos dados abertos do governo da Colômbia.',
+    invalido: (d) => (d.length === 10 ? 'NIT inválido: o dígito verificador não confere.' : 'Digite os 9 dígitos do NIT, com ou sem o verificador.'),
+    async buscar(d) {
+      const nit = baseNIT(d), docs = `documento_proveedor in('${nit}','${nit}${dvNIT(nit)}')`;
+      const [rues, eri, tot, itens] = await Promise.allSettled([
+        SOCRATA('c82u-588k', { nit, $limit: 50 }),
+        SOCRATA('prwj-nzxa', { nit, concepto: 'Ingresos de actividades ordinarias', $limit: 500 }),
+        SOCRATA('jbjy-vk9h', { $where: docs, $select: 'count(*) as n, sum(valor_del_contrato) as total' }),
+        SOCRATA('jbjy-vk9h', { $where: docs, $order: 'fecha_de_firma DESC', $limit: 10, $select: 'nombre_entidad,objeto_del_contrato,valor_del_contrato,fecha_de_firma,estado_contrato,urlproceso' }),
+      ]);
+      if (rues.status === 'rejected' && eri.status === 'rejected') throw new Error('Os dados abertos da Colômbia não responderam. Tentar de novo em alguns minutos.');
+      const r = rues.status === 'fulfilled' ? rues.value : [], e = eri.status === 'fulfilled' ? eri.value : [];
+      if (!r.length && !e.length) throw new Error('O RUES e a Supersociedades não têm este NIT.');
+      const t = tot.status === 'fulfilled' && tot.value[0] ? tot.value[0] : {};
+      const secop = { n: +t.n || 0, total: +t.total || 0, erro: tot.status === 'rejected', itens: (itens.status === 'fulfilled' ? itens.value : []).map((x) => ({ entidade: x.nombre_entidad || '', objeto: String(x.objeto_del_contrato || '').replace(/\s+/g, ' ').trim(), valor: +x.valor_del_contrato || 0, data: x.fecha_de_firma || '', estado: x.estado_contrato || '', url: (x.urlproceso && x.urlproceso.url) || '' })) };
+      return { ficha: organizarNIT(nit, r, e, secop), bruto: { rues: r, eri: e, secop } };
+    },
+    html: (f) => htmlFichaCO(f), abas: (f) => abasExcelCO(f), titulo: (f) => f.razao || formatarNIT(f.nit), id: (f) => f.nit,
+  },
+};
+const estadoDoc = (t) => (UI.docs[t] = UI.docs[t] || { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, salvoId: null });
+function telaDoc(t) {
+  const D = DOCS[t], c = estadoDoc(t);
+  const msg = c.erro ? `<p class="field-message" id="doc-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
+  return cabecalho({
+    trilha: `<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><a href="#/scraper">${D.pais}</a><i data-icon="chevron-right"></i><span aria-current="page">${D.rotulo}</span>`,
+    titulo: D.rotulo, desc: D.desc,
   }) + `<main class="page-content">
-    <form class="busca-cnpj" data-form="cuit" novalidate>
+    <form class="busca-cnpj" data-form="doc" data-tipo="${t}" novalidate>
       <div class="field">
-        <label class="field-label" for="cuit">CUIT</label>
-        <input class="input mono" id="cuit" inputmode="numeric" autocomplete="off" placeholder="00-00000000-0" value="${esc(c.entrada)}"${msg ? ' aria-invalid="true" aria-describedby="cuit-msg"' : ''}>
+        <label class="field-label" for="doc">${D.rotulo}</label>
+        <input class="input mono" id="doc" data-tipo="${t}" inputmode="numeric" autocomplete="off" placeholder="${D.placeholder}" value="${esc(c.entrada)}"${msg ? ' aria-invalid="true" aria-describedby="doc-msg"' : ''}>
         ${msg}
       </div>
       <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
     </form>
   </main>`;
 }
-async function buscarCUIT() {
-  const c = UI.cuit, d = soDigitos(c.entrada);
-  if (!validarCUIT(d)) { c.erro = d.length === 11 ? 'CUIT inválido: o dígito verificador não confere.' : 'Digite os 11 dígitos do CUIT.'; render(); return; }
+async function buscarDoc(t) {
+  const D = DOCS[t], c = estadoDoc(t), d = soDigitos(c.entrada);
+  if (!D.validar(d)) { c.erro = D.invalido(d); render(); return; }
   Object.assign(c, { carregando: true, erro: '' }); render();
-  // 404 do BCRA quer dizer sem registro (sem dívida ou sem cheque), não erro
-  const j = (u) => fetch(u).then((r) => (r.ok ? r.json() : r.status === 404 ? null : Promise.reject(r.status)));
-  try {
-    const [atual, hist, cheques] = await Promise.all([j(`${BCRA}/${d}`), j(`${BCRA}/Historicas/${d}`), j(`${BCRA}/ChequesRechazados/${d}`)]);
-    const f = organizarDeudas(d, atual, hist, cheques);
-    if (!f.razao && !f.dividas.length && !f.historico.length && !f.cheques.length) { Object.assign(c, { carregando: false, erro: 'O BCRA não tem registro deste CUIT: nenhuma dívida em bancos nos últimos 24 meses e nenhum cheque recusado.', ficha: null }); render(); return; }
-    Object.assign(c, { carregando: false, ficha: f, bruto: { atual, hist, cheques }, salvoId: null });
-  } catch (e) { Object.assign(c, { carregando: false, erro: 'O BCRA não respondeu. Tentar de novo em alguns minutos.', ficha: null }); }
+  try { Object.assign(c, await D.buscar(d), { carregando: false, salvoId: null }); }
+  catch (e) { Object.assign(c, { carregando: false, erro: e.message || 'A fonte não respondeu.', ficha: null }); }
   renderAqui();
-  if (c.ficha) abrirFichaAR();
+  if (c.ficha) abrirFichaDoc(t);
+}
+function abrirFichaDoc(t) {
+  const d = $('#gaveta-ficha'), c = estadoDoc(t), f = c.ficha;
+  if (!f) return;
+  UI.docAberto = t; d.dataset.cnpj = DOCS[t].id(f);
+  d.innerHTML = DOCS[t].html(f).replace('<!--rodape-->', `${botaoBaixar(t)}<button type="button" class="btn" data-acao="salvar-doc" data-tipo="${t}"${c.salvoId ? ' disabled' : ''}><i data-icon="${c.salvoId ? 'check' : 'save'}"></i>${c.salvoId ? 'Salvo' : 'Salvar'}</button>`);
+  if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
+  if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; }
+}
+const fmtCOP = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
+function htmlFichaCO(f) {
+  const fonte = (href, nome) => `<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="${href}" target="_blank" rel="noopener">${nome}</a></p>`;
+  const cartao = (t, corpo, desc, fon) => `<article class="card"><header class="card-header"><div><h3 class="card-title">${t}</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fon}</div></header><div class="card-body">${corpo}</div></article>`;
+  const reg = f.registro.length ? `<dl>${f.registro.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v ? esc(v) : 'Sem dado'}</dd>`).join('')}</dl>` : '<p class="vazio">Sem matrícula no RUES.</p>';
+  const rec = f.receitas.length ? `<table class="table"><thead><tr><th scope="col">Ano</th><th scope="col">Consolidada (grupo)</th><th scope="col">Separada ou individual</th></tr></thead><tbody>${f.receitas.map((x) => `<tr><td class="mono">${x.ano}</td><td>${x.cons ? esc(fmtCOP(x.cons)) : '<span class="text-secondary">—</span>'}</td><td>${x.ind ? esc(fmtCOP(x.ind)) : '<span class="text-secondary">—</span>'}</td></tr>`).join('')}</tbody></table>`
+    : '<p>Sem demonstrações na Supersociedades. Só entregam as sociedades supervisionadas por ela; bancos, seguradoras e companhias com ações em bolsa entregam à Superfinanciera.</p><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button>';
+  const c = f.contratos;
+  const cont = c.erro ? '<p class="vazio">O SECOP II não respondeu.</p>' : c.n ? `<table class="table"><thead><tr><th scope="col">Data</th><th scope="col">Entidade e objeto</th><th scope="col">Valor</th></tr></thead><tbody>${c.itens.map((x) => `<tr><td>${esc(fmtData(x.data))}</td><td class="quebra"><b>${esc(x.entidade)}</b><br><small class="text-secondary">${esc(x.objeto.slice(0, 180))}${x.objeto.length > 180 ? '…' : ''}</small>${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener">Processo no SECOP</a>` : ''}</td><td>${esc(fmtCOP(x.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum contrato público no SECOP II com este NIT.</p>';
+  return `<div class="drawer-header">
+      <div class="drawer-heading"><h2 id="ficha-titulo">${esc(f.razao || formatarNIT(f.nit))}</h2><span class="text-secondary">NIT ${esc(formatarNIT(f.nit))} · Colômbia</span><span>${badgeSituacao(f.situacao)}</span></div>
+      <button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button>
+    </div>
+    <div class="drawer-body ficha">
+      ${cartao('Registro mercantil', reg, f.matriculas > 1 ? `${f.matriculas} matrículas com este NIT; esta é a ativa principal.` : '', fonte('https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k', 'RUES, pelos dados abertos da Colômbia'))}
+      ${cartao('Dados financeiros', rec, f.receitas.length ? 'Receita (ingresos de actividades ordinarias) do ano fechado em 31/12. A consolidada soma o grupo; a separada ou individual, só a empresa. A Supersociedades informa milhares de pesos; aqui, pesos.' : '', fonte('https://www.datos.gov.co/resource/prwj-nzxa', 'Superintendencia de Sociedades, estados de resultados'))}
+      ${cartao('Contratos públicos', cont, c.n ? `${plural(c.n, 'contrato', 'contratos')}, ${esc(fmtCOP(c.total))} no total; os ${c.itens.length} mais recentes abaixo.` : '', fonte('https://www.datos.gov.co/Estad-sticas-Nacionales/SECOP-II-Contratos-Electr-nicos/jbjy-vk9h', 'SECOP II, Colombia Compra Eficiente'))}
+    </div>
+    <div class="drawer-footer"><!--rodape--></div>`;
+}
+function abasExcelCO(f) {
+  return [
+    { nome: 'Empresa', colunas: [{ t: 'Campo', l: 30 }, { t: 'Valor', l: 50 }], linhas: [...f.registro, ['Situação', f.situacao.rotulo], ['Contratos no SECOP II', String(f.contratos.n)], ['Valor dos contratos (COP)', String(f.contratos.total)]] },
+    { nome: 'Receita', colunas: [{ t: 'Ano', tipo: 'ano', l: 8 }, { t: 'Consolidada (COP)', tipo: 'int', l: 20 }, { t: 'Separada ou individual (COP)', tipo: 'int', l: 24 }], linhas: f.receitas.map((x) => [x.ano, x.cons ?? '', x.ind ?? '']) },
+    { nome: 'Contratos', colunas: [{ t: 'Data', l: 12 }, { t: 'Entidade', l: 36 }, { t: 'Objeto', l: 60 }, { t: 'Valor (COP)', tipo: 'int', l: 18 }, { t: 'Estado', l: 16 }, { t: 'Processo', l: 40 }], linhas: f.contratos.itens.map((x) => [fmtData(x.data), x.entidade, x.objeto, x.valor, x.estado, x.url]) },
+  ];
 }
 // 99,99%; abaixo de 0,01%, "menos de 0,01%" (não "0%", que esconde a dívida)
 const pctTexto = (x) => (x > 0 && x < 0.01 ? 'menos de 0,01%' : x.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + '%');
 const fmtARS = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'ARS', maximumFractionDigits: 0 });
-function abrirFichaAR() {
-  const d = $('#gaveta-ficha'), f = UI.cuit.ficha;
-  if (!f) return;
-  d.dataset.cnpj = f.cuit;
-  d.innerHTML = htmlFichaAR(f);
-  if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
-  if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; }
-}
 function htmlFichaAR(f) {
   const fonte = `<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="https://www.bcra.gob.ar/BCRAyVos/Situacion_Crediticia.asp" target="_blank" rel="noopener">Banco Central da Argentina, Central de Deudores</a></p>`;
   const cartao = (t, corpo, desc = '') => `<article class="card"><header class="card-header"><div><h3 class="card-title">${t}</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fonte}</div></header><div class="card-body">${corpo}</div></article>`;
@@ -4657,7 +4770,6 @@ function htmlFichaAR(f) {
   const dividas = f.dividas.length ? `<table class="table"><thead><tr><th scope="col">Banco ou financeira</th><th scope="col">Situação</th><th scope="col">Valor</th><th scope="col">Atraso</th></tr></thead><tbody>${f.dividas.map((x) => `<tr><td class="quebra">${esc(x.entidade)}${marcas(x) ? `<br><small class="text-secondary">${esc(marcas(x))}</small>` : ''}</td><td>${badge(x.situacao)}</td><td>${esc(fmtARS(x.valor))}</td><td>${x.dias ? plural(x.dias, 'dia', 'dias') : '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhuma dívida informada no último período.</p>';
   const hist = f.historico.length ? `<table class="table"><thead><tr><th scope="col">Mês</th><th scope="col">Pior situação</th><th scope="col">Total</th><th scope="col">Bancos</th></tr></thead><tbody>${f.historico.map((h) => `<tr><td class="mono">${esc(periodoTexto(h.periodo))}</td><td>${badge(h.pior)}</td><td>${h.total ? esc(fmtARS(h.total)) : '—'}</td><td>${h.bancos || '—'}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Sem histórico.</p>';
   const cheques = f.cheques.length ? `<table class="table"><thead><tr><th scope="col">Data</th><th scope="col">Motivo</th><th scope="col">Valor</th><th scope="col">Pago</th></tr></thead><tbody>${f.cheques.map((x) => `<tr><td>${esc(fmtData(x.data))}</td><td class="quebra">${esc(frase(x.causa))}</td><td>${esc(fmtARS(x.valor))}</td><td>${x.pago ? esc(fmtData(x.pago)) : 'Não'}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum cheque recusado.</p>';
-  const salvo = !!UI.cuit.salvoId;
   return `<div class="drawer-header">
       <div class="drawer-heading"><h2 id="ficha-titulo">${esc(f.razao || formatarCUIT(f.cuit))}</h2><span class="text-secondary">CUIT ${esc(formatarCUIT(f.cuit))} · Argentina</span><span>${badgeSituacao(f.situacao)}</span></div>
       <button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button>
@@ -4667,10 +4779,7 @@ function htmlFichaAR(f) {
       ${cartao('Histórico de 24 meses', hist, 'A pior situação em cada mês, entre todos os bancos.')}
       ${cartao('Cheques recusados', cheques)}
     </div>
-    <div class="drawer-footer">
-      ${botaoBaixar('ar')}
-      <button type="button" class="btn" data-acao="salvar-ar"${salvo ? ' disabled' : ''}><i data-icon="${salvo ? 'check' : 'save'}"></i>${salvo ? 'Salvo' : 'Salvar'}</button>
-    </div>`;
+    <div class="drawer-footer"><!--rodape--></div>`;
 }
 function abasExcelAR(f) {
   return [
@@ -5045,7 +5154,7 @@ function telaSalvas(tipo) {
   return cab + `<main class="page-content">${corpo}</main>`;
 }
 // Empresas salvas juntam as fichas de todos os países (CNPJ e CUIT); Listas salvas, as listas
-const doTipo = (s, tipo) => s.tipo === tipo || (tipo === 'cnpj' && s.tipo === 'cuit');
+const doTipo = (s, tipo) => s.tipo === tipo || (tipo === 'cnpj' && !!DOCS[s.tipo]);
 function htmlSalvos(tipo, semTitulo = false) {
   lerSalvos();
   const l = (UI.salvos || []).filter((s) => doTipo(s, tipo));
@@ -5057,7 +5166,7 @@ function htmlSalvos(tipo, semTitulo = false) {
       : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="search"></i>${erros}</span>` : '');
     return `<tr>
       <td class="quebra"><a href="#/scraper/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
-      <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : s.tipo === 'cuit' ? `<span class="mono">${esc(formatarCUIT(s.itens[0].cnpj))}</span> <small class="text-secondary">AR</small>` : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
+      <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : DOCS[s.tipo] ? `<span class="mono">${esc(DOCS[s.tipo].formatar(s.itens[0].cnpj))}</span> <small class="text-secondary">${esc(DOCS[s.tipo].pais)}</small>` : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
       <td><div class="lista-resumo">${sit}</div></td>
       <td>${esc(agoraTexto(s.criada))}</td>
       <td><div class="row">${botaoBaixar(s.id, { xs: true })}<button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
@@ -5184,7 +5293,7 @@ async function lerArquivo(arq) {
 async function baixarSalvo(id, tipo) {
   const s = salvoPorId(id); if (!s) return;
   const base = `webb-${s.tipo === 'lista' ? 'lista' : s.itens[0].cnpj}-${s.criada.slice(0, 10)}`;
-  if (s.tipo === 'cuit') { if (tipo === 'excel') await baixarExcel(base + '.xlsx', abasExcelAR(s.itens[0].ficha)); else baixar(base + '.json', JSON.stringify({ ficha: s.itens[0].ficha, bruto: s.itens[0].bruto }, null, 2), 'application/json'); return; }
+  if (DOCS[s.tipo]) { if (tipo === 'excel') await baixarExcel(base + '.xlsx', DOCS[s.tipo].abas(s.itens[0].ficha)); else baixar(base + '.json', JSON.stringify({ ficha: s.itens[0].ficha, bruto: s.itens[0].bruto }, null, 2), 'application/json'); return; }
   if (tipo === 'excel') await baixarExcel(base + '.xlsx', abasExcel(s.itens, s.grupos ? new Set(s.grupos) : UI.grupos)); else baixar(base + '.json', jsonItens(s.itens), 'application/json');
 }
 const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
@@ -5195,12 +5304,18 @@ const ACOES = {
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),
   baixar: (el) => {
     const { alvo, formato } = el.dataset;
-    if (alvo === 'ar') { const f = UI.cuit.ficha; if (formato === 'excel') baixarExcel(`webb-${f.cuit}.xlsx`, abasExcelAR(f)); else baixar(`webb-${f.cuit}.json`, JSON.stringify({ ficha: f, bruto: UI.cuit.bruto }, null, 2), 'application/json'); return; }
+    if (DOCS[alvo]) { const c = estadoDoc(alvo), f = c.ficha, n = `webb-${DOCS[alvo].id(f)}`; if (formato === 'excel') baixarExcel(n + '.xlsx', DOCS[alvo].abas(f)); else baixar(n + '.json', JSON.stringify({ ficha: f, bruto: c.bruto }, null, 2), 'application/json'); return; }
     if (alvo === 'um' || alvo === 'lista') ACOES[`${formato}-${alvo}`](); else baixarSalvo(alvo, formato);
   },
-  'salvar-ar': async () => {
-    const f = UI.cuit.ficha, id = novoId();
-    if (await salvar({ id, tipo: 'cuit', nome: f.razao || formatarCUIT(f.cuit), criada: new Date().toISOString(), itens: [{ cnpj: f.cuit, ficha: f, bruto: UI.cuit.bruto, fonte: 'BCRA' }] })) { UI.cuit.salvoId = id; abrirFichaAR(); renderAqui(); }
+  'salvar-doc': async (el) => {
+    const t = el.dataset.tipo, c = estadoDoc(t), f = c.ficha, id = novoId();
+    if (await salvar({ id, tipo: t, nome: DOCS[t].titulo(f), criada: new Date().toISOString(), itens: [{ cnpj: DOCS[t].id(f), ficha: f, bruto: c.bruto, fonte: DOCS[t].pais }] })) { c.salvoId = id; abrirFichaDoc(t); renderAqui(); }
+  },
+  'doc-dorks': () => {
+    const f = estadoDoc(UI.docAberto).ficha;
+    $('#gaveta-ficha').close();
+    UI.dorks = { ...UI.dorks, nome: f.razao || '', outroNome: '', site: '' };
+    gravarDorks(); location.hash = '#/dorks';
   },
   'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
   'json-um': () => baixar(`webb-${UI.cnpj.ficha.cnpj}.json`, jsonItens([itemUm()]), 'application/json'),
@@ -5254,10 +5369,10 @@ const ACOES = {
       Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', salvoId: s.id, nome: s.nome, itens: s.itens.map((x) => ({ ...x, estado: x.ficha ? 'ok' : 'erro' })) });
       if (s.grupos) { UI.grupos = new Set(s.grupos); gravarGrupos(); }
       UI.modo = 'lista';
-    } else if (s.tipo === 'cuit') {
+    } else if (DOCS[s.tipo]) {
       const x = s.itens[0];
-      Object.assign(UI.cuit, { ficha: x.ficha, bruto: x.bruto, salvoId: s.id });
-      abrirFichaAR();
+      Object.assign(estadoDoc(s.tipo), { ficha: x.ficha, bruto: x.bruto, salvoId: s.id });
+      abrirFichaDoc(s.tipo);
       return;
     } else {
       const x = s.itens[0];
@@ -5290,7 +5405,7 @@ document.addEventListener('submit', (ev) => {
   if (!f) return;
   ev.preventDefault();
   if (f.dataset.form === 'cnpj') buscarUm();
-  if (f.dataset.form === 'cuit') buscarCUIT();
+  if (f.dataset.form === 'doc') buscarDoc(f.dataset.tipo);
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]);
@@ -5309,7 +5424,7 @@ document.addEventListener('dragleave', (ev) => { const z = ev.target.closest && 
 document.addEventListener('drop', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.remove('over'); lerArquivo(ev.dataTransfer.files[0]); } });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'cnpj') { UI.cnpj.entrada = ev.target.value; return; }
-  if (ev.target.id === 'cuit') { UI.cuit.entrada = ev.target.value; return; }
+  if (ev.target.id === 'doc') { estadoDoc(ev.target.dataset.tipo).entrada = ev.target.value; return; }
   if (ev.target.id === 'lista-texto') {
     // só a contagem e o botão mudam: o campo fica, para não perder o foco
     UI.lista.texto = ev.target.value; atualizarConta();
