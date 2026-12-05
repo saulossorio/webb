@@ -3810,7 +3810,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.9.2';
+const VERSAO_APP = '0.10.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -3866,7 +3866,9 @@ function extrairCNPJs(texto) {
 // Partes do nome que servem para busca: sem a forma societária, partido nela e no " - ".
 // "PETROLEO BRASILEIRO S A PETROBRAS" → ["PETROLEO BRASILEIRO", "PETROBRAS"]; "PETROBRAS - EDISE" → ["PETROBRAS", "EDISE"]
 function partesNome(nome, pais = 'BR') {
-  return String(nome || '').replace(/\s+/g, ' ').replace(PAISES[pais].formas, ' | ').split(/\s[-–|]\s|\|/)
+  // a situação que a Receita põe no nome ("EM RECUPERACAO JUDICIAL", "MASSA FALIDA") não é parte do nome da empresa
+  const semSituacao = String(nome || '').replace(/\b(EM\s+)?RECUPERA[CÇ][AÃ]O\s+(EXTRA)?JUDICIAL\b|\bMASSA\s+FALIDA(\s+DE|\s+DA|\s+DO)?\b|\bEM\s+LIQUIDA[CÇ][AÃ]O(\s+(EXTRA)?JUDICIAL)?\b|\bFALID[AO]\b/gi, ' | ');
+  return semSituacao.replace(/\s+/g, ' ').replace(PAISES[pais].formas, ' | ').split(/\s[-–|]\s|\|/)
     .map((p) => p.replace(/^[\s,.-]+|[\s,.-]+$/g, '').trim())
     .filter((p) => p.replace(/[^A-Za-zÀ-ú0-9]/g, '').length >= 3);
 }
@@ -3964,7 +3966,7 @@ function classificarSituacao(d, cvm) {
 }
 
 // Organiza a resposta bruta em seções de campos { rotulo, valor }, mais as tabelas de CNAEs, sócios e regime.
-function organizarFicha(d, cvm, cvmLido) {
+function organizarFicha(d, cvm, cvmLido, financeiro) {
   const end = [
     [d.descricao_tipo_de_logradouro, d.logradouro].filter(Boolean).join(' '),
     d.numero, d.complemento,
@@ -4033,20 +4035,43 @@ function organizarFicha(d, cvm, cvmLido) {
   return {
     cnpj: soDigitos(d.cnpj), razao: d.razao_social || '', fantasia: d.nome_fantasia || '', situacao: classificarSituacao(d, cvm),
     municipio: d.municipio || '', uf: d.uf || '', porte: titulo(d.porte), secoes, cnaes, socios, regime,
+    financeiro: financeiro || null, // null: a empresa não está nas bases abertas de demonstrações
   };
+}
+
+// Receita líquida por ano, dos arquivos do Webb gerados toda semana (tools/receitas-cvm.cjs e tools/receitas-ifdata.cjs).
+// rec: dados/receitas-cvm.json (companhias abertas, pelo CNPJ ou pela raiz); bc: dados/receitas-ifdata.json (bancos, pela raiz).
+// Devolve { fonte: 'cvm' | 'bcb', atualizado, banco, anos: [{ ano, v, link }] } do mais novo para o mais velho, ou null.
+function financeiroDe(rec, bc, cnpj) {
+  const d = soDigitos(cnpj).padStart(14, '0'), raiz = d.slice(0, 8);
+  const e = rec && rec.empresas && (rec.empresas[d] || Object.entries(rec.empresas).find(([k]) => k.slice(0, 8) === raiz)?.[1]);
+  if (e && e.r && Object.keys(e.r).length) {
+    return { fonte: 'cvm', atualizado: rec.atualizado || '', banco: !!e.b, anos: Object.entries(e.r).map(([ano, x]) => ({ ano: +ano, v: x[0], link: x[1] || '' })).sort((a, b) => b.ano - a.ano) };
+  }
+  const i = bc && bc.inst && bc.inst[raiz];
+  if (i && i.r && Object.keys(i.r).length) {
+    return { fonte: 'bcb', atualizado: bc.atualizado || '', banco: true, anos: Object.entries(i.r).map(([ano, v]) => ({ ano: +ano, v, link: '' })).sort((a, b) => b.ano - a.ano) };
+  }
+  return null;
+}
+// R$ 497,5 bi; R$ 12,3 mi; R$ 850 mil
+function fmtCompacto(v) {
+  const a = Math.abs(v), f = (x, u) => `R$ ${x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u}`;
+  return a >= 1e9 ? f(v / 1e9, 'bi') : a >= 1e6 ? f(v / 1e6, 'mi') : a >= 1e3 ? f(v / 1e3, 'mil') : fmtMoeda(v);
 }
 
 // Texto simples da ficha, para colar em outro lugar
 function fichaTexto(f) {
   const l = [];
   for (const s of f.secoes) { l.push(s.titulo.toUpperCase()); for (const c of s.campos) if (c.valor) l.push(`${c.rotulo}: ${c.valor}`); l.push(''); }
+  if (f.financeiro) { l.push('RECEITA LÍQUIDA'); for (const a of f.financeiro.anos) l.push(`${a.ano}: ${fmtMoeda(a.v)}`); l.push(''); }
   if (f.cnaes.length) { l.push('ATIVIDADES (CNAE)'); for (const c of f.cnaes) l.push(`${c.codigo} ${c.descricao}${c.principal ? ' (principal)' : ''}`); l.push(''); }
   if (f.regime.length) { l.push('REGIME TRIBUTÁRIO'); for (const r of f.regime) l.push(`${r.ano}: ${r.forma}`); l.push(''); }
   if (f.socios.length) { l.push('QUADRO DE SÓCIOS E ADMINISTRADORES'); for (const s of f.socios) l.push(`${s.nome} · ${s.qualificacao}${s.entrada ? ' · desde ' + s.entrada : ''}`); }
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { cvmDe, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4186,16 +4211,21 @@ async function salvar(consulta) {
   catch (e) { aviso('Não foi possível salvar: o navegador bloqueou o armazenamento.', 'warn'); return false; }
 }
 
-/* Situação das companhias abertas na CVM: arquivo gerado toda semana (tools/situacao-cvm.cjs). Lido uma vez. */
-let CVM = null;
-function baseCVM() {
-  if (!CVM) {
-    const url = location.protocol === 'file:' ? 'https://saulossorio.github.io/webb/dados/situacao-cvm.json' : 'dados/situacao-cvm.json';
-    CVM = fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+/* Arquivos de dados do Webb (pasta dados/), gerados toda segunda pela tarefa do GitHub (.github/workflows/dados.yml):
+   situação na CVM, receita das companhias abertas (CVM) e dos bancos (Banco Central). Cada um é lido uma vez.
+   Aberto como arquivo local, o Webb lê os arquivos publicados no GitHub Pages. */
+const DADOS = {};
+function lerDados(nome) {
+  if (!DADOS[nome]) {
+    const url = (location.protocol === 'file:' ? 'https://saulossorio.github.io/webb/' : '') + `dados/${nome}.json`;
+    DADOS[nome] = fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   }
-  return CVM;
+  return DADOS[nome];
 }
-async function fichaDe(bruto) { const b = await baseCVM(); return organizarFicha(bruto, cvmDe(b, bruto.cnpj), !!b); }
+async function fichaDe(bruto) {
+  const [b, rec, bc] = await Promise.all([lerDados('situacao-cvm'), lerDados('receitas-cvm'), lerDados('receitas-ifdata')]);
+  return organizarFicha(bruto, cvmDe(b, bruto.cnpj), !!b, financeiroDe(rec, bc, bruto.cnpj));
+}
 
 /* Consulta de um CNPJ, com a reserva e nova tentativa quando a base pede calma */
 async function consultarCNPJ(d) {
@@ -4236,7 +4266,7 @@ async function textoDoArquivo(arq) {
 /* Dados buscados: grupos que a pessoa marca (todos por padrão). Valem para a ficha, as colunas da lista e o Excel.
    CNPJ e razão social sempre entram. A base devolve a ficha inteira numa consulta só: desmarcar não deixa a busca mais rápida. */
 const GRUPOS = [
-  { id: 'situacao', rot: 'Situação' }, { id: 'identificacao', rot: 'Identificação' }, { id: 'endereco', rot: 'Endereço' },
+  { id: 'situacao', rot: 'Situação' }, { id: 'financeiro', rot: 'Dados financeiros' }, { id: 'identificacao', rot: 'Identificação' }, { id: 'endereco', rot: 'Endereço' },
   { id: 'contato', rot: 'Contato' }, { id: 'simples', rot: 'Simples e MEI' }, { id: 'regime', rot: 'Regime tributário' },
   { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' },
 ];
@@ -4257,6 +4287,11 @@ const COLUNAS = [
   { g: 'situacao', t: 'Situação na Receita', l: 14, v: (f) => f.situacao.receita || f.situacao.rotulo },
   { g: 'situacao', t: 'Situação especial', l: 20, v: (f) => campoF(f, 'situacao', 'Situação especial') },
   { g: 'situacao', t: 'Situação na CVM', l: 30, v: (f) => campoF(f, 'situacao', 'Situação na CVM') },
+  { g: 'financeiro', t: 'Receita líquida', tipo: 'rs', l: 18, v: (f) => (f.financeiro ? f.financeiro.anos[0].v : ''), h: (f) => (f.financeiro ? `${esc(fmtCompacto(f.financeiro.anos[0].v))} <small class="text-secondary">${f.financeiro.anos[0].ano}</small>` : '<span class="text-secondary">Sem dado aberto</span>') },
+  { g: 'financeiro', t: 'Ano da receita', tipo: 'ano', l: 10, v: (f) => (f.financeiro ? f.financeiro.anos[0].ano : '') },
+  { g: 'financeiro', t: 'Receita líquida, ano anterior', tipo: 'rs', l: 18, v: (f) => (f.financeiro && f.financeiro.anos[1] ? f.financeiro.anos[1].v : '') },
+  { g: 'financeiro', t: 'Fonte da receita', l: 22, v: (f) => (!f.financeiro ? '' : f.financeiro.fonte === 'cvm' ? 'CVM, DFP' : 'Banco Central, IF.data') },
+  { g: 'financeiro', t: 'Documento da receita', l: 40, v: (f) => (f.financeiro ? f.financeiro.anos[0].link : '') },
   { g: 'identificacao', t: 'Matriz ou filial', l: 12, v: (f) => campoF(f, 'identificacao', 'Matriz ou filial') },
   { g: 'identificacao', t: 'Natureza jurídica', l: 30, v: (f) => campoF(f, 'identificacao', 'Natureza jurídica') },
   { g: 'identificacao', t: 'Porte', l: 14, v: (f) => f.porte, h: (f) => esc(f.porte) },
@@ -4402,6 +4437,21 @@ function htmlUm() {
 
 /* A ficha abre na gaveta do Grin (<dialog class="drawer">, que entra deslizando), por cima da tela: da busca,
    de uma linha da lista ou de uma empresa salva. Nada se acumula embaixo do buscador. */
+// Cartão Dados financeiros: a receita líquida por ano, com a fonte e o documento. Sem dado aberto (empresa fechada, ou
+// ficha salva antes da 0.10.0), indica a busca pelos dorks, com o atalho para o Dork Builder.
+function htmlFinanceiro(f) {
+  const fin = f.financeiro;
+  const cab = (desc, fonte) => `<header class="card-header"><div><h3 class="card-title">Dados financeiros</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fonte ? `<p class="card-description fonte"><i data-icon="database"></i>Fonte: ${fonte}</p>` : ''}</div></header>`;
+  if (fin === undefined) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Ficha salva antes dos dados financeiros. Uma nova busca do CNPJ traz a receita.</p></div></article>`;
+  if (!fin) return `<article class="card">${cab('')}<div class="card-body"><p>Sem demonstrações numa base aberta. Companhias fechadas (Ltda. e S.A. fechada) não publicam na CVM; a receita pode estar num balanço publicado em jornal, diário oficial ou no site da empresa.</p><button type="button" class="btn" data-acao="ficha-dorks"><i data-icon="search"></i>Buscar nos dorks</button></div></article>`;
+  const cvm = fin.fonte === 'cvm';
+  const fonte = cvm ? '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>'
+    : '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>';
+  const desc = `${fin.banco ? 'Receita de banco: resultado da intermediação financeira mais serviços e tarifas. ' : 'Receita líquida da DRE. '}Dados de ${esc(fmtData(fin.atualizado))}.`;
+  const linhas = fin.anos.map((a) => `<tr><td class="mono">${a.ano}</td><td>${esc(fmtMoeda(a.v))}</td><td>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">Documento</a>` : '<span class="text-secondary">Sem documento</span>'}</td></tr>`);
+  return `<article class="card">${cab(desc, fonte)}<div class="card-body"><table class="table"><thead><tr><th scope="col">Ano</th><th scope="col">Receita líquida</th><th scope="col">${cvm ? 'DFP na CVM' : 'Fonte'}</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div></article>`;
+}
+
 function abrirFicha() {
   const d = $('#gaveta-ficha'), f = UI.cnpj.ficha;
   if (!f) return;
@@ -4431,6 +4481,7 @@ function htmlFicha(f, fonte) {
     </div>
     <div class="drawer-body ficha">
       ${['situacao', 'identificacao', 'endereco', 'contato', 'simples'].filter(temGrupo).map((id) => cartao(sec[id].titulo, dl(sec[id].campos) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
+      ${temGrupo('financeiro') ? htmlFinanceiro(f) : ''}
       ${temGrupo('regime') ? cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.') : ''}
       ${temGrupo('cnaes') ? cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.')) : ''}
       ${temGrupo('socios') ? cartao('Quadro de sócios e administradores', socios, `${plural(f.socios.length, 'pessoa', 'pessoas')}. A Receita mascara o CPF.`) : ''}

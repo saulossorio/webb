@@ -8,3 +8,36 @@ Ferramentas para levantar dados de empresas, num único arquivo HTML: https://sa
 Abra o `index.html` no navegador; não precisa instalar nada. Testes: `npm test`.
 
 Desenho: [Grin](https://saulossorio.github.io/grin/). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (`assets/OFL.txt`).
+
+## Dados públicos (pasta `dados/`)
+
+O Webb usa três arquivos gerados a partir de dados abertos:
+
+| Arquivo | O que tem | Fonte |
+|---|---|---|
+| `dados/receitas-cvm.json` | Receita líquida anual das companhias abertas, com o link do documento | CVM, demonstrações financeiras padronizadas (DFP) |
+| `dados/receitas-ifdata.json` | Receita anual de bancos e financeiras | Banco Central, IF.data |
+| `dados/situacao-cvm.json` | Companhias em recuperação judicial, falência ou liquidação | CVM, cadastro de companhias abertas |
+
+### Atualização automática
+
+Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as três fontes, grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório.
+
+### Atualização à mão
+
+**Pelo GitHub (sem instalar nada):**
+1. Abrir https://github.com/saulossorio/webb/actions/workflows/dados.yml (é preciso estar logado na conta dona do repositório).
+2. Clicar em **Run workflow** e de novo em **Run workflow** no quadro que abre.
+3. Esperar o círculo ficar verde (uns 2 minutos). O site atualiza alguns minutos depois.
+
+**No computador** (precisa do Node.js 20 ou mais novo, do `unzip` e de uma cópia do repositório com permissão de envio):
+```sh
+cd webb
+node tools/receitas-cvm.cjs      # receita das companhias abertas (CVM); aceita o número de anos: node tools/receitas-cvm.cjs 5
+node tools/receitas-ifdata.cjs   # receita dos bancos (Banco Central)
+node tools/situacao-cvm.cjs      # situação das companhias na CVM
+git add dados && git commit -m "Dados públicos atualizados" && git push
+```
+Cada comando diz quantas empresas leu. Se uma fonte estiver fora do ar, o comando termina com erro e o arquivo antigo fica como está.
+
+**Quando faz diferença:** as companhias abertas entregam as demonstrações anuais até 31 de março (algumas corrigem em abril e maio); o Banco Central publica cada semestre uns três meses depois do fechamento; a situação na CVM muda a qualquer momento.

@@ -4,7 +4,7 @@
    A Receita Federal quase nunca registra a recuperação judicial no CNPJ; a CVM registra. O site da CVM não aceita
    leitura direta pelo navegador (sem CORS), por isso o arquivo é gerado aqui e publicado junto com o Webb.
    Fonte: https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv (dados abertos, latin1, separador ;).
-   Uso: node tools/situacao-cvm.cjs   (à mão; depois, commit e push) */
+   Uso: node tools/situacao-cvm.cjs   (roda toda segunda em .github/workflows/dados.yml; também à mão, depois commit e push) */
 'use strict';
 const fs = require('fs'), path = require('path');
 const URL_CVM = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv';

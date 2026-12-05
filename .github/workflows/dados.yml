@@ -1,0 +1,44 @@
+# Atualiza os dados públicos do Webb toda segunda às 6:00 (horário de Brasília), nos servidores do GitHub,
+# sem depender de ninguém: receita das companhias abertas (CVM), receita dos bancos (Banco Central, IF.data)
+# e situação das companhias na CVM. Só grava quando algum número mudou. Se uma fonte falhar, as outras seguem
+# e o arquivo dela fica como estava; o GitHub avisa o dono do repositório por e-mail.
+# Também roda à mão: Actions > Dados públicos > Run workflow. Ou no computador, veja README.md.
+name: Dados públicos
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Receita das companhias abertas (CVM)
+        id: cvm
+        run: node tools/receitas-cvm.cjs
+        continue-on-error: true
+      - name: Receita dos bancos (Banco Central)
+        id: ifdata
+        run: node tools/receitas-ifdata.cjs
+        continue-on-error: true
+      - name: Situação das companhias na CVM
+        id: situacao
+        run: node tools/situacao-cvm.cjs
+        continue-on-error: true
+      - name: Publicar se mudou
+        run: |
+          git add dados/
+          if git diff --cached --quiet; then echo "Sem mudança"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Dados públicos atualizados"
+          git push
+      # se alguma fonte falhou, a tarefa termina com erro depois de publicar o resto: assim o GitHub manda o e-mail
+      - name: Avisar se alguma fonte falhou
+        if: steps.cvm.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.situacao.outcome == 'failure'
+        run: |
+          echo "Falhou: CVM=${{ steps.cvm.outcome }} Banco Central=${{ steps.ifdata.outcome }} Situação=${{ steps.situacao.outcome }}"
+          exit 1

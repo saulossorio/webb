@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.10.0] - 2026-12-05
+### Adicionado
+- Dados financeiros: a receita líquida por ano das companhias abertas (CVM) e dos bancos (Banco Central), com a fonte, a data e o link do documento, na ficha, na lista e no Excel. Empresa fechada sem dado aberto indica a busca pelos dorks.
+- Tarefa do GitHub **Dados públicos**: atualiza toda segunda a receita da CVM, a dos bancos e a situação na CVM, sem depender de ninguém. O README explica como rodar à mão, pelo GitHub ou no computador.
+### Corrigido
+- Dork Builder: a situação que a Receita põe no nome (“EM RECUPERACAO JUDICIAL”, “MASSA FALIDA”) não vira mais um nome de busca.
+
 ## [0.9.2] - 2026-12-05
 ### Mudado
 - Plano de fontes: o Webb não consulta o Vezen (as ferramentas são independentes) e aplica o mesmo método com arquivos próprios; empresa fechada sem dado aberto indica a busca pelos dorks; nenhuma fonte descartada.

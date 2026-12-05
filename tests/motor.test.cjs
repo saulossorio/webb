@@ -35,6 +35,8 @@ t('nomes de busca partidos na forma societária e no traço', () => {
   assert.deepStrictEqual(Array.from(M.partesNome('PETROLEO BRASILEIRO S A PETROBRAS')), ['PETROLEO BRASILEIRO', 'PETROBRAS']);
   assert.deepStrictEqual(Array.from(M.nomesBusca('PETROLEO BRASILEIRO S A PETROBRAS', 'PETROBRAS - EDISE')), ['PETROLEO BRASILEIRO', 'PETROBRAS']);
   assert.deepStrictEqual(Array.from(M.nomesBusca('CIA SIDERURGICA NACIONAL', '')), ['SIDERURGICA NACIONAL']);
+  assert.deepStrictEqual(Array.from(M.nomesBusca('TRANSPICK TRANSPORTES LTDA EPP EM RECUPERACAO JUDICIAL', 'TRANSPICK')), ['TRANSPICK TRANSPORTES', 'TRANSPICK'], 'a situação no nome não vira nome de busca');
+  assert.deepStrictEqual(Array.from(M.nomesBusca('MASSA FALIDA DE NORTE SUL LTDA', '')), ['NORTE SUL']);
 });
 
 t('dorks curtos, do mais preciso ao mais amplo', () => {
@@ -93,6 +95,20 @@ t('cor da situação', () => {
   assert.strictEqual(bx.tom, 'crit');
   assert.strictEqual(bx.rotulo, 'Baixada');
   assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 3, descricao_situacao_cadastral: 'SUSPENSA' }).rotulo, 'Suspensa');
+});
+
+t('dados financeiros: companhia aberta, banco e empresa fechada', () => {
+  const rec = { atualizado: '2026-11-30', empresas: { 11222333000181: { n: 'NORTE SUL S.A.', r: { 2024: [1500000, 'https://exemplo/doc24'], 2025: [1800000, 'https://exemplo/doc25'] } } } };
+  const bc = { atualizado: '2026-11-30', inst: { 99888777: { n: 'BANCO FICTICIO', r: { 2025: 9000000 } } } };
+  const f = M.financeiroDe(rec, bc, '11.222.333/0002-62');
+  assert.strictEqual(f.fonte, 'cvm', 'acha pela raiz, também na filial');
+  assert.deepStrictEqual(Array.from(f.anos, (a) => a.ano), [2025, 2024]);
+  assert.strictEqual(f.anos[0].link, 'https://exemplo/doc25');
+  const b = M.financeiroDe(rec, bc, '99888777000100');
+  assert.strictEqual(b.fonte, 'bcb'); assert.ok(b.banco);
+  assert.strictEqual(M.financeiroDe(rec, bc, '12345678000100'), null);
+  assert.strictEqual(M.financeiroDe(null, null, '11222333000181'), null, 'sem arquivos, sem dado');
+  assert.strictEqual(M.fmtCompacto(497549000000), 'R$ 497,5 bi');
 });
 
 t('ficha organizada', () => {
