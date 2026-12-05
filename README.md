@@ -2,7 +2,8 @@
 
 Ferramentas para levantar dados de empresas, num único arquivo HTML: https://saulossorio.github.io/webb/
 
-- **Scraper.** Ficha cadastral completa de um CNPJ ou de uma lista (BrasilAPI e Minha Receita), com a situação em cor, salva no navegador e exportável em Excel ou JSON.
+- **APIs > Empresas.** Ficha de uma empresa por país e documento (CNPJ, CUIT, NIT, RUT, RFC), com cadastro, situação, receita, dívidas, sanções e grupo econômico, de APIs e bases públicas; lista de CNPJs; salva no navegador e exportável em Excel ou JSON.
+- **Scraper e Crawler.** Em breve.
 - **Dork Builder.** Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link pronto.
 
 Abra o `index.html` no navegador; não precisa instalar nada. Testes: `npm test`.

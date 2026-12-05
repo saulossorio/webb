@@ -148,7 +148,8 @@ Outras pendências:
 - **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central responde erro 500 desde 05/12/2026; a tarefa semanal tenta de novo toda segunda e avisa por e-mail enquanto falhar.
 - **Listas de CUIT, NIT, RUT e RFC:** hoje só um documento por vez; a lista existe só para CNPJ.
 - **Dork Builder em outros países:** termos e reguladores por país em `PAISES`.
-- **LinkedIn:** pesquisar como as ferramentas do mercado fazem antes de propor.
+- **LinkedIn:** sem API aberta; saiu da tela de APIs na 0.19.0. Conversar o caminho (scraper, fornecedor pago ou outro).
+- **Um nível da escada leva ao seguinte:** quando APIs não acham o dado, oferecer Scraper, Crawler e Dork Builder, nessa ordem. Só quando Scraper e Crawler existirem.
 - **Com chave, para depois:** CMF e Mercado Público (Chile), DENUE do INEGI (México), API do Portal da Transparência.
 
 ## Plano
@@ -164,7 +165,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 3. **Feito na 0.11.0. Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. O Dork Builder recebe o `site:` certo sozinho.
 4. **Feito na 0.12.0. Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.
 5. **Feito na 0.13.0. Grupo econômico.** A GLEIF dá a empresa mãe e as filiais das que têm LEI.
-6. **Antes: seletor de país no Scraper (feito na 0.14.0).** **Feito na 0.15.0. Argentina:** BCRA Central de Deudores. É o único dado de crédito oficial e aberto da região.
+6. **Antes: seletor de país (feito na 0.14.0).** **Feito na 0.15.0. Argentina:** BCRA Central de Deudores. É o único dado de crédito oficial e aberto da região.
 7. **Feito na 0.16.0. Colômbia:** RUES, Supersociedades e SECOP, como no Vezen.
 
 ### Com chave grátis (cada pessoa digita a sua)

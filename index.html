@@ -3738,6 +3738,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   .escolha-pais { grid-template-columns: 1fr; }
   .escolha-pais .mapa-pais { grid-row: 1; max-width: 300px; max-height: 190px; }
 }
+.nav-item.em-breve { opacity: .55; cursor: default; }
+.nav-item.em-breve:hover { background: transparent; }
 .fontes { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .fontes .action-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .busca-cnpj { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; max-width: 560px; }
@@ -3825,7 +3827,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 </defs></svg>
 <div class="app">
   <nav class="sidebar" id="sidebar" aria-label="Navegação principal">
-    <a class="app-logo" href="#/scraper"><svg class="app-logo-mark" aria-hidden="true" focusable="false"><use href="#i-marca"/></svg><span>Webb</span><span class="tag" id="lat-ver"></span></a>
+    <a class="app-logo" href="#/apis"><svg class="app-logo-mark" aria-hidden="true" focusable="false"><use href="#i-marca"/></svg><span>Webb</span><span class="tag" id="lat-ver"></span></a>
     <div id="nav"></div>
     <div class="sidebar-footer">
       <div>
@@ -3855,7 +3857,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.18.1';
+const VERSAO_APP = '0.19.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4473,7 +4475,7 @@ const BANCO = {
 };
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 async function salvar(consulta) {
-  try { await BANCO.gravar(consulta); UI.salvos = null; lerSalvos(); aviso(consulta.tipo === 'lista' ? 'Lista salva neste navegador, em Scraper > Listas salvas.' : 'Empresa salva neste navegador, em Scraper > Empresas salvas.'); return true; }
+  try { await BANCO.gravar(consulta); UI.salvos = null; lerSalvos(); aviso(consulta.tipo === 'lista' ? 'Lista salva neste navegador, em APIs > Listas salvas.' : 'Empresa salva neste navegador, em APIs > Empresas salvas.'); return true; }
   catch (e) { aviso('Não foi possível salvar: o navegador bloqueou o armazenamento.', 'warn'); return false; }
 }
 
@@ -4547,7 +4549,7 @@ const campoF = (f, sec, rot) => (f.secoes.find((s) => s.id === sec).campos.find(
 // h(f, x, i): célula da tabela (sem h, a coluna fica só no Excel); q: a célula quebra a linha
 const COLUNAS = [
   { t: 'CNPJ', l: 20, v: (f, x) => formatarCNPJ(x.cnpj), h: (f, x) => `<span class="mono">${esc(formatarCNPJ(x.cnpj))}</span>` },
-  { t: 'Razão social', l: 40, q: 1, v: (f) => f.razao, h: (f, x, i) => `<a href="#/scraper/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` },
+  { t: 'Razão social', l: 40, q: 1, v: (f) => f.razao, h: (f, x, i) => `<a href="#/apis/empresas/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` },
   { g: 'identificacao', t: 'Nome fantasia', l: 26, v: (f) => f.fantasia },
   { g: 'situacao', t: 'Situação', l: 22, v: (f) => situacaoTexto(f.situacao), h: (f, x, i, muda) => `<span class="${muda ? 'surge' : ''}">${badgeSituacao(f.situacao)}</span>` },
   { g: 'situacao', t: 'Cor da situação', l: 12, v: (f) => ({ ok: 'Verde', warn: 'Amarelo', crit: 'Vermelho' }[f.situacao.tom]) },
@@ -4625,36 +4627,49 @@ function trocarSuave(fn) {
 function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
 /* Rotas */
+// A barra segue a escada de busca: primeiro as APIs (dado estruturado e oficial); sem API, um scraper feito sob medida;
+// sem scraper, um crawler para achar onde está o dado; e, por último, o Dork Builder para a busca à mão.
+// Scraper e Crawler ainda não existem: ficam na barra como "Em breve", para lembrar a ordem (pedido do dono do produto).
 const NAV = [
-  { rota: '#/scraper', icone: 'aranha', rotulo: 'Scraper' },
+  { rota: '#/apis', icone: 'database', rotulo: 'APIs' },
+  { icone: 'aranha', rotulo: 'Scraper', embreve: true },
+  { icone: 'globe', rotulo: 'Crawler', embreve: true },
   { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
 ];
 const TELAS = {
-  '#/scraper': telaScraper,
-  '#/scraper/cnpj': telaCNPJ,
-  '#/scraper/cuit': () => telaDoc('cuit'),
-  '#/scraper/nit': () => telaDoc('nit'),
-  '#/scraper/rut': () => telaDoc('rut'),
-  '#/scraper/rfc': () => telaDoc('rfc'),
-  '#/scraper/empresas': () => telaSalvas('cnpj'),
-  '#/scraper/listas': () => telaSalvas('lista'),
+  '#/apis': telaApis,
+  '#/apis/empresas': telaEmpresas,
+  '#/apis/empresas/cnpj': telaCNPJ,
+  '#/apis/empresas/cuit': () => telaDoc('cuit'),
+  '#/apis/empresas/nit': () => telaDoc('nit'),
+  '#/apis/empresas/rut': () => telaDoc('rut'),
+  '#/apis/empresas/rfc': () => telaDoc('rfc'),
+  '#/salvos/empresas': () => telaSalvas('cnpj'),
+  '#/salvos/listas': () => telaSalvas('lista'),
   '#/dorks': telaDorks,
   '#/ajuda/dados': telaAjudaDados,
 };
-// #/salvos existiu até a 0.4.2
-const rotaAtual = () => (location.hash === '#/salvos' ? '#/scraper/empresas' : TELAS[location.hash] ? location.hash : '#/scraper');
+// endereços antigos: #/salvos (até a 0.4.2) e #/scraper... (até a 0.18.1, quando a seção se chamava Scraper)
+function rotaAtual() {
+  let h = location.hash;
+  if (h === '#/salvos') h = '#/salvos/empresas';
+  else if (/^#\/scraper\/(empresas|listas)$/.test(h)) h = h.replace('#/scraper', '#/salvos');
+  else if (h.startsWith('#/scraper')) h = h.replace('#/scraper', '#/apis/empresas');
+  return TELAS[h] ? h : '#/apis';
+}
 
-// Os salvos ficam na barra lateral, embaixo do Scraper (como a análise aberta embaixo de Empresas no Vezen), em telas
-// próprias: a tela do CNPJ é só para buscar
+// Os salvos ficam na barra lateral, embaixo de APIs (como a análise aberta embaixo de Empresas no Vezen), em telas
+// próprias: a tela de busca é só para buscar
 const SUB_SCRAPER = [
-  { rota: '#/scraper/empresas', icone: 'building', rotulo: 'Empresas salvas', tipo: 'cnpj' },
-  { rota: '#/scraper/listas', icone: 'list', rotulo: 'Listas salvas', tipo: 'lista' },
+  { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas salvas', tipo: 'cnpj' },
+  { rota: '#/salvos/listas', icone: 'list', rotulo: 'Listas salvas', tipo: 'lista' },
 ];
 function renderNav() {
   const r = rotaAtual();
   const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => doTipo(s, n.tipo)).length || ''}</span>` : ''}</a>`;
-  const html = NAV.map((n) => item(n, n.rota === '#/scraper' ? r === '#/scraper' || r === '#/scraper/cnpj' : r.startsWith(n.rota))
-    + (n.rota === '#/scraper' ? `<div class="nav-sub">${SUB_SCRAPER.map((x) => item(x, r === x.rota)).join('')}</div>` : '')).join('');
+  const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve"><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
+  const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos'))
+    + (n.rota === '#/apis' ? `<div class="nav-sub">${SUB_SCRAPER.map((x) => item(x, r === x.rota)).join('')}</div>` : ''))).join('');
   if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#nav')); }
 }
 function render() {
@@ -4673,19 +4688,18 @@ function cabecalho({ trilha, titulo, desc, acoes = '', abas = '' }) {
   </div>`;
 }
 
-/* Scraper: escolha da fonte */
-// Países do Scraper. Cada país tem as suas fontes; a que ainda não existe aparece como em preparação.
+/* APIs > Empresas: escolha do país e do documento */
+// Países de Empresas. Cada país tem os seus documentos; o que ainda não existe aparece como em preparação.
 // O país escolhido fica no navegador (webb.pais). Como no Vezen: primeiro o país (lista e mapa), depois as fontes dele.
 const PAISES_WEBB = [['AR', 'Argentina'], ['BR', 'Brasil'], ['CL', 'Chile'], ['CO', 'Colômbia'], ['MX', 'México'], ['PE', 'Peru']];
 const FONTES_PAIS = {
   BR: [
-    { id: 'cnpj', rota: '#/scraper/cnpj', icone: 'building', nome: 'CNPJ', desc: 'Ficha da Receita Federal, situação, receita líquida, grupo econômico, inscrições estaduais e diários oficiais. Um CNPJ ou uma lista.' },
-    { id: 'linkedin', icone: 'users', nome: 'LinkedIn', desc: 'Em preparação.' },
+    { id: 'cnpj', rota: '#/apis/empresas/cnpj', icone: 'building', nome: 'CNPJ', desc: 'Ficha da Receita Federal, situação, receita líquida, grupo econômico, inscrições estaduais e diários oficiais. Um CNPJ ou uma lista.' },
   ],
-  AR: [{ id: 'cuit', rota: '#/scraper/cuit', icone: 'building', nome: 'CUIT', desc: 'Dívida da empresa em cada banco e situação de crédito, com 24 meses de histórico e cheques recusados (Banco Central, Central de Deudores).' }],
-  CL: [{ id: 'rut', rota: '#/scraper/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
-  CO: [{ id: 'nit', rota: '#/scraper/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
-  MX: [{ id: 'rfc', rota: '#/scraper/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
+  AR: [{ id: 'cuit', rota: '#/apis/empresas/cuit', icone: 'building', nome: 'CUIT', desc: 'Dívida da empresa em cada banco e situação de crédito, com 24 meses de histórico e cheques recusados (Banco Central, Central de Deudores).' }],
+  CL: [{ id: 'rut', rota: '#/apis/empresas/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
+  CO: [{ id: 'nit', rota: '#/apis/empresas/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
+  MX: [{ id: 'rfc', rota: '#/apis/empresas/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
   PE: [{ id: 'ruc', icone: 'building', nome: 'RUC', desc: 'Em preparação: padrón de RUC da SUNAT.' }],
 };
 const prontas = (p) => (FONTES_PAIS[p] || []).filter((f) => f.rota);
@@ -4703,9 +4717,21 @@ function mapaPaises(sel = '') {
   return `<svg class="mapa-pais" viewBox="0 0 ${M.W} ${M.H}" aria-hidden="true" focusable="false"><path class="mapa-fundo" d="${M.fundo} ${M.paises.US}"/>${PAISES_WEBB.map(([p, n]) => `<path class="mapa-p${p === sel ? ' sel' : ''}" data-acao="escolher-pais" data-p="${p}" d="${M.paises[p]}"><title>${n}</title></path>`).join('')}</svg>`;
 }
 
-/* Scraper: primeiro o país, depois as fontes dele */
-function telaScraper() {
-  const cab = cabecalho({ titulo: 'Scraper', desc: 'Extrai os dados de uma empresa de fontes públicas e os organiza.' });
+/* APIs: a pessoa escolhe a finalidade. Hoje só Empresas; outros usos virão (dados de pessoas não entram). */
+function telaApis() {
+  return cabecalho({ titulo: 'APIs', desc: 'Dados estruturados de fontes oficiais e abertas, consultados na hora ou atualizados toda semana.' }) + `
+  <main class="page-content">
+    <div class="escolha-topo"><h2>Finalidade</h2></div>
+    <div class="fontes">
+      <a class="action-card primary" href="#/apis/empresas"><i data-icon="building"></i><b>Empresas</b><span>Ficha da empresa por país e documento: cadastro, situação, receita, dívidas, sanções e grupo econômico.</span></a>
+    </div>
+  </main>`;
+}
+
+/* APIs > Empresas: primeiro o país, depois os documentos dele */
+const TRILHA_EMPRESAS = '<i data-icon="database"></i><a href="#/apis">APIs</a><i data-icon="chevron-right"></i><a href="#/apis/empresas">Empresas</a>';
+function telaEmpresas() {
+  const cab = cabecalho({ trilha: `<i data-icon="database"></i><a href="#/apis">APIs</a><i data-icon="chevron-right"></i><span aria-current="page">Empresas</span>`, titulo: 'Empresas', desc: 'Dados de uma empresa a partir do documento dela, em APIs e bases públicas de cada país.' });
   const f = UI.pais;
   if (!f) {
     const lista = PAISES_WEBB.map(([p, n]) => { const k = prontas(p).length;
@@ -4717,7 +4743,7 @@ function telaScraper() {
     : `<div class="action-card" aria-disabled="true"><i data-icon="${x.icone}"></i><b>${x.nome}</b><span>${x.desc}</span></div>`)).join('');
   return cab + `<main class="page-content">
     <div class="pais-escolhido"><div class="pais-mini">${mapaPaises(f)}</div><div class="pais-escolhido-txt"><span>País da empresa</span><b>${nomePais(f)}</b></div><button type="button" class="btn" data-acao="outro-pais"><i data-icon="globe"></i>Trocar país</button></div>
-    <div class="escolha-topo topo-fonte"><h2>Fonte</h2></div>
+    <div class="escolha-topo topo-fonte"><h2>Documento</h2></div>
     <div class="fontes">${cartoes}</div>
   </main>`;
 }
@@ -4821,7 +4847,7 @@ function telaDoc(t) {
   const D = DOCS[t], c = estadoDoc(t);
   const msg = c.erro ? `<p class="field-message" id="doc-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
   return cabecalho({
-    trilha: `<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><a href="#/scraper">${D.pais}</a><i data-icon="chevron-right"></i><span aria-current="page">${D.rotulo}</span>`,
+    trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/apis/empresas">${D.pais}</a><i data-icon="chevron-right"></i><span aria-current="page">${D.rotulo}</span>`,
     titulo: D.rotulo, desc: D.desc,
   }) + `<main class="page-content">
     <form class="busca-cnpj" data-form="doc" data-tipo="${t}" novalidate>
@@ -4913,7 +4939,7 @@ function abasExcelAR(f) {
   ];
 }
 
-/* Scraper: CNPJ */
+/* APIs > Empresas > Brasil: CNPJ */
 function telaCNPJ() {
   const n = UI.lista.itens.length;
   // abas do Grin: o tabs.js do Grin troca aria-selected, mostra o painel (que entra com grin-fade) e desliza o indicador;
@@ -4921,7 +4947,7 @@ function telaCNPJ() {
   const aba = (m, rot) => `<button type="button" class="tab" role="tab" id="aba-${m}" aria-controls="painel-${m}" aria-selected="${UI.modo === m}" data-acao="modo" data-modo="${m}"${UI.modo === m ? '' : ' tabindex="-1"'}>${rot}</button>`;
   const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">${aba('um', 'Um CNPJ')}${aba('lista', `Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}`)}</div>`;
   return cabecalho({
-    trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><a href="#/scraper">Brasil</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>',
+    trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/apis/empresas">Brasil</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>`,
     titulo: 'CNPJ',
     desc: 'Ficha cadastral completa da Receita Federal, pelas bases abertas BrasilAPI e Minha Receita.',
     abas,
@@ -5057,7 +5083,7 @@ function htmlGrupo(f) {
   const g = ex.grupo;
   if (!g) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Sem código LEI. A GLEIF só registra empresas com LEI: em geral grandes, financeiras ou com títulos no exterior.</p></div></article>`;
   // empresa do grupo: com CNPJ brasileiro, o nome abre a ficha dela
-  const emp = (e) => { const c = soDigitos(e.doc); return `${c.length === 14 && validarCNPJ(c) ? `<a href="#/scraper/cnpj" data-acao="abrir-cnpj" data-cnpj="${c}">${esc(e.nome)}</a>` : esc(e.nome)} <small class="text-secondary">${esc(e.pais)}${e.doc ? ' · ' + esc(c.length === 14 ? formatarCNPJ(c) : e.doc) : ''}</small>`; };
+  const emp = (e) => { const c = soDigitos(e.doc); return `${c.length === 14 && validarCNPJ(c) ? `<a href="#/apis/empresas/cnpj" data-acao="abrir-cnpj" data-cnpj="${c}">${esc(e.nome)}</a>` : esc(e.nome)} <small class="text-secondary">${esc(e.pais)}${e.doc ? ' · ' + esc(c.length === 14 ? formatarCNPJ(c) : e.doc) : ''}</small>`; };
   const linhas = [];
   if (g.maeFinal && (!g.maeDireta || g.maeFinal.lei !== g.maeDireta.lei)) linhas.push(['Empresa mãe final', emp(g.maeFinal)]);
   if (g.maeDireta) linhas.push(['Empresa mãe direta', emp(g.maeDireta)]);
@@ -5137,7 +5163,7 @@ function htmlFicha(f, fonte) {
 
 /* Lista de CNPJs */
 // A aba é só para buscar: a importação num cartão, sem nada embaixo; com uma lista em busca ou aberta, o resultado.
-// As listas salvas ficam na tela Listas salvas (barra lateral, embaixo do Scraper).
+// As listas salvas ficam na tela Listas salvas (barra lateral, embaixo de APIs).
 function htmlLista() {
   const L = UI.lista;
   if (!L.itens.length) {
@@ -5272,18 +5298,18 @@ function lerSalvos() {
   UI.lendoSalvos = true;
   BANCO.todos().then((l) => { UI.salvos = l.sort((a, b) => b.criada.localeCompare(a.criada)); })
     .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: os salvos não podem ser lidos.', 'warn'); })
-    .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/scraper/')) renderAqui(); else renderNav(); });
+    .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/salvos/') || rotaAtual() === '#/apis/empresas/cnpj') renderAqui(); else renderNav(); });
 }
 function telaSalvas(tipo) {
   lerSalvos();
   const lista = tipo === 'lista', n = (UI.salvos || []).filter((s) => doTipo(s, tipo)).length;
   const cab = cabecalho({
-    trilha: `<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">${lista ? 'Listas salvas' : 'Empresas salvas'}</span>`,
+    trilha: `<i data-icon="database"></i><a href="#/apis">APIs</a><i data-icon="chevron-right"></i><span aria-current="page">${lista ? 'Listas salvas' : 'Empresas salvas'}</span>`,
     titulo: lista ? 'Listas salvas' : 'Empresas salvas',
     desc: UI.salvos === null ? '' : n ? `${plural(n, lista ? 'lista guardada' : 'empresa guardada', lista ? 'listas guardadas' : 'empresas guardadas')} neste navegador.` : '',
-    acoes: `<a class="btn primary" href="#/scraper/cnpj" data-acao="ir-busca" data-modo="${lista ? 'lista' : 'um'}"><i data-icon="${lista ? 'plus' : 'search'}"></i>${lista ? 'Nova lista' : 'Buscar CNPJ'}</a>`,
+    acoes: `<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="${lista ? 'lista' : 'um'}"><i data-icon="${lista ? 'plus' : 'search'}"></i>${lista ? 'Nova lista' : 'Buscar CNPJ'}</a>`,
   });
-  const corpo = n ? htmlSalvos(tipo, true) : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${lista ? 'list' : 'building'}"></i></span><h3>${UI.salvos === null ? 'Lendo' : lista ? 'Sem listas salvas' : 'Sem empresas salvas'}</h3><p>${lista ? 'Uma lista buscada no Scraper vem para cá ao Salvar.' : 'A ficha de um CNPJ vem para cá ao Salvar.'}</p></div>`;
+  const corpo = n ? htmlSalvos(tipo, true) : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${lista ? 'list' : 'building'}"></i></span><h3>${UI.salvos === null ? 'Lendo' : lista ? 'Sem listas salvas' : 'Sem empresas salvas'}</h3><p>${lista ? 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.' : 'A ficha de um CNPJ vem para cá ao Salvar.'}</p></div>`;
   return cab + `<main class="page-content">${corpo}</main>`;
 }
 // Empresas salvas juntam as fichas de todos os países (CNPJ e CUIT); Listas salvas, as listas
@@ -5298,7 +5324,7 @@ function htmlSalvos(tipo, semTitulo = false) {
     const sit = tipo === 'cnpj' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
       : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="search"></i>${erros}</span>` : '');
     return `<tr>
-      <td class="quebra"><a href="#/scraper/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
+      <td class="quebra"><a href="#/apis/empresas/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
       <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : DOCS[s.tipo] ? `<span class="mono">${esc(DOCS[s.tipo].formatar(s.itens[0].cnpj))}</span> <small class="text-secondary">${esc(DOCS[s.tipo].pais)}</small>` : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
       <td><div class="lista-resumo">${sit}</div></td>
       <td>${esc(agoraTexto(s.criada))}</td>
@@ -5488,7 +5514,7 @@ const ACOES = {
   },
   // o tabs.js do Grin troca a aba; aqui só a contagem e o botão passam a valer para a entrada escolhida
   entrada: (el) => { UI.entrada = el.dataset.entrada; atualizarConta(); },
-  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); location.hash = '#/scraper/cnpj'; },
+  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); location.hash = '#/apis/empresas/cnpj'; },
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
     Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
@@ -5519,7 +5545,7 @@ const ACOES = {
       abrirFicha();
       return;
     }
-    if (location.hash === '#/scraper/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/scraper/cnpj';
+    if (location.hash === '#/apis/empresas/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/apis/empresas/cnpj';
   },
   'excel-salvo': (el) => baixarSalvo(el.dataset.id, 'excel'),
   'json-salvo': (el) => baixarSalvo(el.dataset.id, 'json'),

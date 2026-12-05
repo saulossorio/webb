@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.19.0] - 2026-12-05
+### Mudado
+- A seção Scraper passa a se chamar **APIs**, porque é isso que ela usa. Dentro dela, a pessoa escolhe a finalidade (hoje, Empresas), depois o país e o documento. Os endereços antigos continuam abrindo.
+- A barra lateral segue a escada de busca: APIs, Scraper (em breve), Crawler (em breve) e Dork Builder. Empresas salvas e Listas salvas ficam embaixo de APIs.
+### Removido
+- LinkedIn da tela de fontes: não há API aberta. O caminho será conversado.
+
 ## [0.18.1] - 2026-12-05
 ### Adicionado
 - `docs/fontes-de-dados.md`: o que falta fazer, em ordem, e as outras pendências.
