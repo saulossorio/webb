@@ -3737,6 +3737,31 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .lista-topo { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .lista-topo .progress-field { flex: 1 1 240px; max-width: 360px; }
 .lista-resumo { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+/* A tabela fica dentro de um bloco comum, fora da coluna flexível do .page-content: como item flexível, o Chrome e o Safari
+   não somam a barra de rolagem horizontal (visível no macOS com mouse) à altura, e ela tapava a linha. Textos longos quebram a linha. */
+.lista-tabela { min-width: 0; }
+.lista-tabela > .table-wrap { margin-top: 0; }
+.salvos { margin-top: var(--space-4); }
+/* Movimento (ver trocarSuave no bloco ui) */
+.app-main { overflow-x: clip; } /* a entrada pela direita não abre rolagem lateral */
+.surge { animation: grin-rise var(--dur-slow) var(--ease); }
+td > .surge { display: inline-block; animation-duration: var(--dur); }
+.ficha.surge { animation-delay: 60ms; animation-fill-mode: both; }
+.lista-topo .progress > i { transition: width var(--dur-slow) var(--ease); }
+@keyframes entra-dir { from { opacity: 0; transform: translateX(32px); } to { opacity: 1; transform: none; } }
+@keyframes sai-esq { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-32px); } }
+#app.entra { animation: entra-dir 450ms var(--ease-in-out) both; }
+#app { view-transition-name: conteudo; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+::view-transition-group(conteudo) { animation: none; }
+::view-transition-old(conteudo) { animation: sai-esq 450ms var(--ease-in-out) both; }
+::view-transition-new(conteudo) { animation: entra-dir 450ms var(--ease-in-out) both; }
+@media (prefers-reduced-motion: reduce) {
+  .surge, #app.entra, ::view-transition-old(conteudo), ::view-transition-new(conteudo) { animation: none; }
+  .lista-topo .progress > i { transition: none; }
+}
+.salvos .secao-titulo { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
+.lista-tabela td.quebra, .ficha td.quebra { white-space: normal; padding-block: var(--space-2); min-width: 160px; }
 </style>
 </head>
 <body>
@@ -3772,7 +3797,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.4.1';
+const VERSAO_APP = '0.5.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4137,7 +4162,7 @@ const BANCO = {
 };
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 async function salvar(consulta) {
-  try { await BANCO.gravar(consulta); UI.salvos = null; aviso('Salvo neste navegador. Está em Salvos.'); return true; }
+  try { await BANCO.gravar(consulta); UI.salvos = null; aviso(consulta.tipo === 'lista' ? 'Lista salva neste navegador, em Listas salvas.' : 'Empresa salva neste navegador, em Empresas salvas.'); return true; }
   catch (e) { aviso('Não foi possível salvar: o navegador bloqueou o armazenamento.', 'warn'); return false; }
 }
 
@@ -4188,19 +4213,31 @@ async function textoDoArquivo(arq) {
   return partes.join('\n');
 }
 
+/* Movimento, como no Vezen e com as durações e curvas do Grin. Troca de tela e de aba: com View Transitions, o conteúdo
+   velho se apaga indo para a esquerda enquanto o novo entra pela direita; sem a API, só a entrada (#app.entra).
+   Conteúdo novo na mesma tela (a ficha, a lista) entra com .surge (grin-rise). Com menos animação pedida, tudo na hora. */
+const reduzMov = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+let emTroca = false;
+function animarEntrada() { const app = $('#app'); if (!app || reduzMov() || emTroca) return; app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra'); }
+function trocarSuave(fn) {
+  if (reduzMov() || !document.startViewTransition) { fn(); animarEntrada(); return; }
+  document.startViewTransition(() => { emTroca = true; try { fn(); } finally { emTroca = false; } $('#app').classList.remove('entra'); });
+}
+// redesenha a tela atual sem perder a posição da rolagem
+function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
 /* Rotas */
 const NAV = [
   { rota: '#/scraper', icone: 'aranha', rotulo: 'Scraper' },
   { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
-  { rota: '#/salvos', icone: 'save', rotulo: 'Salvos' },
 ];
 const TELAS = {
   '#/scraper': telaScraper,
   '#/scraper/cnpj': telaCNPJ,
   '#/dorks': telaDorks,
-  '#/salvos': telaSalvos,
 };
-const rotaAtual = () => (TELAS[location.hash] ? location.hash : '#/scraper');
+// #/salvos existiu até a 0.4.2: os salvos agora ficam na tela do CNPJ
+const rotaAtual = () => (location.hash === '#/salvos' ? '#/scraper/cnpj' : TELAS[location.hash] ? location.hash : '#/scraper');
 
 function renderNav() {
   const r = rotaAtual();
@@ -4212,6 +4249,8 @@ function render() {
   renderNav();
   $('#app').innerHTML = TELAS[rotaAtual()]();
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('.app'));
+  // o indicador das abas do Grin é posto no resize (placeAll); a aba nova desenhada precisa dele
+  if (document.querySelector('.tabs')) window.dispatchEvent(new Event('resize'));
 }
 function cabecalho({ trilha, titulo, desc, acoes = '', abas = '' }) {
   return `<div class="page-header">
@@ -4235,16 +4274,19 @@ function telaScraper() {
 /* Scraper: CNPJ */
 function telaCNPJ() {
   const n = UI.lista.itens.length;
-  const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">
-    <button type="button" class="tab" role="tab" aria-selected="${UI.modo === 'um'}" data-acao="modo" data-modo="um"${UI.modo === 'um' ? '' : ' tabindex="-1"'}>Um CNPJ</button>
-    <button type="button" class="tab" role="tab" aria-selected="${UI.modo === 'lista'}" data-acao="modo" data-modo="lista"${UI.modo === 'lista' ? '' : ' tabindex="-1"'}>Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}</button>
-  </div>`;
+  // abas do Grin: o tabs.js do Grin troca aria-selected, mostra o painel (que entra com grin-fade) e desliza o indicador;
+  // o Webb só guarda a aba em UI.modo, sem redesenhar
+  const aba = (m, rot) => `<button type="button" class="tab" role="tab" id="aba-${m}" aria-controls="painel-${m}" aria-selected="${UI.modo === m}" data-acao="modo" data-modo="${m}"${UI.modo === m ? '' : ' tabindex="-1"'}>${rot}</button>`;
+  const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">${aba('um', 'Um CNPJ')}${aba('lista', `Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}`)}</div>`;
   return cabecalho({
     trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>',
     titulo: 'CNPJ',
     desc: 'Ficha cadastral completa da Receita Federal, pelas bases abertas BrasilAPI e Minha Receita.',
     abas,
-  }) + `<main class="page-content">${UI.modo === 'lista' ? htmlLista() : htmlUm()}</main>`;
+  }) + `<main class="page-content">
+    <div class="tab-panel" role="tabpanel" id="painel-um" aria-labelledby="aba-um"${UI.modo === 'um' ? '' : ' hidden'}>${htmlUm()}</div>
+    <div class="tab-panel" role="tabpanel" id="painel-lista" aria-labelledby="aba-lista"${UI.modo === 'lista' ? '' : ' hidden'}>${htmlLista()}</div>
+  </main>`;
 }
 
 function htmlUm() {
@@ -4258,19 +4300,20 @@ function htmlUm() {
       </div>
       <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
     </form>
-    ${c.ficha ? htmlFicha(c.ficha, c.fonte) : ''}`;
+    ${c.ficha ? htmlFicha(c.ficha, c.fonte) : ''}
+    ${htmlSalvos('cnpj')}`;
 }
 
 function htmlFicha(f, fonte) {
   const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
   const cartao = (titulo, corpo, extra = '', largo = false) => `<article class="card${largo ? ' largo' : ''}"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}</div></header><div class="card-body">${corpo}</div></article>`;
   const tabela = (cols, linhas) => `<table class="table"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
-  const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição', 'Tipo'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td>${esc(c.descricao)}</td><td>${c.principal ? '<span class="badge">Principal</span>' : 'Secundária'}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
+  const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição', 'Tipo'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td class="quebra">${esc(c.descricao)}</td><td>${c.principal ? '<span class="badge">Principal</span>' : 'Secundária'}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const regime = f.regime.length ? tabela(['Ano', 'Forma de tributação', 'Escriturações'], f.regime.map((r) => `<tr><td class="mono">${esc(r.ano)}</td><td>${esc(r.forma)}</td><td>${esc(r.escrituracoes)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
-  const socios = f.socios.length ? tabela(['Nome', 'Qualificação', 'Documento', 'Entrada', 'Faixa etária'], f.socios.map((s) => `<tr><td>${esc(s.nome)}${s.representante ? `<br><small class="text-secondary">Representante: ${esc(s.representante)}</small>` : ''}</td><td>${esc(s.qualificacao)}</td><td class="mono">${esc(s.documento)}</td><td>${esc(s.entrada)}</td><td>${esc(s.faixaEtaria)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
+  const socios = f.socios.length ? tabela(['Nome', 'Qualificação', 'Documento', 'Entrada', 'Faixa etária'], f.socios.map((s) => `<tr><td class="quebra">${esc(s.nome)}${s.representante ? `<br><small class="text-secondary">Representante: ${esc(s.representante)}</small>` : ''}</td><td>${esc(s.qualificacao)}</td><td class="mono">${esc(s.documento)}</td><td>${esc(s.entrada)}</td><td>${esc(s.faixaEtaria)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const sec = Object.fromEntries(f.secoes.map((s) => [s.id, s]));
   const salvo = !!UI.cnpj.salvoId;
-  return `<div class="ficha-topo">
+  return `<div class="ficha-topo${UI.surgir ? ' surge' : ''}">
       <div><h2>${esc(f.razao)} ${badgeSituacao(f.situacao)}</h2><p>${esc(formatarCNPJ(f.cnpj))}${f.fantasia ? ' · ' + esc(f.fantasia) : ''} · fonte: ${esc(fonte)}</p></div>
       <div class="toolbar">
         ${UI.cnpj.deLista ? '<button type="button" class="btn" data-acao="voltar-lista"><i data-icon="arrow-left"></i>Voltar à lista</button>' : ''}
@@ -4281,7 +4324,7 @@ function htmlFicha(f, fonte) {
         <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Montar dorks</button>
       </div>
     </div>
-    <div class="ficha">
+    <div class="ficha${UI.surgir ? ' surge' : ''}">
       ${['identificacao', 'situacao', 'endereco', 'contato', 'simples'].map((id) => cartao(sec[id].titulo, dl(sec[id].campos))).join('')}
       ${cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.')}
       ${cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.'), true)}
@@ -4302,35 +4345,16 @@ function htmlLista() {
         <p class="field-hint" id="lista-conta">${htmlConta(cnpjs, invalidos)}</p>
       </div>
       <div class="row"><button type="button" class="btn primary" data-acao="buscar-lista"${cnpjs.length ? '' : ' disabled'}><i data-icon="search"></i>Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}</button></div>
-    </div>`;
+    </div>
+    ${htmlSalvos('lista')}`;
   }
-  const feitos = L.itens.filter((x) => x.estado === 'ok' || x.estado === 'erro').length, erros = L.itens.filter((x) => x.estado === 'erro').length;
-  const conta = { ok: 0, warn: 0, crit: 0 };
-  L.itens.forEach((x) => { if (x.ficha) conta[x.ficha.situacao.tom]++; });
-  const pct = Math.round((feitos / L.itens.length) * 100);
-  const linhas = L.itens.map((x, i) => {
-    const f = x.ficha;
-    const sit = f ? badgeSituacao(f.situacao) : x.estado === 'erro' ? `<span class="badge crit"><i data-icon="alert-circle"></i>Erro</span>` : x.estado === 'buscando' ? '<span class="badge">Buscando</span>' : '<span class="badge">Na fila</span>';
-    return `<tr>
-      <td class="mono">${esc(formatarCNPJ(x.cnpj))}</td>
-      <td>${f ? `<a href="#/scraper/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` : `<span class="text-secondary">${esc(x.erro || '')}</span>`}</td>
-      <td>${sit}</td>
-      <td>${f ? esc([f.municipio, f.uf].filter(Boolean).join(' · ')) : ''}</td>
-      <td>${f ? esc(f.porte) : ''}</td>
-      <td>${f && f.cnaes[0] ? `<span class="mono">${esc(f.cnaes[0].codigo)}</span> ${esc(f.cnaes[0].descricao)}` : ''}</td>
-    </tr>`;
-  }).join('');
-  return `<div class="lista-topo">
+  const { feitos, erros } = contaLista(L);
+  return `<div class="lista-topo${UI.surgir ? ' surge' : ''}">
       <div class="progress-field">
-        <div class="progress-label"><span>${L.rodando ? 'Buscando' : feitos < L.itens.length ? 'Parado' : 'Concluído'}</span><b>${feitos.toLocaleString('pt-BR')} de ${L.itens.length.toLocaleString('pt-BR')}</b></div>
-        <div class="progress" role="progressbar" aria-label="Busca dos CNPJs" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i class="ok" style="width:${pct}%"></i></div>
+        <div class="progress-label"><span id="lista-estado">${estadoLista(L, feitos)}</span><b id="lista-feitos">${feitos.toLocaleString('pt-BR')} de ${L.itens.length.toLocaleString('pt-BR')}</b></div>
+        <div class="progress" role="progressbar" aria-label="Busca dos CNPJs" aria-valuenow="${pctLista(L, feitos)}" aria-valuemin="0" aria-valuemax="100"><i class="ok" style="width:${pctLista(L, feitos)}%"></i></div>
       </div>
-      <div class="lista-resumo">
-        <span class="badge ok"><i data-icon="check-circle"></i>${conta.ok} ativas</span>
-        <span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>
-        <span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>
-        ${erros ? `<span class="badge"><i data-icon="ban"></i>${plural(erros, 'erro', 'erros')}</span>` : ''}
-      </div>
+      <div class="lista-resumo" id="lista-resumo">${htmlResumoLista(L, erros)}</div>
       <div class="toolbar">
         ${L.rodando ? '<button type="button" class="btn" data-acao="parar-lista"><i data-icon="pause"></i>Parar</button>'
           : `${feitos < L.itens.length || erros ? `<button type="button" class="btn" data-acao="continuar-lista"><i data-icon="refresh"></i>${feitos < L.itens.length ? 'Continuar' : 'Tentar os erros de novo'}</button>` : ''}
@@ -4340,29 +4364,68 @@ function htmlLista() {
         <button type="button" class="btn primary" data-acao="salvar-lista"${feitos && !L.rodando ? '' : ' disabled'}><i data-icon="save"></i>${L.salvoId ? 'Salvar de novo' : 'Salvar'}</button>
       </div>
     </div>
-    <div class="table-wrap"><table class="table">
-      <thead><tr><th scope="col">CNPJ</th><th scope="col">Razão social</th><th scope="col">Situação</th><th scope="col">Município</th><th scope="col">Porte</th><th scope="col">Atividade principal</th></tr></thead>
-      <tbody>${linhas}</tbody>
-    </table></div>`;
+    <div class="lista-tabela${UI.surgir ? ' surge' : ''}"><div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">CNPJ</th><th scope="col">Razão social</th><th scope="col">Situação</th><th scope="col">Município</th><th scope="col">Atividade principal</th></tr></thead>
+      <tbody>${L.itens.map((x, i) => linhaLista(x, i)).join('')}</tbody>
+    </table></div></div>`;
+}
+const contaLista = (L) => ({ feitos: L.itens.filter((x) => x.estado === 'ok' || x.estado === 'erro').length, erros: L.itens.filter((x) => x.estado === 'erro').length });
+const pctLista = (L, feitos) => Math.round((feitos / L.itens.length) * 100);
+const estadoLista = (L, feitos) => (L.rodando ? 'Buscando' : feitos < L.itens.length ? 'Parado' : 'Concluído');
+function htmlResumoLista(L, erros) {
+  const conta = { ok: 0, warn: 0, crit: 0 };
+  L.itens.forEach((x) => { if (x.ficha) conta[x.ficha.situacao.tom]++; });
+  return `<span class="badge ok"><i data-icon="check-circle"></i>${conta.ok} ativas</span>
+    <span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>
+    <span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>
+    ${erros ? `<span class="badge"><i data-icon="ban"></i>${plural(erros, 'erro', 'erros')}</span>` : ''}`;
+}
+// `muda`: a linha acabou de mudar de estado; só a situação entra com movimento (grin-rise)
+function linhaLista(x, i, muda = false) {
+  const f = x.ficha;
+  const sit = f ? badgeSituacao(f.situacao) : x.estado === 'erro' ? '<span class="badge crit"><i data-icon="alert-circle"></i>Erro</span>' : x.estado === 'buscando' ? '<span class="badge">Buscando</span>' : '<span class="badge">Na fila</span>';
+  return `<tr data-linha="${i}"${x.estado === 'buscando' ? ' aria-busy="true"' : ''}>
+      <td class="mono">${esc(formatarCNPJ(x.cnpj))}</td>
+      <td class="quebra">${f ? `<a href="#/scraper/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` : `<span class="text-secondary">${esc(x.erro || '')}</span>`}</td>
+      <td><span class="${muda ? 'surge' : ''}">${sit}</span></td>
+      <td>${f ? esc([f.municipio, f.uf].filter(Boolean).join(' · ')) : ''}</td>
+      <td class="quebra">${f && f.cnaes[0] ? `<span class="mono">${esc(f.cnaes[0].codigo)}</span> ${esc(f.cnaes[0].descricao)}` : ''}</td>
+    </tr>`;
+}
+// Durante a busca só muda o que mudou: a linha, a barra (que anda com a transição do Grin) e o resumo.
+// Redesenhar a tela inteira a cada CNPJ repetiria as entradas e travaria a barra.
+function atualizarLista(i) {
+  const L = UI.lista, tr = document.querySelector(`tr[data-linha="${i}"]`);
+  if (!tr) return;
+  tr.outerHTML = linhaLista(L.itens[i], i, true);
+  const { feitos, erros } = contaLista(L), pct = pctLista(L, feitos);
+  const barra = $('.lista-topo .progress');
+  barra.setAttribute('aria-valuenow', pct); barra.firstElementChild.style.width = pct + '%';
+  $('#lista-feitos').textContent = `${feitos.toLocaleString('pt-BR')} de ${L.itens.length.toLocaleString('pt-BR')}`;
+  $('#lista-estado').textContent = estadoLista(L, feitos);
+  $('#lista-resumo').innerHTML = htmlResumoLista(L, erros);
+  if (window.Grin && Grin.paintIcons) { Grin.paintIcons($('#lista-resumo')); Grin.paintIcons(document.querySelector(`tr[data-linha="${i}"]`)); }
 }
 const htmlConta = (cnpjs, invalidos) => cnpjs.length || invalidos.length
   ? `${plural(cnpjs.length, 'CNPJ válido', 'CNPJs válidos')}${invalidos.length ? `; ${plural(invalidos.length, 'inválido fica', 'inválidos ficam')} de fora` : ''}. Repetidos contam uma vez.`
   : 'Nenhum CNPJ ainda.';
 
-async function rodarLista() {
+async function rodarLista(primeira = false) {
   const L = UI.lista;
-  L.rodando = true; L.parar = false; render();
-  for (const x of L.itens) {
+  L.rodando = true; L.parar = false;
+  if (primeira) trocarSuave(() => { UI.surgir = true; render(); UI.surgir = false; }); else render();
+  for (let i = 0; i < L.itens.length; i++) {
+    const x = L.itens[i];
     if (L.parar) break;
     if (x.estado === 'ok') continue;
-    x.estado = 'buscando'; x.erro = ''; render();
+    x.estado = 'buscando'; x.erro = ''; atualizarLista(i);
     try { const { bruto, fonte } = await consultarCNPJ(x.cnpj); Object.assign(x, { estado: 'ok', bruto, fonte, ficha: await fichaDe(bruto) }); }
     catch (e) { Object.assign(x, { estado: 'erro', erro: e.message }); }
-    render();
+    atualizarLista(i);
     await espera(350);
   }
   L.itens.forEach((x) => { if (x.estado === 'buscando') x.estado = 'fila'; });
-  L.rodando = false; render();
+  L.rodando = false; renderAqui();
 }
 
 /* Exportação */
@@ -4391,28 +4454,35 @@ const jsonItens = (itens) => JSON.stringify(itens.map((x) => ({ cnpj: x.cnpj, fo
 const dataArquivo = () => new Date().toISOString().slice(0, 10);
 
 /* Salvos */
-function telaSalvos() {
-  if (UI.salvos === null) {
-    BANCO.todos().then((l) => { UI.salvos = l.sort((a, b) => b.criada.localeCompare(a.criada)); if (rotaAtual() === '#/salvos') render(); })
-      .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: não há como ler os salvos.', 'warn'); render(); });
-  }
-  const cab = cabecalho({ titulo: 'Salvos', desc: 'Consultas guardadas neste navegador. Para levar a outro lugar, baixe em Excel ou JSON.' });
-  const l = UI.salvos || [];
-  if (!l.length) return cab + `<main class="page-content"><div class="empty-state"><span class="empty-state-icon"><i data-icon="save"></i></span><h3>${UI.salvos === null ? 'Lendo' : 'Nada salvo'}</h3><p>Uma ficha ou uma lista do Scraper fica aqui depois de Salvar.</p></div></main>`;
+// Consultas salvas ficam na própria tela do CNPJ, como as empresas e listas do Vezen: as fichas na aba Um CNPJ, as listas na aba Lista
+function lerSalvos() {
+  if (UI.salvos !== null || UI.lendoSalvos) return;
+  UI.lendoSalvos = true;
+  BANCO.todos().then((l) => { UI.salvos = l.sort((a, b) => b.criada.localeCompare(a.criada)); })
+    .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: os salvos não podem ser lidos.', 'warn'); })
+    .finally(() => { UI.lendoSalvos = false; if (rotaAtual() === '#/scraper/cnpj') render(); });
+}
+function htmlSalvos(tipo) {
+  lerSalvos();
+  const l = (UI.salvos || []).filter((s) => s.tipo === tipo);
+  if (!l.length) return '';
   const linhas = l.map((s) => {
     const conta = { ok: 0, warn: 0, crit: 0 }; let erros = 0;
     s.itens.forEach((x) => (x.ficha ? conta[x.ficha.situacao.tom]++ : erros++));
+    const sit = tipo === 'cnpj' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
+      : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="ban"></i>${erros}</span>` : '');
     return `<tr>
-      <td><a href="#/scraper/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
-      <td>${s.tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : 'Um CNPJ'}</td>
-      <td class="lista-resumo">${['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('')}${erros ? `<span class="badge"><i data-icon="ban"></i>${erros}</span>` : ''}</td>
+      <td class="quebra"><a href="#/scraper/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
+      <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
+      <td><div class="lista-resumo">${sit}</div></td>
       <td>${esc(agoraTexto(s.criada))}</td>
       <td><div class="row"><button type="button" class="btn xs" data-acao="excel-salvo" data-id="${esc(s.id)}"><i data-icon="download"></i>Excel</button><button type="button" class="btn xs" data-acao="json-salvo" data-id="${esc(s.id)}"><i data-icon="download"></i>JSON</button><button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
     </tr>`;
   }).join('');
-  return cab + `<main class="page-content"><div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">Nome</th><th scope="col">Conteúdo</th><th scope="col">Situação</th><th scope="col">Salvo em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
-    <tbody>${linhas}</tbody></table></div></main>`;
+  return `<section class="salvos" aria-labelledby="t-salvos-${tipo}"><h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>
+    <div class="lista-tabela"><div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : 'CNPJ'}</th><th scope="col">Situação</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+    <tbody>${linhas}</tbody></table></div></div></section>`;
 }
 const salvoPorId = (id) => (UI.salvos || []).find((s) => s.id === id);
 function confirmar(titulo, texto, rotulo) {
@@ -4468,8 +4538,9 @@ async function buscarUm() {
   try {
     const { bruto, fonte } = await consultarCNPJ(d);
     Object.assign(c, { carregando: false, bruto, fonte, ficha: await fichaDe(bruto), salvoId: null });
+    UI.surgir = true;
   } catch (e) { Object.assign(c, { carregando: false, erro: e.message, ficha: null, bruto: null }); }
-  render();
+  renderAqui(); UI.surgir = false;
 }
 async function lerArquivo(arq) {
   if (!arq) return;
@@ -4485,7 +4556,7 @@ async function baixarSalvo(id, tipo) {
 const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
 
 const ACOES = {
-  modo: (el) => { UI.modo = el.dataset.modo; render(); },
+  modo: (el) => { UI.modo = el.dataset.modo; },
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),
   'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
   'json-um': () => baixar(`webb-${UI.cnpj.ficha.cnpj}.json`, jsonItens([itemUm()]), 'application/json'),
@@ -4499,23 +4570,23 @@ const ACOES = {
     gravarDorks();
     location.hash = '#/dorks';
   },
-  'voltar-lista': () => { UI.modo = 'lista'; render(); },
+  'voltar-lista': () => trocarSuave(() => { UI.modo = 'lista'; render(); window.scrollTo(0, 0); }),
   'buscar-lista': () => {
     const { cnpjs } = extrairCNPJs(UI.lista.texto);
     if (!cnpjs.length) return;
     Object.assign(UI.lista, { itens: cnpjs.map((cnpj) => ({ cnpj, estado: 'fila' })), salvoId: null, nome: '' });
-    rodarLista();
+    rodarLista(true);
   },
   'parar-lista': () => { UI.lista.parar = true; },
   'continuar-lista': () => rodarLista(),
   'nova-lista': async () => {
     if (!UI.lista.salvoId && UI.lista.itens.some((x) => x.ficha) && !(await confirmar('Começar outra lista?', 'Esta lista não foi salva e vai sair da tela.', 'Começar outra'))) return;
-    Object.assign(UI.lista, { texto: '', arquivo: '', itens: [], salvoId: null, nome: '' }); render();
+    trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', itens: [], salvoId: null, nome: '' }); render(); });
   },
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
     Object.assign(UI.cnpj, { entrada: formatarCNPJ(x.cnpj), erro: '', carregando: false, ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
-    UI.modo = 'um'; render(); window.scrollTo(0, 0);
+    trocarSuave(() => { UI.modo = 'um'; render(); window.scrollTo(0, 0); });
   },
   'excel-lista': () => baixarExcel(`webb-lista-${dataArquivo()}.xlsx`, abasExcel(UI.lista.itens)),
   'json-lista': () => baixar(`webb-lista-${dataArquivo()}.json`, jsonItens(UI.lista.itens), 'application/json'),
@@ -4535,7 +4606,7 @@ const ACOES = {
       Object.assign(UI.cnpj, { entrada: formatarCNPJ(x.cnpj), erro: '', carregando: false, ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: false, salvoId: s.id });
       UI.modo = 'um';
     }
-    location.hash = '#/scraper/cnpj';
+    if (location.hash === '#/scraper/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/scraper/cnpj';
   },
   'excel-salvo': (el) => baixarSalvo(el.dataset.id, 'excel'),
   'json-salvo': (el) => baixarSalvo(el.dataset.id, 'json'),
@@ -4585,7 +4656,7 @@ document.addEventListener('input', (ev) => {
 });
 window.addEventListener('beforeunload', (ev) => { if (UI.lista.rodando) { ev.preventDefault(); ev.returnValue = ''; } });
 
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => trocarSuave(() => { render(); window.scrollTo(0, 0); }));
 function iniciar() {
   $('#lat-ver').textContent = VERSAO_APP;
   $('#assinatura').innerHTML = `<b>Webb ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a></span>`;

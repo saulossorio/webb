@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.5.0] - 2026-12-05
+### Mudado
+- Movimento com as durações e curvas do Grin, como no Vezen: troca de tela e de aba com o conteúdo entrando pela direita; a ficha e a lista entram subindo; na busca da lista, a barra anda e só a linha que muda é redesenhada. Quem pede menos animação recebe tudo na hora.
+- Lista: sem a coluna Porte (continua na ficha e no Excel), para a tabela caber na janela.
+- Sem a tela Salvos: como no Vezen, o que é salvo fica na própria tela do CNPJ, em Empresas salvas (aba Um CNPJ) e Listas salvas (aba Lista).
+### Corrigido
+- Lista de CNPJs: com a barra de rolagem sempre visível (macOS com mouse), a barra horizontal tapava a linha da tabela. A tabela agora fica num bloco comum, que soma a barra à altura, e a razão social e a atividade quebram a linha, para a tabela caber sem rolagem na maior parte das janelas.
+
 ## [0.4.1] - 2026-12-05
 ### Mudado
 - A situação mostra o estado real: uma empresa em recuperação judicial aparece como “Recuperação judicial”, não “Ativa”. O “Ativa” da Receita fica na linha Situação na Receita (na ficha e no Excel).
