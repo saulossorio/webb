@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.10.1] - 2026-12-05
+### Adicionado
+- Ajuda > Dados públicos e atualização: a data de cada arquivo de dados, como funciona a atualização automática e o passo a passo para atualizar à mão, pelo GitHub ou no computador.
+
 ## [0.10.0] - 2026-12-05
 ### Adicionado
 - Dados financeiros: a receita líquida por ano das companhias abertas (CVM) e dos bancos (Banco Central), com a fonte, a data e o link do documento, na ficha, na lista e no Excel. Empresa fechada sem dado aberto indica a busca pelos dorks.

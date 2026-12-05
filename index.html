@@ -3754,6 +3754,12 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .lista-tabela { min-width: 0; }
 .lista-tabela > .table-wrap { margin-top: 0; }
 .salvos { margin-top: var(--space-4); }
+/* mesma margem e alinhamento do cabeçalho, como as outras telas; só o texto corrido tem largura de leitura */
+.ajuda .secao-titulo { margin-top: 0; }
+.ajuda p { margin: var(--space-2) 0; max-width: 72ch; }
+.ajuda-sub { font-size: var(--text-base); margin: var(--space-4) 0 var(--space-2); }
+.ajuda-passos { margin: 0 0 var(--space-3); padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+.ajuda-cmd { font-family: var(--font-mono); font-size: var(--text-sm); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--muted); overflow-x: auto; margin: var(--space-2) 0; }
 /* Movimento (ver trocarSuave no bloco ui) */
 .app-main { overflow-x: clip; } /* a entrada pela direita não abre rolagem lateral */
 .surge { animation: grin-rise var(--dur-slow) var(--ease); }
@@ -3793,6 +3799,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   </nav>
   <div class="popover appearance" id="painel-aparencia" data-appearance></div>
   <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
+    <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
     <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
     <div class="help-about" id="assinatura"></div>
   </div>
@@ -3810,7 +3817,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.10.0';
+const VERSAO_APP = '0.10.1';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4359,6 +4366,7 @@ const TELAS = {
   '#/scraper/empresas': () => telaSalvas('cnpj'),
   '#/scraper/listas': () => telaSalvas('lista'),
   '#/dorks': telaDorks,
+  '#/ajuda/dados': telaAjudaDados,
 };
 // #/salvos existiu até a 0.4.2
 const rotaAtual = () => (location.hash === '#/salvos' ? '#/scraper/empresas' : TELAS[location.hash] ? location.hash : '#/scraper');
@@ -4678,6 +4686,55 @@ function confirmar(titulo, texto, rotulo) {
   });
 }
 
+/* Ajuda: dados públicos e atualização. A explicação fica aqui, dentro da ferramenta (o dono do produto não lê o README).
+   A data de cada arquivo vem do próprio arquivo publicado. */
+const ARQUIVOS_DADOS = [
+  { nome: 'receitas-cvm', titulo: 'Receita das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia', 'companhias'), quando: 'As companhias entregam as demonstrações anuais até 31 de março; algumas corrigem em abril e maio.' },
+  { nome: 'receitas-ifdata', titulo: 'Receita dos bancos e financeiras', fonte: '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>', conta: (d) => plural(Object.keys(d.inst || {}).length, 'instituição', 'instituições'), quando: 'Cada semestre sai uns três meses depois do fechamento (junho e dezembro).' },
+  { nome: 'situacao-cvm', titulo: 'Situação das companhias na CVM', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-cad" target="_blank" rel="noopener">CVM, cadastro de companhias abertas</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia fora da fase operacional normal', 'companhias fora da fase operacional normal'), quando: 'Muda a qualquer momento (recuperação judicial, falência, liquidação).' },
+];
+const URL_TAREFA = 'https://github.com/saulossorio/webb/actions/workflows/dados.yml';
+function telaAjudaDados() {
+  const linhas = ARQUIVOS_DADOS.map((a) => {
+    const d = UI.dadosArq && UI.dadosArq[a.nome];
+    const estado = d === undefined ? '<span class="badge">Lendo</span>' : d === null ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Ainda sem arquivo</span>'
+      : `<span class="badge ok"><i data-icon="check-circle"></i>${esc(fmtData(d.atualizado))}</span>`;
+    return `<tr><td class="quebra"><b>${a.titulo}</b><br><small class="text-secondary">${a.fonte}</small></td><td>${estado}</td><td>${d ? esc(a.conta(d)) : ''}</td><td class="quebra"><small>${a.quando}</small></td></tr>`;
+  }).join('');
+  if (!UI.dadosArq) {
+    UI.dadosArq = {};
+    Promise.all(ARQUIVOS_DADOS.map((a) => lerDados(a.nome).then((d) => { UI.dadosArq[a.nome] = d; }))).then(() => { if (rotaAtual() === '#/ajuda/dados') renderAqui(); });
+  }
+  return cabecalho({ titulo: 'Dados públicos', desc: 'Arquivos que o Webb gera a partir de dados abertos e como são atualizados.' }) + `
+  <main class="page-content ajuda">
+    <section aria-labelledby="t-arq"><h2 class="secao-titulo" id="t-arq">Arquivos</h2>
+      <div class="lista-tabela"><div class="table-wrap"><table class="table">
+        <thead><tr><th scope="col">Dado</th><th scope="col">Atualizado em</th><th scope="col">Conteúdo</th><th scope="col">Quando muda</th></tr></thead>
+        <tbody>${linhas}</tbody></table></div></div>
+    </section>
+    <section aria-labelledby="t-auto"><h2 class="secao-titulo" id="t-auto">Atualização automática</h2>
+      <p>Toda segunda-feira às 6:00 (horário de Brasília), o GitHub roda a tarefa Dados públicos nos servidores dele: baixa as três fontes, grava só o que mudou e publica o site. Não depende de nenhuma pessoa, de IA nem de computador ligado.</p>
+      <p>Se uma fonte estiver fora do ar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório. Na segunda seguinte, a tarefa tenta de novo.</p>
+    </section>
+    <section aria-labelledby="t-mao"><h2 class="secao-titulo" id="t-mao">Atualização à mão</h2>
+      <h3 class="ajuda-sub">Pelo GitHub, sem instalar nada</h3>
+      <ol class="ajuda-passos">
+        <li>Abrir a <a href="${URL_TAREFA}" target="_blank" rel="noopener">tarefa Dados públicos no GitHub</a>, com a conta dona do repositório.</li>
+        <li>Clicar em Run workflow e, no quadro que abre, em Run workflow de novo.</li>
+        <li>Esperar o círculo ficar verde, uns 2 minutos. O site muda alguns minutos depois; a data nesta tela mostra a atualização.</li>
+      </ol>
+      <h3 class="ajuda-sub">No computador</h3>
+      <p>Precisa do Node.js 20 ou mais novo, do unzip e de uma cópia do repositório com permissão de envio. Na pasta do Webb, no Terminal:</p>
+      <pre class="ajuda-cmd"><code>node tools/receitas-cvm.cjs
+node tools/receitas-ifdata.cjs
+node tools/situacao-cvm.cjs
+git add dados && git commit -m "Dados públicos atualizados" && git push</code></pre>
+      <button type="button" class="btn" data-acao="copiar-comandos"><i data-icon="copy"></i>Copiar comandos</button>
+      <p class="secao-desc">Cada comando informa quantas empresas leu. Com a fonte fora do ar, o comando termina com erro e o arquivo antigo fica como está.</p>
+    </section>
+  </main>`;
+}
+
 /* Dork Builder */
 function telaDorks() {
   const e = UI.dorks;
@@ -4740,6 +4797,7 @@ const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: U
 
 const ACOES = {
   modo: (el) => { UI.modo = el.dataset.modo; },
+  'copiar-comandos': () => copiar($('.ajuda-cmd code').textContent, 'Comandos copiados.'),
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),
   baixar: (el) => { const { alvo, formato } = el.dataset; if (alvo === 'um' || alvo === 'lista') ACOES[`${formato}-${alvo}`](); else baixarSalvo(alvo, formato); },
   'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
