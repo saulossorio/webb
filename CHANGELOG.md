@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.7.1] - 2026-12-05
+### Mudado
+- A escolha dos dados buscados saiu da tela: fica numa janelinha aberta por um botão só com ícone, ao lado de Buscar.
+
 ## [0.7.0] - 2026-12-05
 ### Adicionado
 - Dados: caixas para escolher os grupos de dados (situação, identificação, endereço, contato, Simples e MEI, regime tributário, atividades, sócios), todos marcados por padrão. Valem para a ficha, as colunas da lista e o Excel, e podem mudar depois da busca. A busca não fica mais rápida: a base devolve a ficha inteira numa consulta só.
