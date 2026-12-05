@@ -3732,6 +3732,17 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .secao-desc { color: var(--muted-foreground); margin: 0; }
 .painel-dados { padding: var(--space-4); min-width: 220px; }
 .painel-dados .checkbox-group { margin-top: var(--space-3); gap: var(--space-2); }
+.lista-cab { display: flex; gap: var(--space-4); align-items: flex-end; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
+.lista-cab .secao-titulo { margin-top: 0; display: flex; align-items: center; gap: var(--space-2); }
+.nova-lista { max-width: 960px; }
+.lista-rodape { justify-content: space-between; flex-wrap: wrap; }
+.lista-rodape .field-hint { margin: 0; }
+.lista-rodape .row { gap: var(--space-2); }
+.ficha .fonte { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
+.ficha .fonte svg { width: 12px; height: 12px; }
+.link-mapa { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }
+.link-mapa svg { width: 14px; height: 14px; }
+.painel-dados .todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-soft); }
 .lista-entrada { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr; align-items: stretch; }
 @media (max-width: 760px) { .lista-entrada { grid-template-columns: 1fr; } }
 .lista-entrada > .row { grid-column: 1 / -1; }
@@ -3801,7 +3812,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.7.1';
+const VERSAO_APP = '0.8.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4269,10 +4280,23 @@ const COLUNAS = [
   { t: 'Fonte', l: 14, v: (f, x) => x.fonte || '' },
 ];
 const colunasTabela = () => COLUNAS.filter((c) => c.h && temGrupo(c.g));
+// Baixar: um botão só, que abre um menu do Grin com Excel e JSON. `alvo`: 'um' (ficha aberta), 'lista' ou o id de uma lista salva
+function botaoBaixar(alvo, { xs = false, disabled = false } = {}) {
+  const id = 'baixar-' + alvo.replace(/[^a-z0-9-]/gi, '');
+  return `<button type="button" class="btn${xs ? ' xs' : ''}" data-popover="${id}" aria-haspopup="menu" aria-expanded="false"${disabled ? ' disabled' : ''}><i data-icon="download"></i>Baixar</button>
+    <div class="popover menu-baixar" id="${id}" role="menu" aria-label="Formato do arquivo">
+      <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="excel"><i data-icon="table"></i><span class="menu-label">Excel<small>Uma aba por grupo de dados</small></span></button>
+      <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="json"><i data-icon="file"></i><span class="menu-label">JSON<small>Ficha organizada e resposta da base</small></span></button>
+    </div>`;
+}
 // a escolha fica numa janelinha do Grin (#painel-dados, fora do #app), aberta pelo botão só com ícone ao lado de Buscar
-const BOTAO_DADOS = '<button type="button" class="btn icon" data-popover="painel-dados" aria-haspopup="dialog" aria-expanded="false" aria-label="Dados buscados" data-tooltip="Dados buscados"><i data-icon="columns"></i></button>';
+// redesenha a janelinha dos dados; "Todos" fica parcial quando só alguns estão marcados
+function pintarGrupos() { const p = $('#painel-dados'); p.innerHTML = htmlGrupos(); const t = p.querySelector('[data-grupo-todos]'); if (t) t.indeterminate = t.hasAttribute('data-parcial'); }
+const BOTAO_DADOS = '<button type="button" class="btn icon" data-popover="painel-dados" aria-haspopup="dialog" aria-expanded="false" aria-label="Dados buscados" data-tooltip="Dados buscados"><i data-icon="filter"></i></button>';
 function htmlGrupos() {
+  const n = GRUPOS.filter((g) => UI.grupos.has(g.id)).length;
   return `<p class="field-label">Dados buscados</p><div class="checkbox-group">
+    <label class="checkbox todos"><input type="checkbox" data-grupo-todos${n === GRUPOS.length ? ' checked' : ''}${n && n < GRUPOS.length ? ' data-parcial' : ''}> Todos</label>
     ${GRUPOS.map((g) => `<label class="checkbox"><input type="checkbox" data-grupo="${g.id}"${UI.grupos.has(g.id) ? ' checked' : ''}> ${g.rot}</label>`).join('')}
   </div>`;
 }
@@ -4379,7 +4403,14 @@ function abrirFicha() {
 }
 function htmlFicha(f, fonte) {
   const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
-  const cartao = (titulo, corpo, extra = '') => `<article class="card"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}</div></header><div class="card-body">${corpo}</div></article>`;
+  // cada área diz de onde veio, com link: a Receita pela base consultada (a resposta da API) e, na situação, a CVM
+  const F = FONTES_CNPJ.find((x) => x.nome === fonte);
+  const receita = F ? `<a href="${esc(F.url(f.cnpj))}" target="_blank" rel="noopener">Receita Federal, via ${esc(fonte)}</a>` : 'Receita Federal';
+  const cvm = '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-cad" target="_blank" rel="noopener">CVM, cadastro de companhias abertas</a>';
+  const fonteDe = (id) => `<p class="card-description fonte"><i data-icon="database"></i>Fonte: ${receita}${id === 'situacao' ? ` e ${cvm}` : ''}</p>`;
+  const cartao = (titulo, corpo, extra = '', id = '') => `<article class="card"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}${fonteDe(id)}</div></header><div class="card-body">${corpo}</div></article>`;
+  const endereco = [campoF(f, 'endereco', 'Logradouro'), campoF(f, 'endereco', 'Bairro'), f.municipio, f.uf, campoF(f, 'endereco', 'CEP')].filter(Boolean).join(', ');
+  const mapa = endereco ? `<a class="link-mapa" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(endereco + ', Brasil')}" target="_blank" rel="noopener"><i data-icon="map"></i>Ver no Google Maps</a>` : '';
   const tabela = (cols, linhas) => `<table class="table"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
   const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td class="quebra">${esc(c.descricao)}${c.principal ? ' <span class="badge">Principal</span>' : ''}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const regime = f.regime.length ? tabela(['Ano', 'Forma de tributação'], f.regime.map((r) => `<tr><td class="mono">${esc(r.ano)}</td><td>${esc(r.forma)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
@@ -4391,35 +4422,40 @@ function htmlFicha(f, fonte) {
       <button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button>
     </div>
     <div class="drawer-body ficha">
-      ${['situacao', 'identificacao', 'endereco', 'contato', 'simples'].filter(temGrupo).map((id) => cartao(sec[id].titulo, dl(sec[id].campos))).join('')}
+      ${['situacao', 'identificacao', 'endereco', 'contato', 'simples'].filter(temGrupo).map((id) => cartao(sec[id].titulo, dl(sec[id].campos) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
       ${temGrupo('regime') ? cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.') : ''}
       ${temGrupo('cnaes') ? cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.')) : ''}
       ${temGrupo('socios') ? cartao('Quadro de sócios e administradores', socios, `${plural(f.socios.length, 'pessoa', 'pessoas')}. A Receita mascara o CPF.`) : ''}
     </div>
     <div class="drawer-footer">
       <button type="button" class="btn" data-acao="copiar-ficha"><i data-icon="copy"></i>Copiar</button>
-      <button type="button" class="btn" data-acao="excel-um"><i data-icon="download"></i>Excel</button>
-      <button type="button" class="btn" data-acao="json-um"><i data-icon="download"></i>JSON</button>
+      ${botaoBaixar('um')}
       ${UI.cnpj.deLista ? '' : `<button type="button" class="btn" data-acao="salvar-um"${salvo ? ' disabled' : ''}><i data-icon="${salvo ? 'check' : 'save'}"></i>${salvo ? 'Salvo' : 'Salvar'}</button>`}
       <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Montar dorks</button>
     </div>`;
 }
 
 /* Lista de CNPJs */
+// Como as Listas do Vezen: com listas salvas, a aba mostra as salvas e o botão Nova lista; a importação é um bloco só,
+// sem nada embaixo. Com uma lista em busca ou aberta, o resultado.
 function htmlLista() {
   const L = UI.lista;
   if (!L.itens.length) {
+    lerSalvos();
+    const salvas = (UI.salvos || []).filter((s) => s.tipo === 'lista');
+    if (salvas.length && !L.nova) return `<div class="lista-cab"><div><h2 class="secao-titulo">Listas salvas <span class="nav-count">${salvas.length}</span></h2><p class="secao-desc">Listas guardadas neste navegador.</p></div><button type="button" class="btn primary" data-acao="nova-lista"><i data-icon="plus"></i>Nova lista</button></div>${htmlSalvos('lista', true)}`;
     const { cnpjs, invalidos } = extrairCNPJs(L.texto);
-    return `<div class="lista-entrada">
-      <label class="dropzone" data-drop><i data-icon="upload"></i><b>Arquivo CSV, TXT ou XLSX</b><small>${L.arquivo ? 'Lido: ' + esc(L.arquivo) : 'Solto nesta área ou escolhido no computador. Os CNPJs são achados em qualquer coluna.'}</small><span class="dropzone-actions"><span class="btn primary">Escolher arquivo</span></span><input type="file" accept=".csv,.txt,.xlsx" data-arquivo></label>
-      <div class="field">
-        <label class="field-label" for="lista-texto">Ou cole os CNPJs</label>
-        <textarea class="textarea mono" id="lista-texto" rows="8" placeholder="Um por linha, com ou sem pontuação">${esc(L.texto)}</textarea>
-        <p class="field-hint" id="lista-conta">${htmlConta(cnpjs, invalidos)}</p>
+    return `<section class="card nova-lista${UI.surgir ? ' surge' : ''}" aria-labelledby="t-nova-lista">
+      <header class="card-header"><div><h2 class="card-title" id="t-nova-lista">Nova lista</h2><p class="card-description">Um arquivo ou CNPJs colados. Os CNPJs são achados em qualquer coluna, com ou sem pontuação.</p></div></header>
+      <div class="card-body lista-entrada">
+        <label class="dropzone" data-drop><i data-icon="upload"></i><b>${L.arquivo ? esc(L.arquivo) : 'Arquivo CSV, TXT ou XLSX'}</b><small>${L.arquivo ? 'Lido. Outro arquivo troca este.' : 'Solto aqui ou escolhido no computador.'}</small><span class="dropzone-actions"><span class="btn">Escolher arquivo</span></span><input type="file" accept=".csv,.txt,.xlsx" data-arquivo></label>
+        <div class="field"><label class="field-label" for="lista-texto">CNPJs colados</label><textarea class="textarea mono" id="lista-texto" placeholder="Um por linha">${esc(L.texto)}</textarea></div>
       </div>
-      <div class="row"><button type="button" class="btn primary" data-acao="buscar-lista"${cnpjs.length ? '' : ' disabled'}><i data-icon="search"></i>Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}</button>${BOTAO_DADOS}</div>
-    </div>
-    ${htmlSalvos('lista')}`;
+      <footer class="card-footer lista-rodape">
+        <p class="field-hint" id="lista-conta">${htmlConta(cnpjs, invalidos)}</p>
+        <div class="row">${salvas.length ? '<button type="button" class="btn ghost" data-acao="cancelar-lista">Cancelar</button>' : ''}${BOTAO_DADOS}<button type="button" class="btn primary" data-acao="buscar-lista"${cnpjs.length ? '' : ' disabled'}><i data-icon="search"></i>Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}</button></div>
+      </footer>
+    </section>`;
   }
   const { feitos, erros } = contaLista(L);
   return `<div class="lista-topo${UI.surgir ? ' surge' : ''}">
@@ -4433,16 +4469,16 @@ function htmlLista() {
           : `${feitos < L.itens.length || erros ? `<button type="button" class="btn" data-acao="continuar-lista"><i data-icon="refresh"></i>${feitos < L.itens.length ? 'Continuar' : 'Tentar os erros de novo'}</button>` : ''}
              <button type="button" class="btn" data-acao="nova-lista"><i data-icon="plus"></i>Nova lista</button>`}
         ${BOTAO_DADOS}
-        <button type="button" class="btn" data-acao="excel-lista"${feitos ? '' : ' disabled'}><i data-icon="download"></i>Excel</button>
-        <button type="button" class="btn" data-acao="json-lista"${feitos ? '' : ' disabled'}><i data-icon="download"></i>JSON</button>
+        ${botaoBaixar('lista', { disabled: !feitos })}
         <button type="button" class="btn primary" data-acao="salvar-lista"${feitos && !L.rodando ? '' : ' disabled'}><i data-icon="save"></i>${L.salvoId ? 'Salvar de novo' : 'Salvar'}</button>
       </div>
     </div>
-    <div class="lista-tabela${UI.surgir ? ' surge' : ''}"><div class="table-wrap"><table class="table">
-      <thead><tr>${colunasTabela().map((c) => `<th scope="col">${c.t}</th>`).join('')}</tr></thead>
-      <tbody>${L.itens.map((x, i) => linhaLista(x, i)).join('')}</tbody>
-    </table></div></div>`;
+    ${htmlTabelaLista()}`;
 }
+const htmlTabelaLista = () => `<div class="lista-tabela${UI.surgir ? ' surge' : ''}"><div class="table-wrap"><table class="table">
+      <thead><tr>${colunasTabela().map((c) => `<th scope="col">${c.t}</th>`).join('')}</tr></thead>
+      <tbody>${UI.lista.itens.map((x, i) => linhaLista(x, i)).join('')}</tbody>
+    </table></div></div>`;
 const contaLista = (L) => ({ feitos: L.itens.filter((x) => x.estado === 'ok' || x.estado === 'erro').length, erros: L.itens.filter((x) => x.estado === 'erro' && !x.naoEncontrado).length, nao: L.itens.filter((x) => x.naoEncontrado).length });
 const pctLista = (L, feitos) => Math.round((feitos / L.itens.length) * 100);
 const estadoLista = (L, feitos) => (L.rodando ? 'Buscando' : feitos < L.itens.length ? 'Parado' : 'Concluído');
@@ -4531,7 +4567,7 @@ function lerSalvos() {
     .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: os salvos não podem ser lidos.', 'warn'); })
     .finally(() => { UI.lendoSalvos = false; if (rotaAtual() === '#/scraper/cnpj') render(); });
 }
-function htmlSalvos(tipo) {
+function htmlSalvos(tipo, semTitulo = false) {
   lerSalvos();
   const l = (UI.salvos || []).filter((s) => s.tipo === tipo);
   if (!l.length) return '';
@@ -4545,10 +4581,10 @@ function htmlSalvos(tipo) {
       <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
       <td><div class="lista-resumo">${sit}</div></td>
       <td>${esc(agoraTexto(s.criada))}</td>
-      <td><div class="row"><button type="button" class="btn xs" data-acao="excel-salvo" data-id="${esc(s.id)}"><i data-icon="download"></i>Excel</button><button type="button" class="btn xs" data-acao="json-salvo" data-id="${esc(s.id)}"><i data-icon="download"></i>JSON</button><button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
+      <td><div class="row">${botaoBaixar(s.id, { xs: true })}<button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
     </tr>`;
   }).join('');
-  return `<section class="salvos" aria-labelledby="t-salvos-${tipo}"><h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>
+  return `<section class="salvos"${semTitulo ? ' aria-label="Listas salvas"' : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>`}
     <div class="lista-tabela"><div class="table-wrap"><table class="table">
     <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : 'CNPJ'}</th><th scope="col">Situação</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
     <tbody>${linhas}</tbody></table></div></div></section>`;
@@ -4627,6 +4663,7 @@ const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: U
 const ACOES = {
   modo: (el) => { UI.modo = el.dataset.modo; },
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),
+  baixar: (el) => { const { alvo, formato } = el.dataset; if (alvo === 'um' || alvo === 'lista') ACOES[`${formato}-${alvo}`](); else baixarSalvo(alvo, formato); },
   'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
   'json-um': () => baixar(`webb-${UI.cnpj.ficha.cnpj}.json`, jsonItens([itemUm()]), 'application/json'),
   'salvar-um': async () => {
@@ -4643,15 +4680,16 @@ const ACOES = {
   'buscar-lista': () => {
     const { cnpjs } = extrairCNPJs(UI.lista.texto);
     if (!cnpjs.length) return;
-    Object.assign(UI.lista, { itens: cnpjs.map((cnpj) => ({ cnpj, estado: 'fila' })), salvoId: null, nome: '' });
+    Object.assign(UI.lista, { itens: cnpjs.map((cnpj) => ({ cnpj, estado: 'fila' })), salvoId: null, nome: '', nova: false });
     rodarLista(true);
   },
   'parar-lista': () => { UI.lista.parar = true; },
   'continuar-lista': () => rodarLista(),
   'nova-lista': async () => {
     if (!UI.lista.salvoId && UI.lista.itens.some((x) => x.ficha) && !(await confirmar('Começar outra lista?', 'Esta lista não foi salva e vai sair da tela.', 'Começar outra'))) return;
-    trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', itens: [], salvoId: null, nome: '' }); render(); });
+    trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', itens: [], salvoId: null, nome: '', nova: true }); UI.surgir = true; render(); UI.surgir = false; });
   },
+  'cancelar-lista': () => trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', nova: false }); render(); }),
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
     Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
@@ -4705,11 +4743,13 @@ document.addEventListener('submit', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]);
-  if (ev.target.matches('[data-grupo]')) {
-    // marcar ou desmarcar um grupo muda na hora as colunas da lista e a ficha aberta; o foco volta à mesma caixa
-    UI.grupos[ev.target.checked ? 'add' : 'delete'](ev.target.dataset.grupo); gravarGrupos();
-    const g = ev.target.dataset.grupo;
-    if (!UI.lista.rodando) renderAqui(); else { const t = document.querySelector('.lista-tabela'); if (t) { t.outerHTML = htmlLista().match(/<div class="lista-tabela[\s\S]*$/)[0]; Grin.paintIcons($('.lista-tabela')); } }
+  if (ev.target.matches('[data-grupo], [data-grupo-todos]')) {
+    // marcar ou desmarcar muda na hora a tabela da lista e a ficha aberta, sem redesenhar a tela (a janelinha continua presa ao botão)
+    if (ev.target.matches('[data-grupo-todos]')) UI.grupos = new Set(ev.target.checked ? GRUPOS.map((g) => g.id) : []);
+    else UI.grupos[ev.target.checked ? 'add' : 'delete'](ev.target.dataset.grupo);
+    gravarGrupos(); pintarGrupos();
+    const t = document.querySelector('#painel-lista .lista-tabela');
+    if (t && UI.lista.itens.length) { t.outerHTML = htmlTabelaLista(); Grin.paintIcons($('#painel-lista .lista-tabela')); }
     if ($('#gaveta-ficha').open) abrirFicha();
   }
 });
@@ -4739,7 +4779,7 @@ window.addEventListener('beforeunload', (ev) => { if (UI.lista.rodando) { ev.pre
 window.addEventListener('hashchange', () => trocarSuave(() => { render(); window.scrollTo(0, 0); }));
 function iniciar() {
   $('#lat-ver').textContent = VERSAO_APP;
-  $('#painel-dados').innerHTML = htmlGrupos();
+  pintarGrupos();
   $('#assinatura').innerHTML = `<b>Webb ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a></span>`;
   render();
 }

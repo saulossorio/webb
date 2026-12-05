@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.8.0] - 2026-12-05
+### Mudado
+- Aba Lista no desenho das Listas do Vezen: com listas salvas, mostra as salvas e o botão Nova lista; a importação é um cartão só, com o arquivo e os CNPJs colados lado a lado e a busca no rodapé.
+- Um botão Baixar, com menu de Excel ou JSON, no lugar dos dois botões, na ficha, na lista e nas listas salvas.
+- Dados buscados: ícone de filtro e a opção Todos.
+### Adicionado
+- Fonte de cada área da ficha, com link (Receita Federal pela base consultada; na situação, também a CVM).
+- Endereço com link para o Google Maps.
+
 ## [0.7.1] - 2026-12-05
 ### Mudado
 - A escolha dos dados buscados saiu da tela: fica numa janelinha aberta por um botão só com ícone, ao lado de Buscar.
