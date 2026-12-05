@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.3.0] - 2026-12-05
+### Adicionado
+- Scraper CNPJ: lista de CNPJs por arquivo (CSV, TXT ou XLSX) ou colada, com progresso, parar e continuar.
+- Situação com cor: verde para ativa, amarelo para suspensa, inapta ou recuperação judicial, vermelho para baixada, nula, falência ou liquidação.
+- Salvar uma ficha ou uma lista neste navegador (tela Salvos) e baixar em Excel ou JSON.
+### Mudado
+- Dork Builder: dorks curtos, com um termo cada, para o Google respeitar `filetype:pdf`. O nome é partido na forma societária e no traço (“PETROLEO BRASILEIRO S A PETROBRAS” vira “PETROLEO BRASILEIRO” e “PETROBRAS”).
+
 ## [0.2.0] - 2026-12-05
 ### Mudado
 - Logo: o triângulo do meio aponta para cima e os dos lados para baixo, unidos pelas pontas, no desenho do Laika.

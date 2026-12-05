@@ -31,23 +31,48 @@ t('domínio', () => {
   assert.strictEqual(M.dominio('nortesul'), '');
 });
 
-t('dorks completos, do mais preciso ao mais amplo', () => {
-  const l = M.montarDorks({ nome: 'Norte Sul Eventos S.A.', outroNome: 'Norte Sul', cnpj: '11222333000181', ano: '2024', site: 'ri.nortesul.com.br', tipo: 'receita' });
-  assert.deepStrictEqual(Array.from(l, (d) => d.id), ['nome-pdf', 'site', 'site-arquivos', 'regulador', 'publicacao', 'release']);
-  assert.ok(l[0].dork.includes('("Norte Sul Eventos" OR "Norte Sul")'));
-  assert.ok(l[0].dork.includes('"receita líquida"') && l[0].dork.includes('2024') && l[0].dork.endsWith('filetype:pdf'));
-  assert.ok(l[1].dork.startsWith('site:ri.nortesul.com.br'));
-  for (const d of l) assert.strictEqual(d.url, 'https://www.google.com/search?q=' + encodeURIComponent(d.dork));
+t('nomes de busca partidos na forma societária e no traço', () => {
+  assert.deepStrictEqual(Array.from(M.partesNome('PETROLEO BRASILEIRO S A PETROBRAS')), ['PETROLEO BRASILEIRO', 'PETROBRAS']);
+  assert.deepStrictEqual(Array.from(M.nomesBusca('PETROLEO BRASILEIRO S A PETROBRAS', 'PETROBRAS - EDISE')), ['PETROLEO BRASILEIRO', 'PETROBRAS']);
+  assert.deepStrictEqual(Array.from(M.nomesBusca('CIA SIDERURGICA NACIONAL', '')), ['SIDERURGICA NACIONAL']);
+});
+
+t('dorks curtos, do mais preciso ao mais amplo', () => {
+  const l = M.montarDorks({ nome: 'Norte Sul Eventos S.A.', outroNome: 'Norte Sul', ano: '2024', site: 'ri.nortesul.com.br', tipo: 'receita' });
+  assert.deepStrictEqual(Array.from(l, (d) => d.id), ['pdf', 'pdf-dfs', 'site-pdf', 'site', 'regulador', 'publicacao', 'release']);
+  assert.strictEqual(l[0].dork, '("Norte Sul Eventos" OR "Norte Sul") "receita líquida" 2024 filetype:pdf');
+  assert.ok(l[2].dork.startsWith('site:ri.nortesul.com.br'));
+  for (const d of l) {
+    assert.strictEqual(d.url, 'https://www.google.com/search?q=' + encodeURIComponent(d.dork));
+    assert.ok((d.dork.match(/ OR /g) || []).length <= 2, 'no máximo três nomes no OR: ' + d.dork);
+  }
 });
 
 t('dorks só com o nome', () => {
   const l = M.montarDorks({ nome: 'Norte Sul', tipo: 'dfs' });
-  assert.deepStrictEqual(Array.from(l, (d) => d.id), ['nome-pdf', 'regulador', 'publicacao']);
+  assert.deepStrictEqual(Array.from(l, (d) => d.id), ['pdf', 'pdf-balanco', 'regulador', 'publicacao']);
   assert.ok(!l.some((d) => /\s\s|\s$/.test(d.dork)), 'sem espaços sobrando');
 });
 
 t('sem nome, nenhum dork', () => {
-  assert.strictEqual(M.montarDorks({ cnpj: '11222333000181' }).length, 0);
+  assert.strictEqual(M.montarDorks({ nome: '' }).length, 0);
+});
+
+t('CNPJs dentro de um texto', () => {
+  const r = M.extrairCNPJs('11.222.333/0001-81; 11222333000181\n191 x 00000000000191 e 11.222.333/0001-82 e 1122233300018');
+  assert.deepStrictEqual(Array.from(r.cnpjs), ['11222333000181', '00000000000191']);
+  assert.deepStrictEqual(Array.from(r.invalidos), ['11222333000182', '01122233300018']);
+});
+
+t('cor da situação', () => {
+  const c = (o) => M.classificarSituacao(o).tom;
+  assert.strictEqual(c({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }), 'ok');
+  assert.strictEqual(c({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', situacao_especial: 'RECUPERACAO JUDICIAL' }), 'warn');
+  assert.strictEqual(c({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', situacao_especial: 'FALENCIA' }), 'crit');
+  assert.strictEqual(c({ situacao_cadastral: 3, descricao_situacao_cadastral: 'SUSPENSA' }), 'warn');
+  assert.strictEqual(c({ situacao_cadastral: 4, descricao_situacao_cadastral: 'INAPTA' }), 'warn');
+  assert.strictEqual(c({ situacao_cadastral: 8, descricao_situacao_cadastral: 'BAIXADA' }), 'crit');
+  assert.strictEqual(c({ situacao_cadastral: 1, descricao_situacao_cadastral: 'NULA' }), 'crit');
 });
 
 t('ficha organizada', () => {

@@ -3732,6 +3732,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .mono { font-family: var(--font-mono); }
 .secao-titulo { font-size: var(--text-lg); margin: var(--space-8) 0 var(--space-1); }
 .secao-desc { color: var(--muted-foreground); margin: 0; }
+.ficha-topo h2 .badge { vertical-align: middle; margin-left: var(--space-2); }
+.lista-entrada { display: grid; gap: var(--space-4); max-width: 760px; }
+.lista-topo { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
+.lista-topo .progress-field { flex: 1 1 240px; max-width: 360px; }
+.lista-resumo { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 </style>
 </head>
 <body>
@@ -3757,10 +3762,17 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   </div>
   <div class="app-main" id="app"></div>
 </div>
+<dialog class="dialog" id="dlg-confirmar" aria-labelledby="dlg-titulo">
+  <form method="dialog">
+    <div class="dialog-header"><h2 id="dlg-titulo"></h2></div>
+    <div class="dialog-body"><p id="dlg-texto"></p></div>
+    <div class="dialog-footer"><button type="submit" class="btn" value="" autofocus>Cancelar</button><button type="submit" class="btn danger" id="dlg-ok" value="ok">Confirmar</button></div>
+  </form>
+</dialog>
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.2.0';
+const VERSAO_APP = '0.3.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -3768,15 +3780,17 @@ const PAISES = {
   BR: {
     nome: 'Brasil',
     idFiscal: 'CNPJ',
-    sufixos: ['S.A.', 'S/A', 'SA', 'S.A', 'LTDA', 'LTDA.', 'EIRELI', 'ME', 'EPP', 'CIA', 'CIA.'],
+    // formas societárias: saem do nome e o partem ("PETROLEO BRASILEIRO S A PETROBRAS" → "PETROLEO BRASILEIRO" e "PETROBRAS")
+    formas: /(?:^|\s)(?:S\s?[./]?\s?A\.?|LTDA\.?|EIRELI|CIA\.?|ME|EPP|SOCIEDADE ANONIMA|SOCIEDADE ANÔNIMA)(?=\s|$|[,-])/gi,
+    // Um termo por dork: com muitos OR o Google afrouxa os operadores, como filetype:
     termos: {
-      receita: ['receita líquida', 'receita operacional líquida', 'receita líquida de vendas'],
-      dre: ['demonstração do resultado', 'demonstrações do resultado'],
-      dfs: ['demonstrações financeiras', 'demonstrações contábeis', 'balanço patrimonial'],
-      publicacao: ['diário oficial', 'publicação legal', 'publicidade legal'],
-      release: ['release de resultados', 'divulgação de resultados', 'resultados do trimestre'],
+      receita: 'receita líquida',
+      dfs: 'demonstrações financeiras',
+      balanco: 'balanço patrimonial',
+      publicacao: 'publicação legal',
+      release: 'release de resultados',
     },
-    regulador: { rotulo: 'CVM', sites: ['rad.cvm.gov.br', 'cvm.gov.br'] },
+    regulador: { rotulo: 'CVM', site: 'cvm.gov.br' },
   },
 };
 
@@ -3795,16 +3809,36 @@ function validarCNPJ(v) {
 }
 const formatarCNPJ = (v) => { const d = soDigitos(v); return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : String(v || ''); };
 
-// Tira a forma societária do fim do nome: "BANCO DO BRASIL SA" → "BANCO DO BRASIL"
-function limparNome(nome, pais = 'BR') {
-  let n = String(nome || '').replace(/\s+/g, ' ').trim();
-  const suf = PAISES[pais].sufixos.map((s) => s.toUpperCase());
-  for (let mudou = true; mudou;) {
-    mudou = false;
-    const partes = n.split(' ');
-    if (partes.length > 1 && suf.includes(partes[partes.length - 1].toUpperCase())) { partes.pop(); n = partes.join(' ').replace(/[\s,.-]+$/, ''); mudou = true; }
+// CNPJs dentro de um texto qualquer (lista colada, CSV, planilha). Aceita com e sem pontuação e
+// números de 12 ou 13 dígitos (o Excel tira os zeros da frente). Repetidos contam uma vez.
+function extrairCNPJs(texto) {
+  const cnpjs = [], invalidos = [], vistos = new Set();
+  const re = /(?<!\d)(?:\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}|\d{12,13})(?!\d)/g;
+  for (const m of String(texto || '').matchAll(re)) {
+    const d = soDigitos(m[0]).padStart(14, '0');
+    if (vistos.has(d)) continue;
+    vistos.add(d);
+    (validarCNPJ(d) ? cnpjs : invalidos).push(d);
   }
-  return n;
+  return { cnpjs, invalidos };
+}
+
+// Partes do nome que servem para busca: sem a forma societária, partido nela e no " - ".
+// "PETROLEO BRASILEIRO S A PETROBRAS" → ["PETROLEO BRASILEIRO", "PETROBRAS"]; "PETROBRAS - EDISE" → ["PETROBRAS", "EDISE"]
+function partesNome(nome, pais = 'BR') {
+  return String(nome || '').replace(/\s+/g, ' ').replace(PAISES[pais].formas, ' | ').split(/\s[-–|]\s|\|/)
+    .map((p) => p.replace(/^[\s,.-]+|[\s,.-]+$/g, '').trim())
+    .filter((p) => p.replace(/[^A-Za-zÀ-ú0-9]/g, '').length >= 3);
+}
+// Primeira parte do nome: "Norte Sul Eventos S.A." → "Norte Sul Eventos"
+const limparNome = (nome, pais = 'BR') => partesNome(nome, pais)[0] || String(nome || '').trim();
+
+// Nomes da busca: as partes da razão social e só a primeira do outro nome (o resto costuma ser filial ou sede).
+// No máximo três, sem repetir.
+function nomesBusca(nome, outro, pais = 'BR') {
+  const l = [];
+  for (const n of [...partesNome(nome, pais), ...partesNome(outro, pais).slice(0, 1)]) if (!l.some((m) => m.toUpperCase() === n.toUpperCase())) l.push(n);
+  return l.slice(0, 3);
 }
 
 // "https://www.ri.empresa.com.br/pt/" → "ri.empresa.com.br"
@@ -3817,29 +3851,29 @@ const aspas = (t) => `"${String(t).replace(/"/g, '')}"`;
 const ou = (lista) => (lista.length === 1 ? aspas(lista[0]) : `(${lista.map(aspas).join(' OR ')})`);
 const urlGoogle = (dork) => 'https://www.google.com/search?q=' + encodeURIComponent(dork);
 
-// Monta a lista de dorks, da busca mais precisa para a mais ampla.
+// Monta a lista de dorks, do mais preciso para o mais amplo. Cada dork é curto: o nome, um termo e um operador.
 // e: { nome, outroNome, ano, site, tipo, pais }
 function montarDorks(e) {
-  const pais = PAISES[e.pais || 'BR'];
-  const T = pais.termos;
+  const cod = e.pais || 'BR', pais = PAISES[cod], T = pais.termos;
   const tipo = TIPOS[e.tipo] ? e.tipo : 'receita';
-  const nomes = [];
-  for (const x of [e.nome, e.outroNome]) { const n = limparNome(x, e.pais || 'BR'); if (n && !nomes.some((m) => m.toUpperCase() === n.toUpperCase())) nomes.push(n); }
+  const nomes = nomesBusca(e.nome, e.outroNome, cod);
+  if (!nomes.length) return [];
   const ano = /^\d{4}$/.test(String(e.ano || '').trim()) ? String(e.ano).trim() : '';
   const dom = dominio(e.site);
-  if (!nomes.length) return [];
-  const N = nomes.length ? ou(nomes) : '';
-  const alvo = tipo === 'receita' ? `${ou(T.receita)} ${ou(T.dre)}` : ou(T.dfs);
+  const N = ou(nomes);
+  const termo = tipo === 'receita' ? T.receita : T.dfs;
   const juntar = (...p) => p.filter(Boolean).join(' ');
   const lista = [];
   const add = (id, titulo, desc, dork) => lista.push({ id, titulo, desc, dork, url: urlGoogle(dork) });
 
-  if (N) add('nome-pdf', 'Pelo nome, em PDF', 'Demonstrações em PDF com o nome da empresa.', juntar(N, alvo, ano, 'filetype:pdf'));
-  if (dom) add('site', 'No site da empresa', `Páginas de ${dom} com o dado procurado.`, juntar(`site:${dom}`, tipo === 'receita' ? ou(T.receita) : ou(T.dfs), ano));
-  if (dom) add('site-arquivos', 'Arquivos no site da empresa', `PDFs e planilhas de ${dom}.`, juntar(`site:${dom}`, '(filetype:pdf OR filetype:xlsx)', ou(T.dfs)));
-  if (N && pais.regulador) add('regulador', `No site da ${pais.regulador.rotulo}`, `Para companhias abertas, registradas na ${pais.regulador.rotulo}.`, juntar(`(${pais.regulador.sites.map((s) => 'site:' + s).join(' OR ')})`, N, ano));
-  if (N) add('publicacao', 'Publicação legal', 'Sociedades anônimas e empresas de grande porte publicam o balanço em diário oficial ou jornal.', juntar(N, ou(T.dfs), ou(T.publicacao), ano));
-  if (N && tipo === 'receita') add('release', 'Releases e notícias', 'Releases e notícias de resultado costumam citar a receita líquida.', juntar(N, ou(T.release), ou(T.receita), ano));
+  add('pdf', 'PDF com o dado', `PDFs com o nome da empresa e “${termo}”.`, juntar(N, aspas(termo), ano, 'filetype:pdf'));
+  if (tipo === 'receita') add('pdf-dfs', 'PDF das demonstrações financeiras', 'A DRE está dentro das demonstrações financeiras.', juntar(N, aspas(T.dfs), ano, 'filetype:pdf'));
+  else add('pdf-balanco', 'PDF do balanço', 'Balanço patrimonial em PDF.', juntar(N, aspas(T.balanco), ano, 'filetype:pdf'));
+  if (dom) add('site-pdf', 'PDFs no site da empresa', `Arquivos de ${dom} com “${termo}”.`, juntar(`site:${dom}`, aspas(termo), ano, 'filetype:pdf'));
+  if (dom) add('site', 'Páginas do site da empresa', `Páginas de ${dom} com “${termo}”.`, juntar(`site:${dom}`, aspas(termo), ano));
+  if (pais.regulador) add('regulador', `No site da ${pais.regulador.rotulo}`, `Para companhias abertas, registradas na ${pais.regulador.rotulo}.`, juntar(`site:${pais.regulador.site}`, N, ano));
+  add('publicacao', 'Publicação legal', 'Sociedades anônimas e empresas de grande porte publicam o balanço em diário oficial ou jornal.', juntar(N, aspas(T.balanco), aspas(T.publicacao), ano));
+  if (tipo === 'receita') add('release', 'Releases e notícias', 'Releases e notícias de resultado costumam citar a receita líquida.', juntar(N, aspas(T.release), aspas(T.receita), ano));
   return lista;
 }
 
@@ -3856,6 +3890,18 @@ const fmtTel = (v) => { const d = soDigitos(v); if (d.length < 10) return d; con
 const fmtCNAE = (c) => { const d = soDigitos(c).padStart(7, '0'); return d.length === 7 ? d.replace(/^(\d{4})(\d)(\d{2})$/, '$1-$2/$3') : String(c || ''); };
 const simNao = (v) => (v === true ? 'Sim' : v === false ? 'Não' : '');
 const titulo = (s) => String(s || '').toLowerCase().replace(/(^|[\s/(-])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(De|Da|Do|Das|Dos|E)\b/g, (m) => m.toLowerCase());
+
+// Situação cadastral com a cor: verde (ativa), amarelo (intermediária: suspensa, inapta, recuperação judicial ou outra
+// situação especial) e vermelho (encerrada: baixada, nula, falência, liquidação)
+function classificarSituacao(d) {
+  const desc = String(d.descricao_situacao_cadastral || '').toUpperCase();
+  const cod = Number(d.situacao_cadastral);
+  const esp = String(d.situacao_especial || '').trim();
+  const espN = esp.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  let tom = cod === 2 || desc === 'ATIVA' ? 'ok' : cod === 1 || cod === 8 || /BAIXADA|NULA/.test(desc) ? 'crit' : 'warn';
+  if (esp) tom = /FALENCIA|LIQUIDACAO|EXTINCAO|ENCERRAMENTO/.test(espN) ? 'crit' : tom === 'ok' ? 'warn' : tom;
+  return { tom, rotulo: titulo(desc) || 'Sem dado', especial: titulo(esp) };
+}
 
 // Organiza a resposta bruta em seções de campos { rotulo, valor }, mais as tabelas de CNAEs, sócios e regime.
 function organizarFicha(d) {
@@ -3922,7 +3968,10 @@ function organizarFicha(d) {
 
   const regime = (d.regime_tributario || []).map((r) => ({ ano: r.ano, forma: titulo(r.forma_de_tributacao), escrituracoes: r.quantidade_de_escrituracoes ?? '' })).sort((a, b) => b.ano - a.ano);
 
-  return { cnpj: soDigitos(d.cnpj), razao: d.razao_social || '', fantasia: d.nome_fantasia || '', secoes, cnaes, socios, regime };
+  return {
+    cnpj: soDigitos(d.cnpj), razao: d.razao_social || '', fantasia: d.nome_fantasia || '', situacao: classificarSituacao(d),
+    municipio: d.municipio || '', uf: d.uf || '', porte: titulo(d.porte), secoes, cnaes, socios, regime,
+  };
 }
 
 // Texto simples da ficha, para colar em outro lugar
@@ -3935,13 +3984,90 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
+<script id="ui-excel">
+"use strict";
+/* ===================== EXCEL (.xlsx): o arquivo é montado aqui mesmo, sem biblioteca ===================== */
+// Um .xlsx é um zip de arquivos XML. Cada aba é { nome, colunas: [{ t: título, tipo, l: largura }], linhas: [[valor, ...]] }.
+// tipo: 'texto' (padrão), 'rs' (reais), 'int' (inteiro com milhar), 'ano', 'pct' ou 'geral'. Número vira número de verdade na planilha; vazio fica vazio.
+const CRC_TAB = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TAB[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function deflateRaw(bytes) {
+  const cs = new CompressionStream('deflate-raw'), w = cs.writable.getWriter();
+  w.write(bytes); w.close();
+  return new Uint8Array(await new Response(cs.readable).arrayBuffer());
+}
+// zip com os arquivos comprimidos quando o navegador sabe comprimir; senão, guardados como estão
+async function zipar(arquivos) {
+  const enc = new TextEncoder(), pecas = [], central = [], u16 = (v, a) => a.push(v & 255, (v >> 8) & 255), u32 = (v, a) => a.push(v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255);
+  const agora = new Date(), hora = (agora.getHours() << 11) | (agora.getMinutes() << 5) | (agora.getSeconds() >> 1), data = ((agora.getFullYear() - 1980) << 9) | ((agora.getMonth() + 1) << 5) | agora.getDate();
+  let pos = 0;
+  for (const { nome, dados } of arquivos) {
+    const nm = enc.encode(nome), crc = crc32(dados);
+    let met = 0, comp = dados;
+    if (typeof CompressionStream !== 'undefined') { try { const z = await deflateRaw(dados); if (z.length < dados.length) { met = 8; comp = z; } } catch (e) { /* guarda sem comprimir */ } }
+    const lh = []; u32(0x04034b50, lh); u16(20, lh); u16(0x0800, lh); u16(met, lh); u16(hora, lh); u16(data, lh); u32(crc, lh); u32(comp.length, lh); u32(dados.length, lh); u16(nm.length, lh); u16(0, lh);
+    pecas.push(new Uint8Array(lh), nm, comp);
+    const ch = []; u32(0x02014b50, ch); u16(20, ch); u16(20, ch); u16(0x0800, ch); u16(met, ch); u16(hora, ch); u16(data, ch); u32(crc, ch); u32(comp.length, ch); u32(dados.length, ch); u16(nm.length, ch); u16(0, ch); u16(0, ch); u16(0, ch); u16(0, ch); u32(0, ch); u32(pos, ch);
+    central.push(new Uint8Array(ch), nm);
+    pos += lh.length + nm.length + comp.length;
+  }
+  const tamCentral = central.reduce((a, x) => a + x.length, 0), fim = [];
+  u32(0x06054b50, fim); u16(0, fim); u16(0, fim); u16(arquivos.length, fim); u16(arquivos.length, fim); u32(tamCentral, fim); u32(pos, fim); u16(0, fim);
+  return new Blob([...pecas, ...central, new Uint8Array(fim)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xmlEsc = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const colLetra = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+const XL_ESTILO = { texto: 0, cab: 1, rs: 2, int: 3, ano: 4, pct: 5, geral: 0 };
+const XL_CAB = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+function xmlAba(a) {
+  const nc = a.colunas.length, nl = a.linhas.length, fim = colLetra(nc - 1);
+  const cab = a.colunas.map((c, j) => `<c r="${colLetra(j)}1" s="${XL_ESTILO.cab}" t="inlineStr"><is><t>${xmlEsc(c.t)}</t></is></c>`).join('');
+  const corpo = a.linhas.map((l, i) => `<row r="${i + 2}">${l.map((v, j) => {
+    if (v == null || v === '' || (typeof v === 'number' && !isFinite(v))) return '';
+    const ref = colLetra(j) + (i + 2);
+    return typeof v === 'number' ? `<c r="${ref}" s="${XL_ESTILO[a.colunas[j].tipo || 'texto'] ?? 0}"><v>${v}</v></c>` : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+  }).join('')}</row>`).join('');
+  const cols = a.colunas.map((c, j) => `<col min="${j + 1}" max="${j + 1}" width="${c.l || 16}" customWidth="1"/>`).join('');
+  return XL_CAB + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${fim}${nl + 1}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/><cols>${cols}</cols><sheetData><row r="1">${cab}</row>${corpo}</sheetData>${nl ? `<autoFilter ref="A1:${fim}${nl + 1}"/>` : ''}</worksheet>`;
+}
+const XL_ESTILOS = XL_CAB + `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="&quot;R$&quot;\\ #,##0"/><numFmt numFmtId="165" formatCode="0.0%"/></numFmts>`
+  + `<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>`
+  + `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6F0D4"/><bgColor indexed="64"/></patternFill></fill></fills>`
+  + `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>`
+  + `<cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>`
+  + `<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="1" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>`
+  + `<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+// nome de aba do Excel: até 31 caracteres e sem  [ ] : * ? / \
+const nomeAba = n => String(n).replace(/[\[\]:*?\/\\]/g, ' ').trim().slice(0, 31) || 'Planilha';
+async function xlsxBlob(abas) {
+  const enc = new TextEncoder(), x = s => enc.encode(s), n = abas.length, idx = i => Array.from({ length: n }, (_, k) => i(k + 1)).join('');
+  const arquivos = [
+    { nome: '[Content_Types].xml', dados: x(XL_CAB + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${idx(i => `<Override PartName="/xl/worksheets/sheet${i}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`)}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`) },
+    { nome: '_rels/.rels', dados: x(XL_CAB + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`) },
+    { nome: 'xl/workbook.xml', dados: x(XL_CAB + `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${abas.map((a, k) => `<sheet name="${xmlEsc(nomeAba(a.nome))}" sheetId="${k + 1}" r:id="rId${k + 1}"/>`).join('')}</sheets></workbook>`) },
+    { nome: 'xl/_rels/workbook.xml.rels', dados: x(XL_CAB + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${idx(i => `<Relationship Id="rId${i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i}.xml"/>`)}<Relationship Id="rId${n + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`) },
+    { nome: 'xl/styles.xml', dados: x(XL_ESTILOS) },
+    ...abas.map((a, k) => ({ nome: `xl/worksheets/sheet${k + 1}.xml`, dados: x(xmlAba(a)) }))
+  ];
+  return zipar(arquivos);
+}
+function baixarBlob(nome, blob) {
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+async function baixarExcel(nome, abas) { baixarBlob(nome, await xlsxBlob(abas)); toast('Excel baixado.'); }
+</script>
 <script id="ui">
 /* A tela: rotas, desenho e ações. */
 const UI = {
-  cnpj: { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, fonte: '' },
+  modo: 'um', // tela CNPJ: 'um' ou 'lista'
+  cnpj: { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, fonte: '', salvoId: null, deLista: false },
+  lista: { texto: '', arquivo: '', itens: [], rodando: false, parar: false, salvoId: null, nome: '' },
+  salvos: null, // carregados do IndexedDB ao abrir a tela
   dorks: lerDorks(),
 };
 function lerDorks() {
@@ -3952,44 +4078,112 @@ function gravarDorks() { try { localStorage.setItem('webb.dorks', JSON.stringify
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (sel) => document.querySelector(sel);
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const aviso = (t, tipo = 'ok') => (window.Grin && Grin.toast ? Grin.toast(t, { type: tipo }) : null);
+const toast = aviso;
+const plural = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+const agoraTexto = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 async function copiar(texto, msg) {
   try { await navigator.clipboard.writeText(texto); aviso(msg || 'Copiado.'); } catch (e) { aviso('Não foi possível copiar. Selecione o texto e copie à mão.', 'warn'); }
 }
-function baixar(nome, conteudo, tipo) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([conteudo], { type: tipo }));
-  a.download = nome; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+function baixar(nome, conteudo, tipo) { baixarBlob(nome, new Blob([conteudo], { type: tipo })); }
+
+/* Situação: badge com cor, ícone e texto */
+const ICONE_TOM = { ok: 'check-circle', warn: 'alert-triangle', crit: 'alert-circle' };
+const badgeSituacao = (s) => `<span class="badge ${s.tom}"><i data-icon="${ICONE_TOM[s.tom]}"></i>${esc(s.rotulo)}${s.especial ? ' · ' + esc(s.especial) : ''}</span>`;
+
+/* Consultas salvas: IndexedDB do navegador (banco webb, loja consultas) */
+const BANCO = {
+  abrir() {
+    if (this.p) return this.p;
+    this.p = new Promise((ok, falha) => {
+      const r = indexedDB.open('webb', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('consultas', { keyPath: 'id' });
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => falha(r.error);
+    });
+    return this.p;
+  },
+  async op(modo, fn) {
+    const db = await this.abrir();
+    return new Promise((ok, falha) => { const tx = db.transaction('consultas', modo); const r = fn(tx.objectStore('consultas')); tx.oncomplete = () => ok(r && r.result); tx.onerror = () => falha(tx.error); });
+  },
+  todos() { return this.op('readonly', (s) => s.getAll()); },
+  gravar(x) { return this.op('readwrite', (s) => s.put(x)); },
+  apagar(id) { return this.op('readwrite', (s) => s.delete(id)); },
+};
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+async function salvar(consulta) {
+  try { await BANCO.gravar(consulta); UI.salvos = null; aviso('Salvo neste navegador. Está em Salvos.'); return true; }
+  catch (e) { aviso('Não foi possível salvar: o navegador bloqueou o armazenamento.', 'warn'); return false; }
+}
+
+/* Consulta de um CNPJ, com a reserva e nova tentativa quando a base pede calma */
+async function consultarCNPJ(d) {
+  let ultimo = 'Sem conexão com as bases do CNPJ.';
+  for (const fonte of FONTES_CNPJ) {
+    for (let t = 0; t < 3; t++) {
+      let r;
+      try { r = await fetch(fonte.url(d), { headers: { Accept: 'application/json' } }); } catch (e) { ultimo = 'Sem conexão com as bases do CNPJ.'; break; }
+      if (r.status === 404) throw new Error('CNPJ não encontrado na Receita Federal.');
+      if (r.status === 429) { ultimo = `${fonte.nome}: limite de consultas atingido.`; await espera(2000 * (t + 1)); continue; }
+      if (!r.ok) { ultimo = `${fonte.nome} respondeu com erro ${r.status}.`; break; }
+      const bruto = await r.json().catch(() => null);
+      if (!bruto || !bruto.cnpj) { ultimo = `${fonte.nome} respondeu sem dados.`; break; }
+      return { bruto, fonte: fonte.nome };
+    }
+  }
+  throw new Error(ultimo);
+}
+
+/* Leitura de arquivos: CSV e TXT como texto; XLSX pelo zip, com o descompressor do navegador */
+async function textoDoArquivo(arq) {
+  if (!/\.xlsx$/i.test(arq.name)) return arq.text();
+  const buf = await arq.arrayBuffer(), v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
+  let e = u8.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('O arquivo não é um XLSX válido.');
+  const n = v.getUint16(e + 10, true); let p = v.getUint32(e + 16, true); const partes = [];
+  for (let i = 0; i < n; i++) {
+    const met = v.getUint16(p + 10, true), tam = v.getUint32(p + 20, true), ln = v.getUint16(p + 28, true), lx = v.getUint16(p + 30, true), lc = v.getUint16(p + 32, true), off = v.getUint32(p + 42, true);
+    const nome = dec.decode(u8.subarray(p + 46, p + 46 + ln)); p += 46 + ln + lx + lc;
+    if (!/^xl\/(sharedStrings|worksheets\/sheet\d+)\.xml$/.test(nome)) continue;
+    const ini = off + 30 + v.getUint16(off + 26, true) + v.getUint16(off + 28, true), dados = u8.subarray(ini, ini + tam);
+    const xml = met === 0 ? dec.decode(dados) : dec.decode(await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    partes.push(xml.replace(/<[^>]+>/g, ' '));
+  }
+  return partes.join('\n');
 }
 
 /* Rotas */
 const NAV = [
   { rota: '#/scraper', icone: 'database', rotulo: 'Scraper' },
   { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
+  { rota: '#/salvos', icone: 'save', rotulo: 'Salvos' },
 ];
 const TELAS = {
   '#/scraper': telaScraper,
   '#/scraper/cnpj': telaCNPJ,
   '#/dorks': telaDorks,
+  '#/salvos': telaSalvos,
 };
 const rotaAtual = () => (TELAS[location.hash] ? location.hash : '#/scraper');
 
 function renderNav() {
   const r = rotaAtual();
-  $('#nav').innerHTML = NAV.map((n) => `<a class="nav-item" href="${n.rota}"${r.startsWith(n.rota) ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span></a>`).join('');
+  const html = NAV.map((n) => `<a class="nav-item" href="${n.rota}"${r.startsWith(n.rota) ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span></a>`).join('');
+  if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; }
 }
 function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
   renderNav();
   $('#app').innerHTML = TELAS[rotaAtual()]();
-  document.title = 'Webb';
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('.app'));
 }
-function cabecalho({ trilha, titulo, desc, acoes = '' }) {
+function cabecalho({ trilha, titulo, desc, acoes = '', abas = '' }) {
   return `<div class="page-header">
     ${trilha ? `<nav class="breadcrumb" aria-label="Trilha de navegação">${trilha}</nav>` : ''}
     <div class="page-title-row"><div><div class="page-title"><h1>${titulo}</h1></div>${desc ? `<p class="page-description">${desc}</p>` : ''}</div>${acoes ? `<div class="toolbar">${acoes}</div>` : ''}</div>
+    ${abas}
   </div>`;
 }
 
@@ -3998,7 +4192,7 @@ function telaScraper() {
   return cabecalho({ titulo: 'Scraper', desc: 'Extrai os dados de uma empresa de uma fonte pública e os organiza.' }) + `
   <main class="page-content">
     <div class="fontes">
-      <a class="action-card primary" href="#/scraper/cnpj"><i data-icon="building"></i><b>CNPJ</b><span>Ficha cadastral da Receita Federal: identificação, situação, endereço, atividades, regime tributário e sócios.</span></a>
+      <a class="action-card primary" href="#/scraper/cnpj"><i data-icon="building"></i><b>CNPJ</b><span>Ficha cadastral da Receita Federal: identificação, situação, endereço, atividades, regime tributário e sócios. Um CNPJ ou uma lista.</span></a>
       <div class="action-card" aria-disabled="true"><i data-icon="users"></i><b>LinkedIn</b><span>Em preparação.</span></div>
     </div>
   </main>`;
@@ -4006,17 +4200,23 @@ function telaScraper() {
 
 /* Scraper: CNPJ */
 function telaCNPJ() {
-  const c = UI.cnpj;
-  const valido = validarCNPJ(c.entrada);
-  const msg = c.erro ? `<p class="field-message" id="cnpj-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>`
-    : (c.entrada && soDigitos(c.entrada).length === 14 && !valido ? '<p class="field-message" id="cnpj-msg"><i data-icon="alert-circle"></i>CNPJ inválido: os dígitos verificadores não conferem.</p>' : '');
+  const n = UI.lista.itens.length;
+  const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">
+    <button type="button" class="tab" role="tab" aria-selected="${UI.modo === 'um'}" data-acao="modo" data-modo="um"${UI.modo === 'um' ? '' : ' tabindex="-1"'}>Um CNPJ</button>
+    <button type="button" class="tab" role="tab" aria-selected="${UI.modo === 'lista'}" data-acao="modo" data-modo="lista"${UI.modo === 'lista' ? '' : ' tabindex="-1"'}>Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}</button>
+  </div>`;
   return cabecalho({
     trilha: '<i data-icon="database"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>',
     titulo: 'CNPJ',
     desc: 'Ficha cadastral completa da Receita Federal, pelas bases abertas BrasilAPI e Minha Receita.',
-  }) + `
-  <main class="page-content">
-    <form class="busca-cnpj" data-form="cnpj" novalidate>
+    abas,
+  }) + `<main class="page-content">${UI.modo === 'lista' ? htmlLista() : htmlUm()}</main>`;
+}
+
+function htmlUm() {
+  const c = UI.cnpj;
+  const msg = c.erro ? `<p class="field-message" id="cnpj-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
+  return `<form class="busca-cnpj" data-form="cnpj" novalidate>
       <div class="field">
         <label class="field-label" for="cnpj">CNPJ</label>
         <input class="input mono" id="cnpj" name="cnpj" inputmode="numeric" autocomplete="off" placeholder="00.000.000/0000-00" value="${esc(c.entrada)}"${msg ? ' aria-invalid="true" aria-describedby="cnpj-msg"' : ''}>
@@ -4024,60 +4224,177 @@ function telaCNPJ() {
       </div>
       <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
     </form>
-    ${c.ficha ? htmlFicha(c.ficha, c.fonte) : ''}
-  </main>`;
+    ${c.ficha ? htmlFicha(c.ficha, c.fonte) : ''}`;
 }
 
 function htmlFicha(f, fonte) {
-  const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt><dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`).join('')}</dl>`;
+  const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao({ ...f.situacao, especial: '' })}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
   const cartao = (titulo, corpo, extra = '', largo = false) => `<article class="card${largo ? ' largo' : ''}"><header class="card-header"><div><h3 class="card-title">${titulo}</h3>${extra ? `<p class="card-description">${extra}</p>` : ''}</div></header><div class="card-body">${corpo}</div></article>`;
   const tabela = (cols, linhas) => `<table class="table"><thead><tr>${cols.map((c) => `<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${linhas.join('')}</tbody></table>`;
-  const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição', 'Tipo'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td>${esc(c.descricao)}</td><td>${c.principal ? '<span class="badge ok">Principal</span>' : 'Secundária'}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
+  const cnaes = f.cnaes.length ? tabela(['Código', 'Descrição', 'Tipo'], f.cnaes.map((c) => `<tr><td class="mono">${esc(c.codigo)}</td><td>${esc(c.descricao)}</td><td>${c.principal ? '<span class="badge">Principal</span>' : 'Secundária'}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const regime = f.regime.length ? tabela(['Ano', 'Forma de tributação', 'Escriturações'], f.regime.map((r) => `<tr><td class="mono">${esc(r.ano)}</td><td>${esc(r.forma)}</td><td>${esc(r.escrituracoes)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const socios = f.socios.length ? tabela(['Nome', 'Qualificação', 'Documento', 'Entrada', 'Faixa etária'], f.socios.map((s) => `<tr><td>${esc(s.nome)}${s.representante ? `<br><small class="text-secondary">Representante: ${esc(s.representante)}</small>` : ''}</td><td>${esc(s.qualificacao)}</td><td class="mono">${esc(s.documento)}</td><td>${esc(s.entrada)}</td><td>${esc(s.faixaEtaria)}</td></tr>`)) : '<p class="vazio">Sem dado</p>';
   const sec = Object.fromEntries(f.secoes.map((s) => [s.id, s]));
+  const salvo = !!UI.cnpj.salvoId;
   return `<div class="ficha-topo">
-      <div><h2>${esc(f.razao)}</h2><p>${esc(formatarCNPJ(f.cnpj))}${f.fantasia ? ' · ' + esc(f.fantasia) : ''} · fonte: ${esc(fonte)}</p></div>
+      <div><h2>${esc(f.razao)} ${badgeSituacao(f.situacao)}</h2><p>${esc(formatarCNPJ(f.cnpj))}${f.fantasia ? ' · ' + esc(f.fantasia) : ''} · fonte: ${esc(fonte)}</p></div>
       <div class="toolbar">
+        ${UI.cnpj.deLista ? '<button type="button" class="btn" data-acao="voltar-lista"><i data-icon="arrow-left"></i>Voltar à lista</button>' : ''}
         <button type="button" class="btn" data-acao="copiar-ficha"><i data-icon="copy"></i>Copiar texto</button>
-        <button type="button" class="btn" data-acao="baixar-ficha"><i data-icon="download"></i>Baixar JSON</button>
+        <button type="button" class="btn" data-acao="excel-um"><i data-icon="download"></i>Excel</button>
+        <button type="button" class="btn" data-acao="json-um"><i data-icon="download"></i>JSON</button>
+        ${UI.cnpj.deLista ? '' : `<button type="button" class="btn" data-acao="salvar-um"${salvo ? ' disabled' : ''}><i data-icon="${salvo ? 'check' : 'save'}"></i>${salvo ? 'Salvo' : 'Salvar'}</button>`}
         <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Montar dorks</button>
       </div>
     </div>
     <div class="ficha">
       ${['identificacao', 'situacao', 'endereco', 'contato', 'simples'].map((id) => cartao(sec[id].titulo, dl(sec[id].campos))).join('')}
       ${cartao('Regime tributário', regime, 'Forma de tributação declarada por ano.')}
-      ${cartao('Atividades (CNAE)', cnaes, `${f.cnaes.length} atividade${f.cnaes.length === 1 ? '' : 's'}.`, true)}
-      ${cartao('Quadro de sócios e administradores', socios, `${f.socios.length} pessoa${f.socios.length === 1 ? '' : 's'}. A Receita mascara o CPF.`, true)}
+      ${cartao('Atividades (CNAE)', cnaes, plural(f.cnaes.length, 'atividade.', 'atividades.'), true)}
+      ${cartao('Quadro de sócios e administradores', socios, `${plural(f.socios.length, 'pessoa', 'pessoas')}. A Receita mascara o CPF.`, true)}
     </div>`;
 }
 
-async function buscarCNPJ() {
-  const c = UI.cnpj;
-  const d = soDigitos(c.entrada);
-  if (!validarCNPJ(d)) { c.erro = d.length === 14 ? 'CNPJ inválido: os dígitos verificadores não conferem.' : 'Digite os 14 dígitos do CNPJ.'; render(); return; }
-  c.carregando = true; c.erro = ''; render();
-  let ultimoErro = '';
-  for (const fonte of FONTES_CNPJ) {
-    try {
-      const r = await fetch(fonte.url(d), { headers: { Accept: 'application/json' } });
-      if (r.status === 404) { ultimoErro = 'CNPJ não encontrado na Receita Federal.'; break; }
-      if (!r.ok) { ultimoErro = `${fonte.nome} respondeu com erro ${r.status}.`; continue; }
-      const bruto = await r.json();
-      if (!bruto || !bruto.cnpj) { ultimoErro = `${fonte.nome} respondeu sem dados.`; continue; }
-      Object.assign(c, { carregando: false, erro: '', bruto, ficha: organizarFicha(bruto), fonte: fonte.nome });
-      render();
-      return;
-    } catch (e) { ultimoErro = 'Sem conexão com as bases do CNPJ. Tente de novo.'; }
+/* Lista de CNPJs */
+function htmlLista() {
+  const L = UI.lista;
+  if (!L.itens.length) {
+    const { cnpjs, invalidos } = extrairCNPJs(L.texto);
+    return `<div class="lista-entrada">
+      <label class="dropzone" data-drop><i data-icon="upload"></i><b>Arquivo CSV, TXT ou XLSX</b><small>${L.arquivo ? 'Lido: ' + esc(L.arquivo) : 'Solto nesta área ou escolhido no computador. Os CNPJs são achados em qualquer coluna.'}</small><span class="dropzone-actions"><span class="btn primary">Escolher arquivo</span></span><input type="file" accept=".csv,.txt,.xlsx" data-arquivo></label>
+      <div class="field">
+        <label class="field-label" for="lista-texto">Ou cole os CNPJs</label>
+        <textarea class="textarea mono" id="lista-texto" rows="8" placeholder="Um por linha, com ou sem pontuação">${esc(L.texto)}</textarea>
+        <p class="field-hint" id="lista-conta">${htmlConta(cnpjs, invalidos)}</p>
+      </div>
+      <div class="row"><button type="button" class="btn primary" data-acao="buscar-lista"${cnpjs.length ? '' : ' disabled'}><i data-icon="search"></i>Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}</button></div>
+    </div>`;
   }
-  Object.assign(c, { carregando: false, erro: ultimoErro, ficha: null, bruto: null });
-  render();
+  const feitos = L.itens.filter((x) => x.estado === 'ok' || x.estado === 'erro').length, erros = L.itens.filter((x) => x.estado === 'erro').length;
+  const conta = { ok: 0, warn: 0, crit: 0 };
+  L.itens.forEach((x) => { if (x.ficha) conta[x.ficha.situacao.tom]++; });
+  const pct = Math.round((feitos / L.itens.length) * 100);
+  const linhas = L.itens.map((x, i) => {
+    const f = x.ficha;
+    const sit = f ? badgeSituacao(f.situacao) : x.estado === 'erro' ? `<span class="badge crit"><i data-icon="alert-circle"></i>Erro</span>` : x.estado === 'buscando' ? '<span class="badge">Buscando</span>' : '<span class="badge">Na fila</span>';
+    return `<tr>
+      <td class="mono">${esc(formatarCNPJ(x.cnpj))}</td>
+      <td>${f ? `<a href="#/scraper/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` : `<span class="text-secondary">${esc(x.erro || '')}</span>`}</td>
+      <td>${sit}</td>
+      <td>${f ? esc([f.municipio, f.uf].filter(Boolean).join(' · ')) : ''}</td>
+      <td>${f ? esc(f.porte) : ''}</td>
+      <td>${f && f.cnaes[0] ? `<span class="mono">${esc(f.cnaes[0].codigo)}</span> ${esc(f.cnaes[0].descricao)}` : ''}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="lista-topo">
+      <div class="progress-field">
+        <div class="progress-label"><span>${L.rodando ? 'Buscando' : feitos < L.itens.length ? 'Parado' : 'Concluído'}</span><b>${feitos.toLocaleString('pt-BR')} de ${L.itens.length.toLocaleString('pt-BR')}</b></div>
+        <div class="progress" role="progressbar" aria-label="Busca dos CNPJs" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i class="ok" style="width:${pct}%"></i></div>
+      </div>
+      <div class="lista-resumo">
+        <span class="badge ok"><i data-icon="check-circle"></i>${conta.ok} ativas</span>
+        <span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>
+        <span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>
+        ${erros ? `<span class="badge"><i data-icon="ban"></i>${plural(erros, 'erro', 'erros')}</span>` : ''}
+      </div>
+      <div class="toolbar">
+        ${L.rodando ? '<button type="button" class="btn" data-acao="parar-lista"><i data-icon="pause"></i>Parar</button>'
+          : `${feitos < L.itens.length || erros ? `<button type="button" class="btn" data-acao="continuar-lista"><i data-icon="refresh"></i>${feitos < L.itens.length ? 'Continuar' : 'Tentar os erros de novo'}</button>` : ''}
+             <button type="button" class="btn" data-acao="nova-lista"><i data-icon="plus"></i>Nova lista</button>`}
+        <button type="button" class="btn" data-acao="excel-lista"${feitos ? '' : ' disabled'}><i data-icon="download"></i>Excel</button>
+        <button type="button" class="btn" data-acao="json-lista"${feitos ? '' : ' disabled'}><i data-icon="download"></i>JSON</button>
+        <button type="button" class="btn primary" data-acao="salvar-lista"${feitos && !L.rodando ? '' : ' disabled'}><i data-icon="save"></i>${L.salvoId ? 'Salvar de novo' : 'Salvar'}</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th scope="col">CNPJ</th><th scope="col">Razão social</th><th scope="col">Situação</th><th scope="col">Município</th><th scope="col">Porte</th><th scope="col">Atividade principal</th></tr></thead>
+      <tbody>${linhas}</tbody>
+    </table></div>`;
+}
+const htmlConta = (cnpjs, invalidos) => cnpjs.length || invalidos.length
+  ? `${plural(cnpjs.length, 'CNPJ válido', 'CNPJs válidos')}${invalidos.length ? `; ${plural(invalidos.length, 'inválido fica', 'inválidos ficam')} de fora` : ''}. Repetidos contam uma vez.`
+  : 'Nenhum CNPJ ainda.';
+
+async function rodarLista() {
+  const L = UI.lista;
+  L.rodando = true; L.parar = false; render();
+  for (const x of L.itens) {
+    if (L.parar) break;
+    if (x.estado === 'ok') continue;
+    x.estado = 'buscando'; x.erro = ''; render();
+    try { const { bruto, fonte } = await consultarCNPJ(x.cnpj); Object.assign(x, { estado: 'ok', bruto, fonte, ficha: organizarFicha(bruto) }); }
+    catch (e) { Object.assign(x, { estado: 'erro', erro: e.message }); }
+    render();
+    await espera(350);
+  }
+  L.itens.forEach((x) => { if (x.estado === 'buscando') x.estado = 'fila'; });
+  L.rodando = false; render();
+}
+
+/* Exportação */
+const campoF = (f, sec, rot) => (f.secoes.find((s) => s.id === sec).campos.find((c) => c.rotulo === rot) || {}).valor || '';
+function abasExcel(itens) {
+  const ok = itens.filter((x) => x.ficha);
+  const empresas = {
+    nome: 'Empresas',
+    colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 40 }, { t: 'Nome fantasia', l: 26 }, { t: 'Situação', l: 12 }, { t: 'Cor da situação', l: 12 }, { t: 'Situação especial', l: 20 }, { t: 'Matriz ou filial', l: 12 }, { t: 'Natureza jurídica', l: 30 }, { t: 'Porte', l: 14 }, { t: 'Capital social', tipo: 'rs', l: 18 }, { t: 'Início da atividade', l: 14 }, { t: 'CNAE principal', l: 12 }, { t: 'Atividade principal', l: 40 }, { t: 'Município', l: 20 }, { t: 'UF', l: 6 }, { t: 'CEP', l: 11 }, { t: 'Logradouro', l: 36 }, { t: 'Bairro', l: 18 }, { t: 'Telefone', l: 16 }, { t: 'E-mail', l: 28 }, { t: 'Simples', l: 9 }, { t: 'MEI', l: 7 }, { t: 'Regime tributário', l: 18 }, { t: 'Ano do regime', tipo: 'ano', l: 10 }, { t: 'Fonte', l: 14 }, { t: 'Erro', l: 30 }],
+    linhas: itens.map((x) => {
+      const f = x.ficha;
+      if (!f) return [formatarCNPJ(x.cnpj), '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', x.erro || 'Não buscado'];
+      const cor = { ok: 'Verde', warn: 'Amarelo', crit: 'Vermelho' }[f.situacao.tom];
+      return [formatarCNPJ(f.cnpj), f.razao, f.fantasia, f.situacao.rotulo, cor, f.situacao.especial, campoF(f, 'identificacao', 'Matriz ou filial'), campoF(f, 'identificacao', 'Natureza jurídica'), f.porte, x.bruto && x.bruto.capital_social != null ? Number(x.bruto.capital_social) : '', campoF(f, 'identificacao', 'Início da atividade'), f.cnaes[0] ? f.cnaes[0].codigo : '', f.cnaes[0] ? f.cnaes[0].descricao : '', f.municipio, f.uf, campoF(f, 'endereco', 'CEP'), campoF(f, 'endereco', 'Logradouro'), campoF(f, 'endereco', 'Bairro'), campoF(f, 'contato', 'Telefone'), campoF(f, 'contato', 'E-mail'), campoF(f, 'simples', 'Optante pelo Simples'), campoF(f, 'simples', 'MEI'), f.regime[0] ? f.regime[0].forma : '', f.regime[0] ? f.regime[0].ano : '', x.fonte || '', ''];
+    }),
+  };
+  const socios = { nome: 'Sócios', colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 36 }, { t: 'Nome', l: 36 }, { t: 'Qualificação', l: 26 }, { t: 'Documento', l: 16 }, { t: 'Entrada', l: 12 }, { t: 'Faixa etária', l: 20 }, { t: 'Representante', l: 30 }], linhas: [] };
+  const cnaes = { nome: 'Atividades', colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 36 }, { t: 'Código', l: 12 }, { t: 'Descrição', l: 60 }, { t: 'Tipo', l: 12 }], linhas: [] };
+  for (const { ficha: f } of ok) {
+    f.socios.forEach((s) => socios.linhas.push([formatarCNPJ(f.cnpj), f.razao, s.nome, s.qualificacao, s.documento, s.entrada, s.faixaEtaria, s.representante]));
+    f.cnaes.forEach((c) => cnaes.linhas.push([formatarCNPJ(f.cnpj), f.razao, c.codigo, c.descricao, c.principal ? 'Principal' : 'Secundária']));
+  }
+  return [empresas, socios, cnaes];
+}
+const jsonItens = (itens) => JSON.stringify(itens.map((x) => ({ cnpj: x.cnpj, fonte: x.fonte || '', erro: x.erro || '', ficha: x.ficha || null, bruto: x.bruto || null })), null, 2);
+const dataArquivo = () => new Date().toISOString().slice(0, 10);
+
+/* Salvos */
+function telaSalvos() {
+  if (UI.salvos === null) {
+    BANCO.todos().then((l) => { UI.salvos = l.sort((a, b) => b.criada.localeCompare(a.criada)); if (rotaAtual() === '#/salvos') render(); })
+      .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: não há como ler os salvos.', 'warn'); render(); });
+  }
+  const cab = cabecalho({ titulo: 'Salvos', desc: 'Consultas guardadas neste navegador. Para levar a outro lugar, baixe em Excel ou JSON.' });
+  const l = UI.salvos || [];
+  if (!l.length) return cab + `<main class="page-content"><div class="empty-state"><span class="empty-state-icon"><i data-icon="save"></i></span><h3>${UI.salvos === null ? 'Lendo' : 'Nada salvo'}</h3><p>Uma ficha ou uma lista do Scraper fica aqui depois de Salvar.</p></div></main>`;
+  const linhas = l.map((s) => {
+    const conta = { ok: 0, warn: 0, crit: 0 }; let erros = 0;
+    s.itens.forEach((x) => (x.ficha ? conta[x.ficha.situacao.tom]++ : erros++));
+    return `<tr>
+      <td><a href="#/scraper/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
+      <td>${s.tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : 'Um CNPJ'}</td>
+      <td class="lista-resumo">${['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('')}${erros ? `<span class="badge"><i data-icon="ban"></i>${erros}</span>` : ''}</td>
+      <td>${esc(agoraTexto(s.criada))}</td>
+      <td><div class="row"><button type="button" class="btn xs" data-acao="excel-salvo" data-id="${esc(s.id)}"><i data-icon="download"></i>Excel</button><button type="button" class="btn xs" data-acao="json-salvo" data-id="${esc(s.id)}"><i data-icon="download"></i>JSON</button><button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
+    </tr>`;
+  }).join('');
+  return cab + `<main class="page-content"><div class="table-wrap"><table class="table">
+    <thead><tr><th scope="col">Nome</th><th scope="col">Conteúdo</th><th scope="col">Situação</th><th scope="col">Salvo em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+    <tbody>${linhas}</tbody></table></div></main>`;
+}
+const salvoPorId = (id) => (UI.salvos || []).find((s) => s.id === id);
+function confirmar(titulo, texto, rotulo) {
+  return new Promise((ok) => {
+    const d = $('#dlg-confirmar');
+    $('#dlg-titulo').textContent = titulo; $('#dlg-texto').textContent = texto; $('#dlg-ok').textContent = rotulo;
+    d.returnValue = '';
+    d.addEventListener('close', () => ok(d.returnValue === 'ok'), { once: true });
+    d.showModal();
+  });
 }
 
 /* Dork Builder */
 function telaDorks() {
   const e = UI.dorks;
-  const campo = (id, rotulo, extra = '', dica = '') => `<div class="field"><label class="field-label" for="d-${id}">${rotulo}</label><input class="input${id === 'cnpj' ? ' mono' : ''}" id="d-${id}" data-campo="${id}" value="${esc(e[id])}" autocomplete="off"${extra}>${dica ? `<p class="field-hint">${dica}</p>` : ''}</div>`;
+  const campo = (id, rotulo, extra = '', dica = '') => `<div class="field"><label class="field-label" for="d-${id}">${rotulo}</label><input class="input" id="d-${id}" data-campo="${id}" value="${esc(e[id])}" autocomplete="off"${extra}>${dica ? `<p class="field-hint">${dica}</p>` : ''}</div>`;
   return cabecalho({ titulo: 'Dork Builder', desc: 'Monta buscas do Google para achar demonstrações financeiras de uma empresa. País: Brasil.' }) + `
   <main class="page-content">
     <form class="form-dorks" data-form="dorks" novalidate>
@@ -4109,14 +4426,92 @@ function htmlDorks() {
 }
 
 /* Ações */
+async function buscarUm() {
+  const c = UI.cnpj;
+  const d = soDigitos(c.entrada);
+  if (!validarCNPJ(d)) { c.erro = d.length === 14 ? 'CNPJ inválido: os dígitos verificadores não conferem.' : 'Digite os 14 dígitos do CNPJ.'; render(); return; }
+  Object.assign(c, { carregando: true, erro: '', deLista: false }); render();
+  try {
+    const { bruto, fonte } = await consultarCNPJ(d);
+    Object.assign(c, { carregando: false, bruto, fonte, ficha: organizarFicha(bruto), salvoId: null });
+  } catch (e) { Object.assign(c, { carregando: false, erro: e.message, ficha: null, bruto: null }); }
+  render();
+}
+async function lerArquivo(arq) {
+  if (!arq) return;
+  try { UI.lista.texto = await textoDoArquivo(arq); UI.lista.arquivo = arq.name; }
+  catch (e) { aviso(e.message || 'Não foi possível ler o arquivo.', 'warn'); }
+  render();
+}
+async function baixarSalvo(id, tipo) {
+  const s = salvoPorId(id); if (!s) return;
+  const base = `webb-${s.tipo === 'lista' ? 'lista' : s.itens[0].cnpj}-${s.criada.slice(0, 10)}`;
+  if (tipo === 'excel') await baixarExcel(base + '.xlsx', abasExcel(s.itens)); else baixar(base + '.json', jsonItens(s.itens), 'application/json');
+}
+const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
+
 const ACOES = {
+  modo: (el) => { UI.modo = el.dataset.modo; render(); },
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),
-  'baixar-ficha': () => baixar(`cnpj-${UI.cnpj.ficha.cnpj}.json`, JSON.stringify({ fonte: UI.cnpj.fonte, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto }, null, 2), 'application/json'),
+  'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
+  'json-um': () => baixar(`webb-${UI.cnpj.ficha.cnpj}.json`, jsonItens([itemUm()]), 'application/json'),
+  'salvar-um': async () => {
+    const id = novoId();
+    if (await salvar({ id, tipo: 'cnpj', nome: UI.cnpj.ficha.razao || formatarCNPJ(UI.cnpj.ficha.cnpj), criada: new Date().toISOString(), itens: [itemUm()] })) { UI.cnpj.salvoId = id; render(); }
+  },
   'ficha-dorks': () => {
     const f = UI.cnpj.ficha;
     UI.dorks = { ...UI.dorks, nome: f.razao, outroNome: f.fantasia, site: '' };
     gravarDorks();
     location.hash = '#/dorks';
+  },
+  'voltar-lista': () => { UI.modo = 'lista'; render(); },
+  'buscar-lista': () => {
+    const { cnpjs } = extrairCNPJs(UI.lista.texto);
+    if (!cnpjs.length) return;
+    Object.assign(UI.lista, { itens: cnpjs.map((cnpj) => ({ cnpj, estado: 'fila' })), salvoId: null, nome: '' });
+    rodarLista();
+  },
+  'parar-lista': () => { UI.lista.parar = true; },
+  'continuar-lista': () => rodarLista(),
+  'nova-lista': async () => {
+    if (!UI.lista.salvoId && UI.lista.itens.some((x) => x.ficha) && !(await confirmar('Começar outra lista?', 'Esta lista não foi salva e vai sair da tela.', 'Começar outra'))) return;
+    Object.assign(UI.lista, { texto: '', arquivo: '', itens: [], salvoId: null, nome: '' }); render();
+  },
+  'abrir-item': (el) => {
+    const x = UI.lista.itens[+el.dataset.i];
+    Object.assign(UI.cnpj, { entrada: formatarCNPJ(x.cnpj), erro: '', carregando: false, ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
+    UI.modo = 'um'; render(); window.scrollTo(0, 0);
+  },
+  'excel-lista': () => baixarExcel(`webb-lista-${dataArquivo()}.xlsx`, abasExcel(UI.lista.itens)),
+  'json-lista': () => baixar(`webb-lista-${dataArquivo()}.json`, jsonItens(UI.lista.itens), 'application/json'),
+  'salvar-lista': async () => {
+    const L = UI.lista, id = L.salvoId || novoId(), criada = new Date().toISOString();
+    const nome = L.nome || (L.arquivo ? L.arquivo.replace(/\.[^.]+$/, '') : `Lista de ${plural(L.itens.length, 'CNPJ', 'CNPJs')}`);
+    const itens = L.itens.map((x) => ({ cnpj: x.cnpj, ficha: x.ficha || null, bruto: x.bruto || null, fonte: x.fonte || '', erro: x.estado === 'ok' ? '' : x.erro || 'Não buscado' }));
+    if (await salvar({ id, tipo: 'lista', nome, criada, itens })) { L.salvoId = id; L.nome = nome; render(); }
+  },
+  'abrir-salvo': (el) => {
+    const s = salvoPorId(el.dataset.id); if (!s) return;
+    if (s.tipo === 'lista') {
+      Object.assign(UI.lista, { texto: '', arquivo: '', salvoId: s.id, nome: s.nome, itens: s.itens.map((x) => ({ ...x, estado: x.ficha ? 'ok' : 'erro' })) });
+      UI.modo = 'lista';
+    } else {
+      const x = s.itens[0];
+      Object.assign(UI.cnpj, { entrada: formatarCNPJ(x.cnpj), erro: '', carregando: false, ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: false, salvoId: s.id });
+      UI.modo = 'um';
+    }
+    location.hash = '#/scraper/cnpj';
+  },
+  'excel-salvo': (el) => baixarSalvo(el.dataset.id, 'excel'),
+  'json-salvo': (el) => baixarSalvo(el.dataset.id, 'json'),
+  'apagar-salvo': async (el) => {
+    const s = salvoPorId(el.dataset.id); if (!s) return;
+    if (!(await confirmar('Excluir?', `“${s.nome}” sai dos salvos deste navegador.`, 'Excluir'))) return;
+    try { await BANCO.apagar(s.id); } catch (e) { aviso('Não foi possível excluir.', 'warn'); return; }
+    if (UI.lista.salvoId === s.id) UI.lista.salvoId = null;
+    if (UI.cnpj.salvoId === s.id) UI.cnpj.salvoId = null;
+    UI.salvos = UI.salvos.filter((x) => x.id !== s.id); render(); aviso('Excluído.');
   },
   'copiar-dork': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].dork, 'Dork copiado.'),
   'copiar-link': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].url, 'Link copiado.'),
@@ -4124,16 +4519,28 @@ const ACOES = {
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-acao]');
-  if (el && ACOES[el.dataset.acao]) { ev.preventDefault(); ACOES[el.dataset.acao](el); }
+  if (el && ACOES[el.dataset.acao] && !el.disabled) { ev.preventDefault(); ACOES[el.dataset.acao](el); }
 });
 document.addEventListener('submit', (ev) => {
   const f = ev.target.closest('[data-form]');
   if (!f) return;
   ev.preventDefault();
-  if (f.dataset.form === 'cnpj') buscarCNPJ();
+  if (f.dataset.form === 'cnpj') buscarUm();
 });
+document.addEventListener('change', (ev) => { if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]); });
+document.addEventListener('dragover', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.add('over'); } });
+document.addEventListener('dragleave', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) z.classList.remove('over'); });
+document.addEventListener('drop', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.remove('over'); lerArquivo(ev.dataTransfer.files[0]); } });
 document.addEventListener('input', (ev) => {
-  if (ev.target.id === 'cnpj') { UI.cnpj.entrada = ev.target.value; if (UI.cnpj.erro) { UI.cnpj.erro = ''; } return; }
+  if (ev.target.id === 'cnpj') { UI.cnpj.entrada = ev.target.value; return; }
+  if (ev.target.id === 'lista-texto') {
+    // só a contagem e o botão mudam: o campo fica, para não perder o foco
+    UI.lista.texto = ev.target.value; UI.lista.arquivo = '';
+    const { cnpjs, invalidos } = extrairCNPJs(UI.lista.texto);
+    $('#lista-conta').innerHTML = htmlConta(cnpjs, invalidos);
+    const b = $('[data-acao="buscar-lista"]'); b.disabled = !cnpjs.length; b.lastChild.textContent = `Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}`;
+    return;
+  }
   const campo = ev.target.dataset && ev.target.dataset.campo;
   if (!campo) return;
   UI.dorks[campo] = ev.target.value;
@@ -4142,6 +4549,7 @@ document.addEventListener('input', (ev) => {
   $('#lista-dorks').innerHTML = htmlDorks();
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#lista-dorks'));
 });
+window.addEventListener('beforeunload', (ev) => { if (UI.lista.rodando) { ev.preventDefault(); ev.returnValue = ''; } });
 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 function iniciar() {
