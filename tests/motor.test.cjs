@@ -73,6 +73,18 @@ t('cor da situação', () => {
   assert.strictEqual(c({ situacao_cadastral: 4, descricao_situacao_cadastral: 'INAPTA' }), 'warn');
   assert.strictEqual(c({ situacao_cadastral: 8, descricao_situacao_cadastral: 'BAIXADA' }), 'crit');
   assert.strictEqual(c({ situacao_cadastral: 1, descricao_situacao_cadastral: 'NULA' }), 'crit');
+  // a Receita não registra a recuperação judicial: entram o nome e a CVM
+  assert.strictEqual(c({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', razao_social: 'NORTE SUL S.A. - EM RECUPERACAO JUDICIAL' }), 'warn');
+  assert.strictEqual(c({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', razao_social: 'MASSA FALIDA DE NORTE SUL LTDA' }), 'crit');
+  const cvm = { empresas: { 11222333: ['EM RECUPERAÇÃO JUDICIAL OU EQUIVALENTE', '2023-05-16', 'NORTE SUL S.A.'] } };
+  const linha = M.cvmDe(cvm, '11.222.333/0002-62');
+  assert.ok(linha, 'acha pela raiz, também na filial');
+  const s = M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', razao_social: 'NORTE SUL S.A.' }, linha);
+  assert.strictEqual(s.tom, 'warn');
+  assert.strictEqual(s.especial, 'Recuperação judicial');
+  assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA', situacao_especial: 'RECUPERACAO JUDICIAL' }, linha).especial, 'Recuperação judicial', 'um alerta só');
+  assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }, ['FALIDA', '2020-01-01', 'X']).tom, 'crit');
+  assert.strictEqual(M.classificarSituacao({ situacao_cadastral: 2, descricao_situacao_cadastral: 'ATIVA' }, null).tom, 'ok');
 });
 
 t('ficha organizada', () => {

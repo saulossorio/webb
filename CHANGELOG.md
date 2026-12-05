@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.4.0] - 2026-12-05
+### Corrigido
+- Empresas em recuperação judicial apareciam como ativas, em verde, porque a Receita quase nunca registra a recuperação. A cor agora junta a Receita, o nome da empresa e a situação na CVM (companhias abertas); a ficha ganhou a linha Situação na CVM.
+### Adicionado
+- `dados/situacao-cvm.json`, gerado à mão por `tools/situacao-cvm.cjs` a partir do cadastro de companhias abertas da CVM.
+
 ## [0.3.1] - 2026-12-05
 ### Mudado
 - Ícone do Scraper: uma aranha no traço dos ícones do Grin, no lugar do banco de dados.
