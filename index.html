@@ -3734,8 +3734,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .painel-dados .checkbox-group { margin-top: var(--space-3); gap: var(--space-2); }
 .lista-cab { display: flex; gap: var(--space-4); align-items: flex-end; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .lista-cab .secao-titulo { margin-top: 0; display: flex; align-items: center; gap: var(--space-2); }
-.nova-lista { max-width: 960px; }
-.lista-rodape { justify-content: space-between; flex-wrap: wrap; }
+.lista-entrada { display: flex; flex-direction: column; gap: var(--space-3); max-width: 720px; }
+.lista-entrada .tab-panel { padding-top: 0; }
+.lista-entrada .tabs .tab svg { width: 16px; height: 16px; }
+.lista-entrada .textarea { width: 100%; }
+.lista-rodape { display: flex; align-items: center; gap: var(--space-3); justify-content: space-between; flex-wrap: wrap; }
 .lista-rodape .field-hint { margin: 0; }
 .lista-rodape .row { gap: var(--space-2); }
 .ficha .fonte { display: flex; align-items: center; gap: var(--space-1); font-size: var(--text-xs); }
@@ -3743,11 +3746,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .link-mapa { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }
 .link-mapa svg { width: 14px; height: 14px; }
 .painel-dados .todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-soft); }
-.lista-entrada { display: grid; gap: var(--space-4); grid-template-columns: 1fr 1fr; align-items: stretch; }
-@media (max-width: 760px) { .lista-entrada { grid-template-columns: 1fr; } }
-.lista-entrada > .row { grid-column: 1 / -1; }
-.lista-entrada > .field { display: flex; flex-direction: column; }
-.lista-entrada > .field .textarea { flex: 1; min-height: 160px; }
 .lista-topo { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
 .lista-topo .progress-field { flex: 1 1 240px; max-width: 360px; }
 .lista-resumo { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
@@ -3812,7 +3810,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.8.0';
+const VERSAO_APP = '0.9.0';
 const VERSAO_GRIN = '3.14';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4130,7 +4128,8 @@ async function baixarExcel(nome, abas) { baixarBlob(nome, await xlsxBlob(abas));
 const UI = {
   modo: 'um', // tela CNPJ: 'um' ou 'lista'
   cnpj: { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, fonte: '', salvoId: null, deLista: false },
-  lista: { texto: '', arquivo: '', itens: [], rodando: false, parar: false, salvoId: null, nome: '' },
+  entrada: 'arquivo', // aba da lista: 'arquivo' ou 'texto'
+  lista: { texto: '', arquivo: '', arquivoTexto: '', itens: [], rodando: false, parar: false, salvoId: null, nome: '' },
   salvos: null, // carregados do IndexedDB ao abrir a tela
   dorks: lerDorks(),
   grupos: null, // lerGrupos(), logo depois de GRUPOS
@@ -4183,7 +4182,7 @@ const BANCO = {
 };
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 async function salvar(consulta) {
-  try { await BANCO.gravar(consulta); UI.salvos = null; aviso(consulta.tipo === 'lista' ? 'Lista salva neste navegador, em Listas salvas.' : 'Empresa salva neste navegador, em Empresas salvas.'); return true; }
+  try { await BANCO.gravar(consulta); UI.salvos = null; lerSalvos(); aviso(consulta.tipo === 'lista' ? 'Lista salva neste navegador, em Scraper > Listas salvas.' : 'Empresa salva neste navegador, em Scraper > Empresas salvas.'); return true; }
   catch (e) { aviso('Não foi possível salvar: o navegador bloqueou o armazenamento.', 'warn'); return false; }
 }
 
@@ -4322,15 +4321,25 @@ const NAV = [
 const TELAS = {
   '#/scraper': telaScraper,
   '#/scraper/cnpj': telaCNPJ,
+  '#/scraper/empresas': () => telaSalvas('cnpj'),
+  '#/scraper/listas': () => telaSalvas('lista'),
   '#/dorks': telaDorks,
 };
-// #/salvos existiu até a 0.4.2: os salvos agora ficam na tela do CNPJ
-const rotaAtual = () => (location.hash === '#/salvos' ? '#/scraper/cnpj' : TELAS[location.hash] ? location.hash : '#/scraper');
+// #/salvos existiu até a 0.4.2
+const rotaAtual = () => (location.hash === '#/salvos' ? '#/scraper/empresas' : TELAS[location.hash] ? location.hash : '#/scraper');
 
+// Os salvos ficam na barra lateral, embaixo do Scraper (como a análise aberta embaixo de Empresas no Vezen), em telas
+// próprias: a tela do CNPJ é só para buscar
+const SUB_SCRAPER = [
+  { rota: '#/scraper/empresas', icone: 'building', rotulo: 'Empresas salvas', tipo: 'cnpj' },
+  { rota: '#/scraper/listas', icone: 'list', rotulo: 'Listas salvas', tipo: 'lista' },
+];
 function renderNav() {
   const r = rotaAtual();
-  const html = NAV.map((n) => `<a class="nav-item" href="${n.rota}"${r.startsWith(n.rota) ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span></a>`).join('');
-  if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; }
+  const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => s.tipo === n.tipo).length || ''}</span>` : ''}</a>`;
+  const html = NAV.map((n) => item(n, n.rota === '#/scraper' ? r === '#/scraper' || r === '#/scraper/cnpj' : r.startsWith(n.rota))
+    + (n.rota === '#/scraper' ? `<div class="nav-sub">${SUB_SCRAPER.map((x) => item(x, r === x.rota)).join('')}</div>` : '')).join('');
+  if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#nav')); }
 }
 function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
@@ -4388,8 +4397,7 @@ function htmlUm() {
       </div>
       <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
       ${BOTAO_DADOS}
-    </form>
-    ${htmlSalvos('cnpj')}`;
+    </form>`;
 }
 
 /* A ficha abre na gaveta do Grin (<dialog class="drawer">, que entra deslizando), por cima da tela: da busca,
@@ -4436,26 +4444,24 @@ function htmlFicha(f, fonte) {
 }
 
 /* Lista de CNPJs */
-// Como as Listas do Vezen: com listas salvas, a aba mostra as salvas e o botão Nova lista; a importação é um bloco só,
-// sem nada embaixo. Com uma lista em busca ou aberta, o resultado.
+// A aba é só para buscar: a importação num cartão, sem nada embaixo; com uma lista em busca ou aberta, o resultado.
+// As listas salvas ficam na tela Listas salvas (barra lateral, embaixo do Scraper).
 function htmlLista() {
   const L = UI.lista;
   if (!L.itens.length) {
-    lerSalvos();
-    const salvas = (UI.salvos || []).filter((s) => s.tipo === 'lista');
-    if (salvas.length && !L.nova) return `<div class="lista-cab"><div><h2 class="secao-titulo">Listas salvas <span class="nav-count">${salvas.length}</span></h2><p class="secao-desc">Listas guardadas neste navegador.</p></div><button type="button" class="btn primary" data-acao="nova-lista"><i data-icon="plus"></i>Nova lista</button></div>${htmlSalvos('lista', true)}`;
-    const { cnpjs, invalidos } = extrairCNPJs(L.texto);
-    return `<section class="card nova-lista${UI.surgir ? ' surge' : ''}" aria-labelledby="t-nova-lista">
-      <header class="card-header"><div><h2 class="card-title" id="t-nova-lista">Nova lista</h2><p class="card-description">Um arquivo ou CNPJs colados. Os CNPJs são achados em qualquer coluna, com ou sem pontuação.</p></div></header>
-      <div class="card-body lista-entrada">
-        <label class="dropzone" data-drop><i data-icon="upload"></i><b>${L.arquivo ? esc(L.arquivo) : 'Arquivo CSV, TXT ou XLSX'}</b><small>${L.arquivo ? 'Lido. Outro arquivo troca este.' : 'Solto aqui ou escolhido no computador.'}</small><span class="dropzone-actions"><span class="btn">Escolher arquivo</span></span><input type="file" accept=".csv,.txt,.xlsx" data-arquivo></label>
-        <div class="field"><label class="field-label" for="lista-texto">CNPJs colados</label><textarea class="textarea mono" id="lista-texto" placeholder="Um por linha">${esc(L.texto)}</textarea></div>
+    const { cnpjs, invalidos } = extrairCNPJs(textoLista());
+    // duas abas do Grin, uma entrada por vez: Arquivo ou Digitar
+    const aba = (m, rot, ic) => `<button type="button" class="tab" role="tab" id="entrada-${m}" aria-controls="painel-entrada-${m}" aria-selected="${UI.entrada === m}" data-acao="entrada" data-entrada="${m}"${UI.entrada === m ? '' : ' tabindex="-1"'}><i data-icon="${ic}"></i>${rot}</button>`;
+    return `<div class="lista-entrada">
+      <div class="tabs" role="tablist" aria-label="Entrada da lista">${aba('arquivo', 'Arquivo', 'upload')}${aba('texto', 'Digitar', 'pencil')}</div>
+      <div class="tab-panel" role="tabpanel" id="painel-entrada-arquivo" aria-labelledby="entrada-arquivo"${UI.entrada === 'arquivo' ? '' : ' hidden'}>
+        <label class="dropzone" data-drop><i data-icon="upload"></i><b>${L.arquivo ? esc(L.arquivo) : 'Arquivo CSV, TXT ou XLSX'}</b><small>${L.arquivo ? 'Outro arquivo troca este.' : 'Os CNPJs são achados em qualquer coluna.'}</small><span class="dropzone-actions"><span class="btn">Escolher arquivo</span></span><input type="file" accept=".csv,.txt,.xlsx" data-arquivo></label>
       </div>
-      <footer class="card-footer lista-rodape">
-        <p class="field-hint" id="lista-conta">${htmlConta(cnpjs, invalidos)}</p>
-        <div class="row">${salvas.length ? '<button type="button" class="btn ghost" data-acao="cancelar-lista">Cancelar</button>' : ''}${BOTAO_DADOS}<button type="button" class="btn primary" data-acao="buscar-lista"${cnpjs.length ? '' : ' disabled'}><i data-icon="search"></i>Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}</button></div>
-      </footer>
-    </section>`;
+      <div class="tab-panel" role="tabpanel" id="painel-entrada-texto" aria-labelledby="entrada-texto"${UI.entrada === 'texto' ? '' : ' hidden'}>
+        <label class="sr-only" for="lista-texto">CNPJs</label><textarea class="textarea mono" id="lista-texto" rows="10" placeholder="Um CNPJ por linha, com ou sem pontuação">${esc(L.texto)}</textarea>
+      </div>
+      <div class="lista-rodape"><p class="field-hint" id="lista-conta">${htmlConta(cnpjs, invalidos)}</p><div class="row">${BOTAO_DADOS}<button type="button" class="btn primary" data-acao="buscar-lista"${cnpjs.length ? '' : ' disabled'}><i data-icon="search"></i>Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}</button></div></div>
+    </div>`;
   }
   const { feitos, erros } = contaLista(L);
   return `<div class="lista-topo${UI.surgir ? ' surge' : ''}">
@@ -4517,6 +4523,15 @@ function atualizarLista(i) {
   $('#lista-resumo').innerHTML = htmlResumoLista(L);
   if (window.Grin && Grin.paintIcons) { Grin.paintIcons($('#lista-resumo')); Grin.paintIcons(document.querySelector(`tr[data-linha="${i}"]`)); }
 }
+// o texto da entrada em uso: o do arquivo lido ou o digitado
+const textoLista = () => (UI.entrada === 'arquivo' ? UI.lista.arquivoTexto : UI.lista.texto);
+function atualizarConta() {
+  const { cnpjs, invalidos } = extrairCNPJs(textoLista());
+  const c = $('#lista-conta'), b = $('[data-acao="buscar-lista"]');
+  if (!c || !b) return;
+  c.innerHTML = htmlConta(cnpjs, invalidos);
+  b.disabled = !cnpjs.length; b.lastChild.textContent = `Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}`;
+}
 const htmlConta = (cnpjs, invalidos) => cnpjs.length || invalidos.length
   ? `${plural(cnpjs.length, 'CNPJ válido', 'CNPJs válidos')}${invalidos.length ? `; ${plural(invalidos.length, 'inválido fica', 'inválidos ficam')} de fora` : ''}. Repetidos contam uma vez.`
   : 'Nenhum CNPJ ainda.';
@@ -4565,7 +4580,19 @@ function lerSalvos() {
   UI.lendoSalvos = true;
   BANCO.todos().then((l) => { UI.salvos = l.sort((a, b) => b.criada.localeCompare(a.criada)); })
     .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: os salvos não podem ser lidos.', 'warn'); })
-    .finally(() => { UI.lendoSalvos = false; if (rotaAtual() === '#/scraper/cnpj') render(); });
+    .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/scraper/')) renderAqui(); else renderNav(); });
+}
+function telaSalvas(tipo) {
+  lerSalvos();
+  const lista = tipo === 'lista', n = (UI.salvos || []).filter((s) => s.tipo === tipo).length;
+  const cab = cabecalho({
+    trilha: `<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">${lista ? 'Listas salvas' : 'Empresas salvas'}</span>`,
+    titulo: lista ? 'Listas salvas' : 'Empresas salvas',
+    desc: UI.salvos === null ? '' : n ? `${plural(n, lista ? 'lista guardada' : 'empresa guardada', lista ? 'listas guardadas' : 'empresas guardadas')} neste navegador.` : '',
+    acoes: `<a class="btn primary" href="#/scraper/cnpj" data-acao="ir-busca" data-modo="${lista ? 'lista' : 'um'}"><i data-icon="${lista ? 'plus' : 'search'}"></i>${lista ? 'Nova lista' : 'Buscar CNPJ'}</a>`,
+  });
+  const corpo = n ? htmlSalvos(tipo, true) : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${lista ? 'list' : 'building'}"></i></span><h3>${UI.salvos === null ? 'Lendo' : lista ? 'Sem listas salvas' : 'Sem empresas salvas'}</h3><p>${lista ? 'Uma lista buscada no Scraper vem para cá ao Salvar.' : 'A ficha de um CNPJ vem para cá ao Salvar.'}</p></div>`;
+  return cab + `<main class="page-content">${corpo}</main>`;
 }
 function htmlSalvos(tipo, semTitulo = false) {
   lerSalvos();
@@ -4584,7 +4611,7 @@ function htmlSalvos(tipo, semTitulo = false) {
       <td><div class="row">${botaoBaixar(s.id, { xs: true })}<button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
     </tr>`;
   }).join('');
-  return `<section class="salvos"${semTitulo ? ' aria-label="Listas salvas"' : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>`}
+  return `<section class="salvos"${semTitulo ? ` aria-label="${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'}"` : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>`}
     <div class="lista-tabela"><div class="table-wrap"><table class="table">
     <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : 'CNPJ'}</th><th scope="col">Situação</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
     <tbody>${linhas}</tbody></table></div></div></section>`;
@@ -4649,7 +4676,7 @@ async function buscarUm() {
 }
 async function lerArquivo(arq) {
   if (!arq) return;
-  try { UI.lista.texto = await textoDoArquivo(arq); UI.lista.arquivo = arq.name; }
+  try { UI.lista.arquivoTexto = await textoDoArquivo(arq); UI.lista.arquivo = arq.name; }
   catch (e) { aviso(e.message || 'Não foi possível ler o arquivo.', 'warn'); }
   render();
 }
@@ -4678,7 +4705,7 @@ const ACOES = {
     location.hash = '#/dorks';
   },
   'buscar-lista': () => {
-    const { cnpjs } = extrairCNPJs(UI.lista.texto);
+    const { cnpjs } = extrairCNPJs(textoLista());
     if (!cnpjs.length) return;
     Object.assign(UI.lista, { itens: cnpjs.map((cnpj) => ({ cnpj, estado: 'fila' })), salvoId: null, nome: '', nova: false });
     rodarLista(true);
@@ -4687,9 +4714,11 @@ const ACOES = {
   'continuar-lista': () => rodarLista(),
   'nova-lista': async () => {
     if (!UI.lista.salvoId && UI.lista.itens.some((x) => x.ficha) && !(await confirmar('Começar outra lista?', 'Esta lista não foi salva e vai sair da tela.', 'Começar outra'))) return;
-    trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', itens: [], salvoId: null, nome: '', nova: true }); UI.surgir = true; render(); UI.surgir = false; });
+    trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '', nova: true }); UI.surgir = true; render(); UI.surgir = false; });
   },
-  'cancelar-lista': () => trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', nova: false }); render(); }),
+  // o tabs.js do Grin troca a aba; aqui só a contagem e o botão passam a valer para a entrada escolhida
+  entrada: (el) => { UI.entrada = el.dataset.entrada; atualizarConta(); },
+  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); location.hash = '#/scraper/cnpj'; },
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
     Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
@@ -4706,7 +4735,7 @@ const ACOES = {
   'abrir-salvo': (el) => {
     const s = salvoPorId(el.dataset.id); if (!s) return;
     if (s.tipo === 'lista') {
-      Object.assign(UI.lista, { texto: '', arquivo: '', salvoId: s.id, nome: s.nome, itens: s.itens.map((x) => ({ ...x, estado: x.ficha ? 'ok' : 'erro' })) });
+      Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', salvoId: s.id, nome: s.nome, itens: s.itens.map((x) => ({ ...x, estado: x.ficha ? 'ok' : 'erro' })) });
       if (s.grupos) { UI.grupos = new Set(s.grupos); gravarGrupos(); }
       UI.modo = 'lista';
     } else {
@@ -4725,7 +4754,7 @@ const ACOES = {
     try { await BANCO.apagar(s.id); } catch (e) { aviso('Não foi possível excluir.', 'warn'); return; }
     if (UI.lista.salvoId === s.id) UI.lista.salvoId = null;
     if (UI.cnpj.salvoId === s.id) UI.cnpj.salvoId = null;
-    UI.salvos = UI.salvos.filter((x) => x.id !== s.id); render(); aviso('Excluído.');
+    UI.salvos = UI.salvos.filter((x) => x.id !== s.id); renderAqui(); aviso('Excluído.');
   },
   'copiar-dork': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].dork, 'Dork copiado.'),
   'copiar-link': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].url, 'Link copiado.'),
@@ -4760,10 +4789,7 @@ document.addEventListener('input', (ev) => {
   if (ev.target.id === 'cnpj') { UI.cnpj.entrada = ev.target.value; return; }
   if (ev.target.id === 'lista-texto') {
     // só a contagem e o botão mudam: o campo fica, para não perder o foco
-    UI.lista.texto = ev.target.value; UI.lista.arquivo = '';
-    const { cnpjs, invalidos } = extrairCNPJs(UI.lista.texto);
-    $('#lista-conta').innerHTML = htmlConta(cnpjs, invalidos);
-    const b = $('[data-acao="buscar-lista"]'); b.disabled = !cnpjs.length; b.lastChild.textContent = `Buscar ${cnpjs.length ? plural(cnpjs.length, 'CNPJ', 'CNPJs') : 'CNPJs'}`;
+    UI.lista.texto = ev.target.value; atualizarConta();
     return;
   }
   const campo = ev.target.dataset && ev.target.dataset.campo;
@@ -4780,6 +4806,7 @@ window.addEventListener('hashchange', () => trocarSuave(() => { render(); window
 function iniciar() {
   $('#lat-ver').textContent = VERSAO_APP;
   pintarGrupos();
+  lerSalvos();
   $('#assinatura').innerHTML = `<b>Webb ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a></span>`;
   render();
 }

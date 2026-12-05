@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.9.0] - 2026-12-05
+### Mudado
+- Os salvos saíram da tela de busca: ficam em Empresas salvas e Listas salvas, subitens do Scraper na barra lateral, com a contagem.
+- Aba Lista: duas abas, Arquivo e Digitar, uma entrada por vez, sem cartão nem título.
+
 ## [0.8.0] - 2026-12-05
 ### Mudado
 - Aba Lista no desenho das Listas do Vezen: com listas salvas, mostra as salvas e o botão Nova lista; a importação é um cartão só, com o arquivo e os CNPJs colados lado a lado e a busca no rodapé.
