@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.17.0] - 2026-12-05
+### Adicionado
+- Cartão Sanções: CEIS, CNEP, CEPIM e acordos de leniência da CGU, com o órgão, o período e se o impedimento ainda vale; selo e colunas na lista e no Excel. Os cadastros vêm dos arquivos de download livre do Portal da Transparência, sem chave, atualizados pela tarefa semanal.
+- Ajuda > Dados públicos mostra também a data das sanções.
+
 ## [0.16.0] - 2026-12-05
 ### Adicionado
 - Colômbia, fonte NIT: registro mercantil (RUES), receita das demonstrações entregues à Supersociedades, consolidada e separada em colunas próprias, e contratos públicos (SECOP II), pelos dados abertos do governo da Colômbia. Salvar em Empresas salvas e baixar em Excel ou JSON.

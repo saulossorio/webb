@@ -3855,7 +3855,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.16.0';
+const VERSAO_APP = '0.17.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4055,7 +4055,7 @@ function classificarSituacao(d, cvm) {
 }
 
 // Organiza a resposta bruta em seções de campos { rotulo, valor }, mais as tabelas de CNAEs, sócios e regime.
-function organizarFicha(d, cvm, cvmLido, financeiro) {
+function organizarFicha(d, cvm, cvmLido, financeiro, sancoes) {
   const end = [
     [d.descricao_tipo_de_logradouro, d.logradouro].filter(Boolean).join(' '),
     d.numero, d.complemento,
@@ -4125,6 +4125,7 @@ function organizarFicha(d, cvm, cvmLido, financeiro) {
     cnpj: soDigitos(d.cnpj), razao: d.razao_social || '', fantasia: d.nome_fantasia || '', situacao: classificarSituacao(d, cvm),
     municipio: d.municipio || '', uf: d.uf || '', porte: titulo(d.porte), secoes, cnaes, socios, regime,
     financeiro: financeiro || null, // null: a empresa não está nas bases abertas de demonstrações
+    sancoes: sancoes === undefined ? undefined : sancoes, // null: arquivo de sanções não lido
   };
 }
 
@@ -4143,6 +4144,24 @@ function financeiroDe(rec, bc, cnpj) {
   }
   return null;
 }
+// Sanções da CGU (dados/sancoes.json, gerado toda semana por tools/sancoes-cgu.cjs): os registros do CNPJ e de outros
+// estabelecimentos da mesma empresa (mesma raiz). Vigente: impedimento (inidoneidade, suspensão, proibição de contratar,
+// CEPIM) com data final de hoje em diante ou sem data final. Multa e publicação da decisão não impedem: ficam como aplicadas.
+// Tom: vermelho com impedimento vigente; amarelo com sanção aplicada, encerrada ou acordo de leniência.
+function sancoesDe(base, cnpj, hoje = new Date().toISOString().slice(0, 10)) {
+  if (!base || !base.empresas) return null;
+  if (!base._raiz) { base._raiz = {}; for (const k of Object.keys(base.empresas)) (base._raiz[k.slice(0, 8)] = base._raiz[k.slice(0, 8)] || []).push(k); }
+  const d = soDigitos(cnpj).padStart(14, '0');
+  const impede = (x) => x.c === 'CEPIM' || /inidone|impediment|suspens|proibi/i.test(x.cat || '');
+  const itens = (base._raiz[d.slice(0, 8)] || []).flatMap((k) => base.empresas[k].map((x) => ({ ...x, cnpj: k, vigente: x.c !== 'Leniência' && impede(x) && (!x.fim || x.fim >= hoje), aplicada: x.c !== 'Leniência' && !impede(x) && (!x.fim || x.fim >= hoje) })));
+  itens.sort((a, b) => b.vigente - a.vigente || String(b.ini).localeCompare(String(a.ini)));
+  const vig = itens.filter((x) => x.vigente).length;
+  const selo = vig ? { tom: 'crit', rotulo: `Sancionada: ${vig === 1 ? '1 sanção vigente' : vig + ' sanções vigentes'}` }
+    : itens.length ? { tom: 'warn', rotulo: itens.some((x) => x.aplicada) ? 'Com multa ou sanção aplicada' : itens.some((x) => x.c === 'Leniência') ? 'Acordo de leniência' : 'Sanção encerrada' }
+      : { tom: 'ok', rotulo: 'Sem sanções' };
+  return { atualizado: base.atualizado || '', listas: base.listas || {}, itens, vigentes: vig, selo };
+}
+
 // R$ 497,5 bi; R$ 12,3 mi; R$ 850 mil
 function fmtCompacto(v) {
   const a = Math.abs(v), f = (x, u) => `R$ ${x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u}`;
@@ -4272,7 +4291,7 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4426,8 +4445,8 @@ function lerDados(nome) {
   return DADOS[nome];
 }
 async function fichaDe(bruto) {
-  const [b, rec, bc] = await Promise.all([lerDados('situacao-cvm'), lerDados('receitas-cvm'), lerDados('receitas-ifdata')]);
-  return organizarFicha(bruto, cvmDe(b, bruto.cnpj), !!b, financeiroDe(rec, bc, bruto.cnpj));
+  const [b, rec, bc, sa] = await Promise.all([lerDados('situacao-cvm'), lerDados('receitas-cvm'), lerDados('receitas-ifdata'), lerDados('sancoes')]);
+  return organizarFicha(bruto, cvmDe(b, bruto.cnpj), !!b, financeiroDe(rec, bc, bruto.cnpj), sancoesDe(sa, bruto.cnpj));
 }
 
 /* Consulta de um CNPJ, com a reserva e nova tentativa quando a base pede calma */
@@ -4470,7 +4489,7 @@ async function textoDoArquivo(arq) {
 /* Dados buscados: grupos que a pessoa marca (todos por padrão). Valem para a ficha, as colunas da lista e o Excel.
    CNPJ e razão social sempre entram. A base devolve a ficha inteira numa consulta só: desmarcar não deixa a busca mais rápida. */
 const GRUPOS = [
-  { id: 'situacao', rot: 'Situação' }, { id: 'financeiro', rot: 'Dados financeiros' }, { id: 'identificacao', rot: 'Identificação' }, { id: 'inscricoes', rot: 'Inscrições estaduais' }, { id: 'endereco', rot: 'Endereço' },
+  { id: 'situacao', rot: 'Situação' }, { id: 'sancoes', rot: 'Sanções' }, { id: 'financeiro', rot: 'Dados financeiros' }, { id: 'identificacao', rot: 'Identificação' }, { id: 'inscricoes', rot: 'Inscrições estaduais' }, { id: 'endereco', rot: 'Endereço' },
   { id: 'contato', rot: 'Contato' }, { id: 'simples', rot: 'Simples e MEI' }, { id: 'regime', rot: 'Regime tributário' },
   { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' }, { id: 'grupo', rot: 'Grupo econômico' }, { id: 'diarios', rot: 'Diários oficiais' },
 ];
@@ -4491,6 +4510,8 @@ const COLUNAS = [
   { g: 'situacao', t: 'Situação na Receita', l: 14, v: (f) => f.situacao.receita || f.situacao.rotulo },
   { g: 'situacao', t: 'Situação especial', l: 20, v: (f) => campoF(f, 'situacao', 'Situação especial') },
   { g: 'situacao', t: 'Situação na CVM', l: 30, v: (f) => campoF(f, 'situacao', 'Situação na CVM') },
+  { g: 'sancoes', t: 'Sanções', l: 30, v: (f) => (f.sancoes ? f.sancoes.selo.rotulo : ''), h: (f) => (f.sancoes ? badgeSituacao({ ...f.sancoes.selo, receita: '' }) : '<span class="text-secondary">Sem dado</span>') },
+  { g: 'sancoes', t: 'Sanções vigentes', l: 50, v: (f) => (f.sancoes ? f.sancoes.itens.filter((x) => x.vigente).map((x) => `${x.c}: ${x.cat} (${x.org})`).join('; ') : '') },
   { g: 'financeiro', t: 'Receita líquida', tipo: 'rs', l: 18, v: (f) => (f.financeiro ? f.financeiro.anos[0].v : ''), h: (f) => (f.financeiro ? `${esc(fmtCompacto(f.financeiro.anos[0].v))} <small class="text-secondary">${f.financeiro.anos[0].ano}</small>` : '<span class="text-secondary">Sem dado aberto</span>') },
   { g: 'financeiro', t: 'Ano da receita', tipo: 'ano', l: 10, v: (f) => (f.financeiro ? f.financeiro.anos[0].ano : '') },
   { g: 'financeiro', t: 'Receita líquida, ano anterior', tipo: 'rs', l: 18, v: (f) => (f.financeiro && f.financeiro.anos[1] ? f.financeiro.anos[1].v : '') },
@@ -4828,6 +4849,19 @@ function htmlUm() {
 
 /* A ficha abre na gaveta do Grin (<dialog class="drawer">, que entra deslizando), por cima da tela: da busca,
    de uma linha da lista ou de uma empresa salva. Nada se acumula embaixo do buscador. */
+// Cartão Sanções: CEIS, CNEP, CEPIM e acordos de leniência da CGU, com o órgão, as datas e se ainda vale
+function htmlSancoes(f) {
+  const sa = f.sancoes;
+  const fonte = '<a href="https://portaldatransparencia.gov.br/sancoes" target="_blank" rel="noopener">CGU, Portal da Transparência (CEIS, CNEP, CEPIM e acordos de leniência)</a>';
+  const cab = (desc) => `<header class="card-header"><div><h3 class="card-title">Sanções</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}<p class="card-description fonte"><i data-icon="database"></i>Fonte: ${fonte}</p></div></header>`;
+  if (sa === undefined) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Ficha salva antes das sanções. Uma nova busca do CNPJ traz as sanções.</p></div></article>`;
+  if (!sa) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">O arquivo de sanções não pôde ser lido.</p></div></article>`;
+  const desc = `Cadastros de ${esc(fmtData(sa.atualizado))}. Inclui sanções de órgãos federais, estaduais e municipais.`;
+  if (!sa.itens.length) return `<article class="card">${cab(desc)}<div class="card-body"><p>${badgeSituacao({ ...sa.selo, receita: '' })} Nenhum registro deste CNPJ nem de outros estabelecimentos da mesma empresa.</p></div></article>`;
+  const linhas = sa.itens.map((x) => `<tr><td>${x.vigente ? '<span class="badge crit"><i data-icon="alert-circle"></i>Vigente</span>' : x.aplicada ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Aplicada</span>' : x.c === 'Leniência' ? `<span class="badge">${esc(x.sit || 'Acordo')}</span>` : '<span class="badge">Encerrada</span>'}</td><td class="quebra"><b>${esc(x.c)}</b> · ${esc(x.cat)}${x.multa ? ` de ${esc(fmtMoeda(x.multa))}` : ''}<br><small class="text-secondary">${esc(x.org)}${x.esf ? ' · ' + esc(frase(x.esf)) : ''}${x.uf ? ' · ' + esc(x.uf) : ''}${x.cnpj !== f.cnpj ? ' · CNPJ ' + esc(formatarCNPJ(x.cnpj)) : ''}</small></td><td>${esc(fmtData(x.ini))}${x.fim ? ' a ' + esc(fmtData(x.fim)) : ''}</td></tr>`).join('');
+  return `<article class="card">${cab(desc)}<div class="card-body"><p>${badgeSituacao({ ...sa.selo, receita: '' })}</p><table class="table"><thead><tr><th scope="col">Situação</th><th scope="col">Cadastro, tipo e órgão</th><th scope="col">Período</th></tr></thead><tbody>${linhas}</tbody></table></div></article>`;
+}
+
 // Cartão Dados financeiros: a receita líquida por ano, com a fonte e o documento. Sem dado aberto (empresa fechada, ou
 // ficha salva antes da 0.10.0), indica a busca pelos dorks, com o atalho para o Dork Builder.
 function htmlFinanceiro(f) {
@@ -4985,6 +5019,7 @@ function htmlFicha(f, fonte) {
     </div>
     <div class="drawer-body ficha">
       ${['situacao'].filter(temGrupo).map((id) => cartao(sec[id].titulo, (id === 'contato' ? dl(sec[id].campos).replace(/<\/dl>$/, htmlExtrasSite(f) + '</dl>') : dl(sec[id].campos)) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
+      ${temGrupo('sancoes') ? htmlSancoes(f) : ''}
       ${temGrupo('financeiro') ? htmlFinanceiro(f) : ''}
       ${['identificacao', 'endereco', 'contato', 'simples'].filter(temGrupo).map((id) => cartao(sec[id].titulo, (id === 'contato' ? dl(sec[id].campos).replace(/<\/dl>$/, htmlExtrasSite(f) + '</dl>') : dl(sec[id].campos)) + (id === 'endereco' ? mapa : ''), '', id)).join('')}
       ${temGrupo('grupo') ? htmlGrupo(f) : ''}
@@ -5193,6 +5228,7 @@ function confirmar(titulo, texto, rotulo) {
 const ARQUIVOS_DADOS = [
   { nome: 'receitas-cvm', titulo: 'Receita das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia', 'companhias'), quando: 'As companhias entregam as demonstrações anuais até 31 de março; algumas corrigem em abril e maio.' },
   { nome: 'receitas-ifdata', titulo: 'Receita dos bancos e financeiras', fonte: '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>', conta: (d) => plural(Object.keys(d.inst || {}).length, 'instituição', 'instituições'), quando: 'Cada semestre sai uns três meses depois do fechamento (junho e dezembro).' },
+  { nome: 'sancoes', titulo: 'Sanções de empresas', fonte: '<a href="https://portaldatransparencia.gov.br/download-de-dados" target="_blank" rel="noopener">CGU, Portal da Transparência: CEIS, CNEP, CEPIM e acordos de leniência</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'empresa com registro', 'empresas com registro'), quando: 'A CGU atualiza os cadastros todos os dias; a tarefa traz a versão da semana.' },
   { nome: 'situacao-cvm', titulo: 'Situação das companhias na CVM', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-cad" target="_blank" rel="noopener">CVM, cadastro de companhias abertas</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia fora da fase operacional normal', 'companhias fora da fase operacional normal'), quando: 'Muda a qualquer momento (recuperação judicial, falência, liquidação).' },
 ];
 const URL_TAREFA = 'https://github.com/saulossorio/webb/actions/workflows/dados.yml';
@@ -5215,7 +5251,7 @@ function telaAjudaDados() {
         <tbody>${linhas}</tbody></table></div></div>
     </section>
     <section aria-labelledby="t-auto"><h2 class="secao-titulo" id="t-auto">Atualização automática</h2>
-      <p>Toda segunda-feira às 6:00 (horário de Brasília), o GitHub roda a tarefa Dados públicos nos servidores dele: baixa as três fontes, grava só o que mudou e publica o site. Não depende de nenhuma pessoa, de IA nem de computador ligado.</p>
+      <p>Toda segunda-feira às 6:00 (horário de Brasília), o GitHub roda a tarefa Dados públicos nos servidores dele: baixa as fontes, grava só o que mudou e publica o site. Não depende de nenhuma pessoa, de IA nem de computador ligado.</p>
       <p>Se uma fonte estiver fora do ar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório. Na segunda seguinte, a tarefa tenta de novo.</p>
     </section>
     <section aria-labelledby="t-mao"><h2 class="secao-titulo" id="t-mao">Atualização à mão</h2>
@@ -5230,6 +5266,7 @@ function telaAjudaDados() {
       <pre class="ajuda-cmd"><code>node tools/receitas-cvm.cjs
 node tools/receitas-ifdata.cjs
 node tools/situacao-cvm.cjs
+node tools/sancoes-cgu.cjs
 git add dados && git commit -m "Dados públicos atualizados" && git push</code></pre>
       <button type="button" class="btn" data-acao="copiar-comandos"><i data-icon="copy"></i>Copiar comandos</button>
       <p class="secao-desc">Cada comando informa quantas empresas leu. Com a fonte fora do ar, o comando termina com erro e o arquivo antigo fica como está.</p>

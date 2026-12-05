@@ -166,6 +166,23 @@ t('Colômbia: NIT, RUES e Supersociedades', () => {
   assert.strictEqual(M.organizarNIT('1', [{ razon_social: 'X SAS EN LIQUIDACION', estado_matricula: 'ACTIVA' }], [], null).situacao.rotulo, 'Em liquidação');
 });
 
+t('sanções da CGU: vigente, encerrada e outro estabelecimento', () => {
+  const base = { atualizado: '2026-12-04', empresas: {
+    11222333000181: [{ c: 'CEIS', cat: 'Suspensão', ini: '2025-01-01', fim: '2027-01-01', org: 'Prefeitura' }],
+    11222333000262: [{ c: 'CNEP', cat: 'Multa', ini: '2020-01-01', fim: '2021-01-01', org: 'CGU' }],
+    99888777000100: [{ c: 'Leniência', cat: 'Acordo de leniência', sit: 'Cumprido', ini: '2017-01-01', fim: '2019-01-01', org: 'CGU' }] } };
+  const s = M.sancoesDe(base, '11222333000181', '2026-12-05');
+  assert.strictEqual(s.itens.length, 2, 'a filial entra pela raiz');
+  assert.strictEqual(s.vigentes, 1);
+  assert.strictEqual(s.selo.tom, 'crit');
+  assert.strictEqual(M.sancoesDe(base, '99888777000100', '2026-12-05').selo.rotulo, 'Acordo de leniência');
+  const multa = M.sancoesDe({ empresas: { 55666777000100: [{ c: 'CNEP', cat: 'Multa', ini: '2025-08-04', fim: '' }] } }, '55666777000100', '2026-12-05');
+  assert.strictEqual(multa.vigentes, 0, 'multa sem data final não é impedimento vigente');
+  assert.strictEqual(multa.selo.tom, 'warn');
+  assert.strictEqual(M.sancoesDe(base, '12345678000100').selo.tom, 'ok');
+  assert.strictEqual(M.sancoesDe(null, '12345678000100'), null);
+});
+
 t('ficha organizada', () => {
   const f = M.organizarFicha(require('./dados/ficha-ficticia.json'));
   const campo = (s, r) => f.secoes.find((x) => x.id === s).campos.find((c) => c.rotulo === r).valor;

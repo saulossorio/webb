@@ -147,7 +147,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 ### Com chave grátis (cada pessoa digita a sua)
 
-8. **Portal da Transparência:** um selo de riscos na ficha (CEIS, CNEP, CEPIM, CEAF, acordo de leniência) e os contratos federais.
+8. **Feito na 0.17.0, sem chave (arquivos de download livre). Portal da Transparência:** um selo de riscos na ficha (CEIS, CNEP, CEPIM, CEAF, acordo de leniência) e os contratos federais.
 9. **Chile (CMF, Mercado Público) e México (DENUE):** cadastro, porte e compras públicas.
 10. **Buscador com API (Serper ou SerpApi)** para rodar os dorks dentro do Webb e mostrar os resultados, em vez de só abrir o Google.
 

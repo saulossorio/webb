@@ -1,6 +1,6 @@
 # Atualiza os dados públicos do Webb toda segunda às 6:00 (horário de Brasília), nos servidores do GitHub,
-# sem depender de ninguém: receita das companhias abertas (CVM), receita dos bancos (Banco Central, IF.data)
-# e situação das companhias na CVM. Só grava quando algum número mudou. Se uma fonte falhar, as outras seguem
+# sem depender de ninguém: receita das companhias abertas (CVM), receita dos bancos (Banco Central, IF.data),
+# situação das companhias na CVM e sanções de empresas (CGU). Só grava quando algum número mudou. Se uma fonte falhar, as outras seguem
 # e o arquivo dela fica como estava; o GitHub avisa o dono do repositório por e-mail.
 # Também roda à mão: Actions > Dados públicos > Run workflow. Ou no computador, veja README.md.
 name: Dados públicos
@@ -30,6 +30,10 @@ jobs:
         id: situacao
         run: node tools/situacao-cvm.cjs
         continue-on-error: true
+      - name: Sanções de empresas (CGU)
+        id: sancoes
+        run: node tools/sancoes-cgu.cjs
+        continue-on-error: true
       - name: Publicar se mudou
         run: |
           git add dados/
@@ -38,7 +42,7 @@ jobs:
           git push
       # se alguma fonte falhou, a tarefa termina com erro depois de publicar o resto: assim o GitHub manda o e-mail
       - name: Avisar se alguma fonte falhou
-        if: steps.cvm.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.situacao.outcome == 'failure'
+        if: steps.cvm.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.situacao.outcome == 'failure' || steps.sancoes.outcome == 'failure'
         run: |
-          echo "Falhou: CVM=${{ steps.cvm.outcome }} Banco Central=${{ steps.ifdata.outcome }} Situação=${{ steps.situacao.outcome }}"
+          echo "Falhou: CVM=${{ steps.cvm.outcome }} Banco Central=${{ steps.ifdata.outcome }} Situação=${{ steps.situacao.outcome }} Sanções=${{ steps.sancoes.outcome }}"
           exit 1

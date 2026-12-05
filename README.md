@@ -18,6 +18,7 @@ O Webb usa três arquivos gerados a partir de dados abertos:
 | `dados/receitas-cvm.json` | Receita líquida anual das companhias abertas, com o link do documento | CVM, demonstrações financeiras padronizadas (DFP) |
 | `dados/receitas-ifdata.json` | Receita anual de bancos e financeiras | Banco Central, IF.data |
 | `dados/situacao-cvm.json` | Companhias em recuperação judicial, falência ou liquidação | CVM, cadastro de companhias abertas |
+| `dados/sancoes.json` | Empresas no CEIS, CNEP, CEPIM e acordos de leniência | CGU, Portal da Transparência (download de dados) |
 
 ### Atualização automática
 
@@ -36,6 +37,7 @@ cd webb
 node tools/receitas-cvm.cjs      # receita das companhias abertas (CVM); aceita o número de anos: node tools/receitas-cvm.cjs 5
 node tools/receitas-ifdata.cjs   # receita dos bancos (Banco Central)
 node tools/situacao-cvm.cjs      # situação das companhias na CVM
+node tools/sancoes-cgu.cjs       # sanções de empresas (CGU)
 git add dados && git commit -m "Dados públicos atualizados" && git push
 ```
 Cada comando diz quantas empresas leu. Se uma fonte estiver fora do ar, o comando termina com erro e o arquivo antigo fica como está.
