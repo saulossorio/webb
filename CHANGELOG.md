@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.20.0] - 2026-12-05
+### Adicionado
+- Scraper > LinkedIn: cola-se o endereço de um perfil e a ficha traz cargo e empresa atuais, contato, último post e posts recentes, experiência, formação, sobre, seguidores, idiomas, aptidões e certificações. Salvar, baixar em Excel ou JSON e Perfis salvos, embaixo de Scraper.
+- Extensão Webb · LinkedIn (`extensao/`, versão 0.1.0): lê o perfil sem abrir o LinkedIn. Sem sessão, a página pública; com "Usar minha sessão do LinkedIn" ligado, o perfil completo e o contato. `tools/empacotar-extensao.cjs` gera o `assets/webb-linkedin.zip`.
+- Ajuda > Extensão do LinkedIn: o que faz, como instalar e o que acessa.
+### Alterado
+- Scraper deixa de ser "Em breve" na barra.
+
 ## [0.19.3] - 2026-12-05
 ### Alterado
 - `AGENTS.md`: a ordem do que falta acompanha o plano (PGFN, trabalho escravo e IBAMA como secundários).

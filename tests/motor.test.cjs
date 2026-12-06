@@ -215,4 +215,47 @@ t('ficha organizada', () => {
   assert.ok(M.fichaTexto(f).includes('QUADRO DE SÓCIOS'));
 });
 
+t('LinkedIn: página pública', () => {
+  const r = require('./dados/linkedin-publico.json');
+  const f = M.organizarPerfil(r);
+  assert.strictEqual(f.nome, 'Marina Teste');
+  assert.strictEqual(f.headline, 'Diretora Financeira na Norte Sul Eventos');
+  assert.strictEqual(f.atual.length, 2);
+  assert.strictEqual(JSON.stringify([f.atual[0].cargo, f.atual[0].empresa, f.atual[0].inicio]), JSON.stringify(['Diretora Financeira', 'Norte Sul Eventos', '03/2022']), 'cargo atual na ordem de jobTitle');
+  assert.strictEqual(f.atual[1].inicio, '2024');
+  const ant = f.experiencia.find((x) => !x.atual);
+  assert.strictEqual(JSON.stringify([ant.cargo, ant.empresa, M.liPeriodoTexto(ant)]), JSON.stringify(['', 'Banco Fictício', '01/2015 a 02/2022']), 'empresa anterior sem cargo');
+  assert.strictEqual(f.formacao.length, 1, 'formação separada das empresas anteriores');
+  assert.strictEqual(M.liPeriodoTexto(f.formacao[0]), '2008 a 2012');
+  assert.strictEqual(f.posts[0].data, '2026-12-01', 'posts do mais novo ao mais antigo');
+  assert.strictEqual(f.ultimoPost.data, '2026-12-01');
+  assert.strictEqual(f.posts.find((x) => x.curtidas).curtidas, 42);
+  assert.strictEqual(f.posts.find((x) => x.tipo === 'Post' && x.curtidas).texto, 'Resultado do trimestre publicado.');
+  assert.strictEqual(f.seguidores, 1234);
+  assert.strictEqual(f.sobre, 'Finanças\ne controladoria.');
+  assert.strictEqual(f.contato, null, 'sem sessão, sem contato');
+  assert.strictEqual(f.situacao.rotulo, 'Perfil público');
+});
+
+t('LinkedIn: com a sessão e com falhas', () => {
+  const r = JSON.parse(JSON.stringify(require('./dados/linkedin-publico.json')));
+  r.sessao = require('./dados/linkedin-sessao.json');
+  const f = M.organizarPerfil(r);
+  assert.strictEqual(f.experiencia[0].cargo, 'Diretora Financeira', 'atual primeiro');
+  assert.strictEqual(f.experiencia[1].cargo, 'Analista', 'cargo anterior vem pela sessão');
+  assert.strictEqual(f.formacao[0].curso, 'Bacharelado, Economia');
+  assert.strictEqual(JSON.stringify(f.contato.emails), JSON.stringify(['marina@exemplo.invalid']));
+  assert.strictEqual(f.contato.telefones[0].numero, '+55 11 0000-0000');
+  assert.strictEqual(JSON.stringify(f.habilidades), JSON.stringify(['Controladoria']), 'aptidões sem repetição');
+  assert.strictEqual(f.certificacoes[0].emissor, 'Instituto Exemplo');
+  assert.strictEqual(f.posts.length, 3, 'posts continuam vindo da página pública');
+  assert.strictEqual(f.situacao.rotulo, 'Perfil com a sessão');
+  // sessão recusada: fica a página pública, com o aviso
+  r.sessao = { erro: 'O LinkedIn recusou a sessão.' };
+  const g = M.organizarPerfil(r);
+  assert.ok(g.fontes.erroSessao && g.situacao.rotulo === 'Perfil público');
+  // página pública bloqueada e sem sessão: erro que sugere a sessão
+  assert.throws(() => M.organizarPerfil({ id: 'x', publico: { erro: 'O LinkedIn pediu login.', bloqueado: true }, sessao: null }), /Usar minha sessão/);
+});
+
 console.log(`motor: ${n} testes ok`);

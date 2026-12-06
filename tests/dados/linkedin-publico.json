@@ -1,0 +1,29 @@
+{
+  "id": "marina-teste-ficticia",
+  "buscado": "2026-12-05T20:00:00.000Z",
+  "publico": {
+    "url": "https://www.linkedin.com/in/marina-teste-ficticia/",
+    "titulo": "Marina Teste - Diretora Financeira na Norte Sul Eventos | LinkedIn",
+    "jsonld": [{ "@context": "http://schema.org", "@graph": [
+      { "@type": "DiscussionForumPosting", "datePublished": "2026-11-20T10:00:00.000Z", "text": "Resultado do trimestre   publicado.", "url": "https://www.linkedin.com/posts/marina-teste_1",
+        "interactionStatistic": { "@type": "InteractionCounter", "interactionType": "http://schema.org/LikeAction", "userInteractionCount": 42 },
+        "author": { "@type": "Person", "name": "Marina Teste", "url": "https://www.linkedin.com/in/marina-teste-ficticia" } },
+      { "@type": "Article", "datePublished": "2025-03-01T10:00:00.000+00:00", "headline": "Como fechamos o balanço", "url": "https://www.linkedin.com/pulse/marina-teste_2" },
+      { "@type": "DiscussionForumPosting", "datePublished": "2026-12-01T09:00:00.000Z", "text": "Novo cargo.", "url": "https://www.linkedin.com/posts/marina-teste_3" },
+      { "@context": "http://schema.org", "@type": "Person", "name": "Marina Teste",
+        "address": { "@type": "PostalAddress", "addressCountry": "BR", "addressLocality": "São Paulo, Brasil" },
+        "jobTitle": ["Diretora Financeira", "Conselheira"],
+        "worksFor": [
+          { "@type": "Organization", "name": "Norte Sul Eventos", "url": "https://www.linkedin.com/company/norte-sul-ficticia", "member": { "@type": "OrganizationRole", "startDate": "2022-03" }, "location": "São Paulo" },
+          { "@type": "Organization", "name": "Agro Cerrado", "member": { "@type": "OrganizationRole", "startDate": 2024 } } ],
+        "alumniOf": [
+          { "@type": "Organization", "name": "Banco Fictício", "member": { "@type": "OrganizationRole", "startDate": "2015-01", "endDate": "2022-02" } },
+          { "@type": "EducationalOrganization", "name": "Universidade Exemplo", "member": { "@type": "OrganizationRole", "startDate": 2008, "endDate": 2012 } } ],
+        "knowsLanguage": [{ "@type": "Language", "name": "Inglês" }],
+        "awards": [],
+        "description": "Finanças<br>e controladoria.",
+        "interactionStatistic": { "@type": "InteractionCounter", "interactionType": "https://schema.org/FollowAction", "name": "Follows", "userInteractionCount": 1234 } }
+    ] }]
+  },
+  "sessao": null
+}

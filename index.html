@@ -3744,6 +3744,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .fontes .action-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .busca-cnpj { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; max-width: 560px; }
 .busca-cnpj .field { flex: 1 1 260px; }
+.ext-estado { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-4); }
+.li-sessao { max-width: 560px; margin-top: var(--space-5); }
+.li-sessao .field-hint { margin: var(--space-1) 0 0; }
+.li-sobre { white-space: pre-line; margin: 0; }
+.ficha .alert { margin-bottom: var(--space-3); }
 .gaveta-ficha { width: min(640px, calc(100vw - 24px)); } /* a ficha tem tabelas: a gaveta do Grin (480 px) fica mais larga só aqui */
 .gaveta-ficha .drawer-heading > span:last-child { margin-top: var(--space-1); }
 .ficha { gap: var(--space-4); }
@@ -3840,6 +3845,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   <div class="popover appearance" id="painel-aparencia" data-appearance></div>
   <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
     <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
+    <a class="menu-item" href="#/ajuda/extensao"><i data-icon="aranha"></i><span class="menu-label">Extensão do LinkedIn</span></a>
     <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
     <div class="help-about" id="assinatura"></div>
   </div>
@@ -3857,7 +3863,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.19.3';
+const VERSAO_APP = '0.20.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4337,7 +4343,108 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-if (typeof module !== 'undefined') module.exports = { dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+/* LinkedIn (Scraper): organiza o que a extensão Webb · LinkedIn traz.
+   Página pública: o JSON-LD do schema.org que o LinkedIn publica no perfil. Person.worksFor são os cargos atuais, na
+   mesma ordem de Person.jobTitle; Person.alumniOf mistura formação (EducationalOrganization) e empresas anteriores
+   (Organization, sem o cargo); os posts são DiscussionForumPosting e os artigos, Article.
+   Sessão: as respostas da API do próprio site (perfil, contato, aptidões), lidas pelo tipo ($type) de cada objeto. */
+const liPeriodo = (v) => { const m = String(v ?? '').match(/^(\d{4})(?:-(\d{2}))?/); return m ? (m[2] ? `${m[2]}/${m[1]}` : m[1]) : ''; };
+const liDataV = (o) => (o && o.year ? (o.month ? `${String(o.month).padStart(2, '0')}/${o.year}` : String(o.year)) : '');
+const liOrdem = (s) => { const m = String(s || '').match(/^(?:(\d{2})\/)?(\d{4})$/); return m ? +m[2] * 100 + (+m[1] || 0) : 0; };
+const liTexto = (s) => String(s ?? '').replace(/<br\s*\/?>/gi, '\n').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+const liContador = (s, re) => { const x = [].concat(s || []).find((i) => re.test(String(i.interactionType || '') + String(i.name || ''))); return x ? +x.userInteractionCount || 0 : null; };
+function liPeriodoTexto(x) {
+  if (x.atual) return x.inicio ? `desde ${x.inicio}` : 'atual';
+  return x.inicio && x.fim ? (x.inicio === x.fim ? x.inicio : `${x.inicio} a ${x.fim}`) : x.inicio ? `desde ${x.inicio}` : x.fim ? `até ${x.fim}` : '';
+}
+function perfilPublico(pub) {
+  const nos = [];
+  (pub.jsonld || []).forEach((b) => (b && b['@graph'] ? b['@graph'] : [b]).forEach((n) => n && nos.push(n)));
+  const p = nos.find((n) => n['@type'] === 'Person') || {};
+  const tipo = (a) => [].concat(a['@type'] || '').join(' ');
+  const titulos = [].concat(p.jobTitle || []);
+  const atuais = (p.worksFor || []).map((w, i) => ({ cargo: liTexto(titulos[i]), empresa: liTexto(w.name), url: w.url || '', local: w.location || '', inicio: liPeriodo(w.member && w.member.startDate), fim: '', atual: true }));
+  const alumni = p.alumniOf || [];
+  const anteriores = alumni.filter((a) => !/Educational/.test(tipo(a))).map((a) => ({ cargo: '', empresa: liTexto(a.name), url: a.url || '', local: a.location || '', inicio: liPeriodo(a.member && a.member.startDate), fim: liPeriodo(a.member && a.member.endDate), atual: false }));
+  const formacao = alumni.filter((a) => /Educational/.test(tipo(a))).map((a) => ({ instituicao: liTexto(a.name), curso: '', url: a.url || '', inicio: liPeriodo(a.member && a.member.startDate), fim: liPeriodo(a.member && a.member.endDate) }));
+  const posts = nos.filter((n) => n['@type'] === 'DiscussionForumPosting' || n['@type'] === 'Article')
+    .map((n) => ({ tipo: n['@type'] === 'Article' ? 'Artigo' : 'Post', data: String(n.datePublished || '').slice(0, 10), texto: liTexto(n.headline || n.text).replace(/\s+/g, ' '), curtidas: liContador(n.interactionStatistic, /Like/i), url: n.url || '' }))
+    .sort((a, b) => b.data.localeCompare(a.data));
+  const t = String(pub.titulo || '').replace(/\s*\|\s*LinkedIn\s*$/i, '');
+  const headline = t.includes(' - ') ? t.slice(t.indexOf(' - ') + 3).trim() : '';
+  const end = p.address || {};
+  return {
+    nome: liTexto(p.name), headline, local: liTexto(end.addressLocality), pais: end.addressCountry || '', sobre: liTexto(p.description),
+    foto: (p.image && (p.image.contentUrl || p.image.url)) || '', seguidores: liContador(p.interactionStatistic, /Follow/i),
+    idiomas: [].concat(p.knowsLanguage || []).map((l) => liTexto(l && l.name ? l.name : l)).filter(Boolean),
+    premios: [].concat(p.awards || []).map(liTexto).filter(Boolean),
+    experiencia: [...atuais, ...anteriores], formacao, posts, url: p.url || pub.url || '',
+  };
+}
+function objetosV(j) {
+  const out = [];
+  const ver = (o) => { if (!o || typeof o !== 'object') return; if (Array.isArray(o)) { o.forEach(ver); return; } out.push(o); Object.values(o).forEach(ver); };
+  ver(j); return out;
+}
+const tipoV = (o, fim) => typeof o.$type === 'string' && o.$type.endsWith('.' + fim);
+const unicos = (l) => [...new Set(l.filter(Boolean))];
+function perfilSessao(ses) {
+  if (!ses || ses.erro) return null;
+  const objs = objetosV(ses.perfil), con = objetosV(ses.contato), hab = objetosV(ses.habilidades);
+  const per = (tp) => ({ inicio: liDataV(tp && tp.startDate), fim: liDataV(tp && tp.endDate) });
+  const experiencia = objs.filter((o) => tipoV(o, 'Position') && (o.title || o.companyName))
+    .map((o) => ({ cargo: liTexto(o.title), empresa: liTexto(o.companyName), url: '', local: o.locationName || '', ...per(o.timePeriod), atual: !(o.timePeriod && o.timePeriod.endDate), descricao: liTexto(o.description) }))
+    .sort((a, b) => (b.atual - a.atual) || liOrdem(b.inicio) - liOrdem(a.inicio));
+  const formacao = objs.filter((o) => tipoV(o, 'Education') && o.schoolName)
+    .map((o) => ({ instituicao: liTexto(o.schoolName), curso: [o.degreeName, o.fieldOfStudy].filter(Boolean).join(', '), url: '', ...per(o.timePeriod) }))
+    .sort((a, b) => liOrdem(b.inicio) - liOrdem(a.inicio));
+  const prof = objs.find((o) => tipoV(o, 'Profile') && o.firstName);
+  const c = con.find((o) => o.emailAddress || o.phoneNumbers || o.websites || o.twitterHandles) || {};
+  const contato = {
+    emails: unicos([c.emailAddress]),
+    telefones: [].concat(c.phoneNumbers || []).map((t) => ({ numero: t.number || '', tipo: t.type || '' })).filter((t) => t.numero),
+    sites: [].concat(c.websites || []).map((s) => ({ url: s.url || '', tipo: (s.type && (s.type.category || s.type.label)) || '' })).filter((s) => s.url),
+    twitter: [].concat(c.twitterHandles || []).map((x) => x.name || '').filter(Boolean),
+  };
+  return {
+    nome: prof ? `${prof.firstName || ''} ${prof.lastName || ''}`.trim() : '', headline: prof ? liTexto(prof.headline) : '', sobre: prof ? liTexto(prof.summary) : '',
+    local: prof ? prof.locationName || prof.geoLocationName || '' : '', setor: prof ? prof.industryName || '' : '',
+    experiencia, formacao,
+    habilidades: unicos([...objs, ...hab].filter((o) => tipoV(o, 'Skill')).map((o) => liTexto(o.name))),
+    certificacoes: objs.filter((o) => tipoV(o, 'Certification') && o.name).map((o) => ({ nome: liTexto(o.name), emissor: liTexto(o.authority) })),
+    idiomas: unicos(objs.filter((o) => tipoV(o, 'Language')).map((o) => liTexto(o.name))),
+    contato,
+  };
+}
+const temContato = (c) => !!c && !!(c.emails.length || c.telefones.length || c.sites.length || c.twitter.length);
+function organizarPerfil(r) {
+  const pub = r.publico && !r.publico.erro ? perfilPublico(r.publico) : null;
+  const ses = perfilSessao(r.sessao);
+  const sesUtil = ses && (ses.nome || ses.experiencia.length || temContato(ses.contato)) ? ses : null;
+  if (!pub && !sesUtil) {
+    const motivo = (r.publico && r.publico.erro) || 'O perfil não trouxe dados.';
+    throw new Error(r.sessao ? `${motivo} ${r.sessao.erro || 'A sessão também não trouxe dados.'}` : `${motivo}${r.publico && r.publico.bloqueado ? ' Ligar "Usar minha sessão do LinkedIn" para buscar com a sua conta.' : ''}`);
+  }
+  const P = pub || {}, S = sesUtil || {};
+  const experiencia = S.experiencia && S.experiencia.length ? S.experiencia : P.experiencia || [];
+  const posts = P.posts || [];
+  return {
+    id: r.id, url: `https://www.linkedin.com/in/${r.id}/`,
+    nome: S.nome || P.nome || r.id, headline: S.headline || P.headline || '', local: S.local || P.local || '', sobre: S.sobre || P.sobre || '',
+    foto: P.foto || '', seguidores: P.seguidores ?? null, setor: S.setor || '',
+    idiomas: unicos([...(S.idiomas || []), ...(P.idiomas || [])]), premios: P.premios || [],
+    experiencia, atual: experiencia.filter((x) => x.atual),
+    formacao: S.formacao && S.formacao.length ? S.formacao : P.formacao || [],
+    habilidades: S.habilidades || [], certificacoes: S.certificacoes || [],
+    posts, ultimoPost: posts.find((p) => p.tipo === 'Post') || posts[0] || null,
+    contato: sesUtil ? S.contato : null,
+    fontes: { publico: !!pub, sessao: !!sesUtil, pedidaSessao: !!r.sessao, erroPublico: (r.publico && r.publico.erro) || '', erroSessao: r.sessao ? r.sessao.erro || (sesUtil ? '' : 'A sessão não trouxe dados deste perfil.') : '' },
+    situacao: { tom: 'ok', rotulo: sesUtil ? 'Perfil com a sessão' : 'Perfil público' },
+    buscado: r.buscado || '',
+  };
+}
+
+if (typeof module !== 'undefined') module.exports = { organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4629,10 +4736,10 @@ function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y
 /* Rotas */
 // A barra segue a escada de busca: primeiro as APIs (dado estruturado e oficial); sem API, um scraper feito sob medida;
 // sem scraper, um crawler para achar onde está o dado; e, por último, o Dork Builder para a busca à mão.
-// Scraper e Crawler ainda não existem: ficam na barra como "Em breve", para lembrar a ordem (pedido do dono do produto).
+// O Crawler ainda não existe: fica na barra como "Em breve", para lembrar a ordem (pedido do dono do produto).
 const NAV = [
   { rota: '#/apis', icone: 'database', rotulo: 'APIs' },
-  { icone: 'aranha', rotulo: 'Scraper', embreve: true },
+  { rota: '#/scraper', icone: 'aranha', rotulo: 'Scraper' },
   { icone: 'globe', rotulo: 'Crawler', embreve: true },
   { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
 ];
@@ -4646,12 +4753,17 @@ const TELAS = {
   '#/apis/empresas/rfc': () => telaDoc('rfc'),
   '#/salvos/empresas': () => telaSalvas('cnpj'),
   '#/salvos/listas': () => telaSalvas('lista'),
+  '#/scraper': telaScraper,
+  '#/scraper/linkedin': telaLinkedIn,
+  '#/salvos/perfis': () => telaSalvas('li'),
   '#/dorks': telaDorks,
   '#/ajuda/dados': telaAjudaDados,
+  '#/ajuda/extensao': telaAjudaExtensao,
 };
 // endereços antigos: #/salvos (até a 0.4.2) e #/scraper... (até a 0.18.1, quando a seção se chamava Scraper)
 function rotaAtual() {
   let h = location.hash;
+  if (TELAS[h]) return h;
   if (h === '#/salvos') h = '#/salvos/empresas';
   else if (/^#\/scraper\/(empresas|listas)$/.test(h)) h = h.replace('#/scraper', '#/salvos');
   else if (h.startsWith('#/scraper')) h = h.replace('#/scraper', '#/apis/empresas');
@@ -4664,12 +4776,15 @@ const SUB_SCRAPER = [
   { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas salvas', tipo: 'cnpj' },
   { rota: '#/salvos/listas', icone: 'list', rotulo: 'Listas salvas', tipo: 'lista' },
 ];
+// os perfis salvos ficam embaixo de Scraper, como os das APIs embaixo de APIs
+const SUB_PERFIS = [{ rota: '#/salvos/perfis', icone: 'users', rotulo: 'Perfis salvos', tipo: 'li' }];
 function renderNav() {
   const r = rotaAtual();
   const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => doTipo(s, n.tipo)).length || ''}</span>` : ''}</a>`;
   const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve"><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
   const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos'))
-    + (n.rota === '#/apis' ? `<div class="nav-sub">${SUB_SCRAPER.map((x) => item(x, r === x.rota)).join('')}</div>` : ''))).join('');
+    + (n.rota === '#/apis' ? `<div class="nav-sub">${SUB_SCRAPER.map((x) => item(x, r === x.rota)).join('')}</div>` : '')
+    + (n.rota === '#/scraper' ? `<div class="nav-sub">${SUB_PERFIS.map((x) => item(x, r === x.rota)).join('')}</div>` : ''))).join('');
   if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#nav')); }
 }
 function render() {
@@ -4937,6 +5052,165 @@ function abasExcelAR(f) {
     { nome: 'Cheques', colunas: [{ t: 'Data', l: 12 }, { t: 'Motivo', l: 40 }, { t: 'Valor (ARS)', tipo: 'int', l: 16 }, { t: 'Pago em', l: 12 }],
       linhas: f.cheques.map((x) => [fmtData(x.data), x.causa, x.valor, fmtData(x.pago)]) },
   ];
+}
+
+/* Scraper: dados lidos das páginas, onde não há API. Hoje: perfis do LinkedIn, pela extensão Webb · LinkedIn. */
+function telaScraper() {
+  return cabecalho({ titulo: 'Scraper', desc: 'Dados lidos direto das páginas de um site, quando ele não tem API aberta.' }) + `
+  <main class="page-content">
+    <div class="escolha-topo"><h2>Fonte</h2></div>
+    <div class="fontes">
+      <a class="action-card primary" href="#/scraper/linkedin"><i data-icon="users"></i><b>LinkedIn: perfis</b><span>Cargo e empresa atuais, experiência, formação e posts de um profissional, a partir do endereço do perfil. Usa a extensão Webb · LinkedIn.</span></a>
+      <div class="action-card" aria-disabled="true"><i data-icon="building"></i><b>LinkedIn: empresas</b><span>Em preparação.</span></div>
+    </div>
+  </main>`;
+}
+
+/* Conversa com a extensão: a ponte.js dela roda nesta página e responde por window.postMessage.
+   'presente' chega quando a extensão está instalada (e em resposta a 'ping'); 'resposta' traz o resultado de um pedido. */
+const EXT = { versao: null, espera: new Map(), n: 0 };
+window.addEventListener('message', (ev) => {
+  if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
+  if (ev.data.webbExt === 'presente') {
+    const mudou = EXT.versao !== ev.data.versao; EXT.versao = String(ev.data.versao || '');
+    if (mudou && /^#\/(scraper|ajuda\/extensao)/.test(rotaAtual())) renderAqui();
+  }
+  if (ev.data.webbExt === 'resposta') { const r = EXT.espera.get(ev.data.id); if (r) { EXT.espera.delete(ev.data.id); r(ev.data.resp); } }
+});
+window.postMessage({ webbExt: 'ping' }, location.origin);
+function pedirExtensao(url, sessao) {
+  return new Promise((ok, falha) => {
+    const id = ++EXT.n;
+    const t = setTimeout(() => { EXT.espera.delete(id); falha(new Error('A extensão não respondeu em 90 segundos.')); }, 90000);
+    EXT.espera.set(id, (r) => { clearTimeout(t); ok(r); });
+    window.postMessage({ webbExt: 'pedido', id, url, sessao }, location.origin);
+  });
+}
+UI.liSessao = false; // "Usar minha sessão do LinkedIn": desligado a cada visita, de propósito
+
+function telaLinkedIn() {
+  const c = estadoDoc('li');
+  const msg = c.erro ? `<p class="field-message" id="li-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
+  const ext = EXT.versao
+    ? `<span class="badge ok"><i data-icon="check-circle"></i>Extensão ${esc(EXT.versao)} instalada</span>`
+    : `<span class="badge warn"><i data-icon="alert-triangle"></i>Extensão não instalada neste navegador</span><a href="#/ajuda/extensao">Como instalar</a>`;
+  return cabecalho({
+    trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">LinkedIn</span>',
+    titulo: 'LinkedIn', desc: 'Dados de um profissional a partir do endereço do perfil. A extensão Webb · LinkedIn lê a página do perfil sem abrir o LinkedIn.',
+  }) + `<main class="page-content">
+    <p class="ext-estado">${ext}</p>
+    <form class="busca-cnpj" data-form="linkedin" novalidate>
+      <div class="field">
+        <label class="field-label" for="li-url">Endereço do perfil</label>
+        <input class="input" id="li-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://www.linkedin.com/in/nome-do-perfil" value="${esc(c.entrada)}"${msg ? ' aria-invalid="true" aria-describedby="li-msg"' : ''}>
+        ${msg}
+      </div>
+      <button type="submit" class="btn primary"${c.carregando ? ' disabled aria-busy="true"' : ''}><i data-icon="search"></i>${c.carregando ? 'Buscando' : 'Buscar'}</button>
+    </form>
+    <div class="li-sessao">
+      <label class="switch"><input type="checkbox" role="switch" data-li-sessao aria-describedby="li-sessao-txt"${UI.liSessao ? ' checked' : ''}>Usar minha sessão do LinkedIn</label>
+      <p class="field-hint" id="li-sessao-txt">Desligado: só a página pública do perfil, sem contato e sem o cargo das experiências anteriores. Ligado: usa o LinkedIn já aberto neste navegador e traz também a experiência completa, aptidões, certificações e o contato, quando a pessoa é sua conexão ou o deixa público. A pessoa vê a visita em "Quem viu seu perfil", e muitas buscas seguidas podem levar o LinkedIn a restringir a conta.</p>
+    </div>
+  </main>`;
+}
+async function buscarLinkedIn() {
+  const c = estadoDoc('li'), u = c.entrada.trim();
+  if (!/linkedin\.com\/in\/[^/?#\s]+/i.test(u)) { c.erro = 'Colar o endereço de um perfil do LinkedIn (linkedin.com/in/...).'; render(); return; }
+  if (!EXT.versao) { c.erro = 'A extensão Webb · LinkedIn não está instalada neste navegador. Ajuda > Extensão do LinkedIn explica como instalar.'; render(); return; }
+  Object.assign(c, { carregando: true, erro: '' }); render();
+  try {
+    const r = await pedirExtensao(u, UI.liSessao);
+    if (r.erro) throw new Error(r.erro);
+    Object.assign(c, { ficha: organizarPerfil(r), bruto: r, carregando: false, salvoId: null });
+  } catch (e) { Object.assign(c, { carregando: false, erro: e.message || 'A extensão não respondeu.', ficha: null }); }
+  renderAqui();
+  if (c.ficha) abrirFichaDoc('li');
+}
+
+const fmtNum = (n) => Number(n).toLocaleString('pt-BR');
+function htmlFichaLI(f) {
+  const fon = fonteP(esc(f.url), f.fontes.sessao ? 'LinkedIn, perfil lido com a sua sessão' : 'LinkedIn, página pública do perfil');
+  const dl = (cs) => `<dl>${cs.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v || 'Sem dado'}</dd>`).join('')}</dl>`;
+  const lnk = (href, txt) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(txt)}</a>` : esc(txt));
+  const atual = f.atual.length
+    ? dl(f.atual.slice(0, 1).flatMap((x) => [['Cargo', esc(x.cargo)], ['Empresa', lnk(x.url, x.empresa)], ['Desde', esc(x.inicio)], ['Local', esc(x.local)]]))
+      + (f.atual.length > 1 ? `<p class="card-description">Mais ${plural(f.atual.length - 1, 'cargo atual', 'cargos atuais')} em Experiência.</p>` : '')
+    : '<p class="vazio">Sem cargo atual no perfil.</p>';
+  const ct = f.contato;
+  const contato = ct && (ct.emails.length || ct.telefones.length || ct.sites.length || ct.twitter.length)
+    ? dl([['E-mail', ct.emails.map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join('<br>')], ['Telefone', ct.telefones.map((t) => esc(t.numero + (t.tipo ? ` (${t.tipo.toLowerCase()})` : ''))).join('<br>')],
+      ['Site', ct.sites.map((s) => lnk(s.url, s.url)).join('<br>')], ['X (Twitter)', ct.twitter.map((t) => lnk(`https://x.com/${t}`, '@' + t)).join('<br>')]])
+    : f.fontes.sessao ? '<p>O LinkedIn não mostra o contato desta pessoa para a sua conta: aparece para as conexões ou quando a pessoa o deixa público.</p>'
+      : '<p>Sem a sessão, o LinkedIn não mostra o contato. Ligar "Usar minha sessão do LinkedIn" e buscar de novo.</p>';
+  const posts = f.posts.length ? `<table class="table"><thead><tr><th scope="col">Data</th><th scope="col">Texto</th><th scope="col">Curtidas</th></tr></thead><tbody>${f.posts.map((x) => `<tr><td>${esc(fmtData(x.data))}<br><small class="text-secondary">${x.tipo}</small></td><td class="quebra">${esc(x.texto.slice(0, 180))}${x.texto.length > 180 ? '…' : ''}${x.url ? `<br>${lnk(x.url, 'Abrir no LinkedIn')}` : ''}</td><td>${x.curtidas == null ? '—' : fmtNum(x.curtidas)}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum post ou artigo na página pública do perfil.</p>';
+  const ult = f.ultimoPost ? `Último ${f.ultimoPost.tipo === 'Post' ? 'post' : 'artigo'}: ${esc(fmtData(f.ultimoPost.data))}. ` : '';
+  const exp = f.experiencia.length ? `<table class="table"><thead><tr><th scope="col">Cargo</th><th scope="col">Empresa</th><th scope="col">Período</th></tr></thead><tbody>${f.experiencia.map((x) => `<tr><td class="quebra">${x.cargo ? esc(x.cargo) : '<span class="text-secondary">—</span>'}</td><td class="quebra">${lnk(x.url, x.empresa)}${x.local ? `<br><small class="text-secondary">${esc(x.local)}</small>` : ''}</td><td>${esc(liPeriodoTexto(x))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Sem experiência no perfil.</p>';
+  const form = f.formacao.length ? `<table class="table"><thead><tr><th scope="col">Instituição</th><th scope="col">Curso</th><th scope="col">Período</th></tr></thead><tbody>${f.formacao.map((x) => `<tr><td class="quebra">${lnk(x.url, x.instituicao)}</td><td class="quebra">${x.curso ? esc(x.curso) : '<span class="text-secondary">—</span>'}</td><td>${esc(liPeriodoTexto(x))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Sem formação no perfil.</p>';
+  const outros = dl([['Seguidores', f.seguidores == null ? '' : fmtNum(f.seguidores)], ['Setor', esc(f.setor)], ['Idiomas', esc(f.idiomas.join(', '))],
+    ['Aptidões', esc(f.habilidades.join(', '))], ['Certificações', f.certificacoes.map((c) => esc(c.nome + (c.emissor ? ` (${c.emissor})` : ''))).join('<br>')], ['Prêmios', esc(f.premios.join(', '))]]);
+  const aviso = f.fontes.pedidaSessao && f.fontes.erroSessao ? `<div class="alert warn"><i data-icon="alert-triangle"></i><div class="alert-body"><p class="alert-title">A sessão não foi usada</p><p>${esc(f.fontes.erroSessao)} A ficha tem só a página pública.</p></div></div>`
+    : !f.fontes.publico && f.fontes.erroPublico ? `<div class="alert warn"><i data-icon="alert-triangle"></i><div class="alert-body"><p class="alert-title">Página pública indisponível</p><p>${esc(f.fontes.erroPublico)} A ficha tem só o que veio pela sessão.</p></div></div>` : '';
+  return `${cabFicha(f.nome, esc([f.headline, f.local].filter(Boolean).join(' · ')), f.situacao)}
+    <div class="drawer-body ficha">
+      ${aviso}
+      ${cartaoP('Cargo atual', atual, '', fon)}
+      ${cartaoP('Contato', contato, '', fon)}
+      ${cartaoP('Atividade', posts, `${ult}A página pública mostra os posts e artigos mais recentes, não todos.`, fon)}
+      ${cartaoP('Experiência', exp, f.fontes.sessao ? '' : 'Sem a sessão, a página pública não traz o cargo das experiências anteriores, só a empresa e o período.', fon)}
+      ${cartaoP('Formação', form, f.fontes.sessao ? '' : 'Sem a sessão, a página pública não traz o curso.', fon)}
+      ${f.sobre ? cartaoP('Sobre', `<p class="li-sobre">${esc(f.sobre)}</p>`, '', fon) : ''}
+      ${cartaoP('Outros dados', outros, '', fon)}
+    </div>
+    <div class="drawer-footer"><a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener"><i data-icon="external-link"></i>Abrir no LinkedIn</a><!--rodape--></div>`;
+}
+function abasExcelLI(f) {
+  const ct = f.contato || { emails: [], telefones: [], sites: [], twitter: [] };
+  return [
+    { nome: 'Perfil', colunas: [{ t: 'Campo', l: 24 }, { t: 'Valor', l: 70 }], linhas: [
+      ['Nome', f.nome], ['Título', f.headline], ['Local', f.local], ['Cargo atual', f.atual[0] ? f.atual[0].cargo : ''], ['Empresa atual', f.atual[0] ? f.atual[0].empresa : ''], ['Desde', f.atual[0] ? f.atual[0].inicio : ''],
+      ['E-mail', ct.emails.join(', ')], ['Telefone', ct.telefones.map((t) => t.numero).join(', ')], ['Site', ct.sites.map((s) => s.url).join(', ')], ['X (Twitter)', ct.twitter.join(', ')],
+      ['Último post', f.ultimoPost ? fmtData(f.ultimoPost.data) : ''], ['Seguidores', f.seguidores == null ? '' : String(f.seguidores)], ['Setor', f.setor], ['Idiomas', f.idiomas.join(', ')],
+      ['Sobre', f.sobre], ['Endereço do perfil', f.url], ['Fonte', f.fontes.sessao ? 'LinkedIn com a sessão' : 'LinkedIn, página pública'], ['Buscado em', fmtData(f.buscado)]] },
+    { nome: 'Experiência', colunas: [{ t: 'Cargo', l: 36 }, { t: 'Empresa', l: 32 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }, { t: 'Atual', l: 7 }, { t: 'Local', l: 26 }],
+      linhas: f.experiencia.map((x) => [x.cargo, x.empresa, x.inicio, x.fim, x.atual ? 'Sim' : 'Não', x.local]) },
+    { nome: 'Formação', colunas: [{ t: 'Instituição', l: 40 }, { t: 'Curso', l: 36 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }], linhas: f.formacao.map((x) => [x.instituicao, x.curso, x.inicio, x.fim]) },
+    { nome: 'Atividade', colunas: [{ t: 'Data', l: 12 }, { t: 'Tipo', l: 8 }, { t: 'Texto', l: 70 }, { t: 'Curtidas', tipo: 'int', l: 10 }, { t: 'Link', l: 50 }], linhas: f.posts.map((x) => [fmtData(x.data), x.tipo, x.texto, x.curtidas ?? '', x.url]) },
+    { nome: 'Aptidões', colunas: [{ t: 'Aptidão', l: 40 }], linhas: f.habilidades.map((h) => [h]) },
+  ];
+}
+DOCS.li = {
+  pais: 'LinkedIn', rotulo: 'Perfil', pessoa: true, formatar: (id) => id, chave: (x) => x,
+  html: (f) => htmlFichaLI(f), abas: (f) => abasExcelLI(f), titulo: (f) => f.nome || f.id, id: (f) => f.id,
+};
+
+function telaAjudaExtensao() {
+  return cabecalho({ titulo: 'Extensão do LinkedIn', desc: 'O que a extensão Webb · LinkedIn faz, como instalar e o que ela acessa.' }) + `
+  <main class="page-content ajuda">
+    <section aria-labelledby="t-ext-o"><h2 class="secao-titulo" id="t-ext-o">Para que serve</h2>
+      <p>O navegador não deixa uma página, como o Webb, ler outro site que não autoriza, e o LinkedIn não autoriza. A extensão faz essa leitura: recebe do Webb o endereço do perfil, lê a página do perfil sem abrir o LinkedIn e devolve os dados para a ficha.</p>
+      <p>A leitura sai deste navegador e desta conexão, como uma visita comum ao perfil. ${EXT.versao ? `<span class="badge ok"><i data-icon="check-circle"></i>Versão ${esc(EXT.versao)} instalada neste navegador</span>` : '<span class="badge warn"><i data-icon="alert-triangle"></i>Não instalada neste navegador</span>'}</p>
+    </section>
+    <section aria-labelledby="t-ext-i"><h2 class="secao-titulo" id="t-ext-i">Instalar</h2>
+      <p>Funciona no Chrome e nos navegadores feitos sobre ele: Arc, Edge, Brave e Opera. Enquanto não estiver na Chrome Web Store, a instalação é pelo modo de desenvolvedor:</p>
+      <ol class="ajuda-passos">
+        <li><a href="assets/webb-linkedin.zip" download>Baixar a extensão</a> e descompactar o arquivo. Sai a pasta webb-linkedin; deixar a pasta num lugar fixo, porque o navegador a usa de lá.</li>
+        <li>Abrir a página de extensões: chrome://extensions no Chrome, arc://extensions no Arc, edge://extensions no Edge, brave://extensions no Brave.</li>
+        <li>Ligar o Modo do desenvolvedor, no canto superior direito.</li>
+        <li>Clicar em Carregar sem compactação e escolher a pasta webb-linkedin.</li>
+        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão instalada".</li>
+      </ol>
+      <h3 class="ajuda-sub">Atualizar</h3>
+      <p>Baixar de novo, trocar o conteúdo da pasta pelo novo e clicar no botão de recarregar da extensão, na página de extensões.</p>
+    </section>
+    <section aria-labelledby="t-ext-a"><h2 class="secao-titulo" id="t-ext-a">O que ela acessa</h2>
+      <ul class="ajuda-passos">
+        <li>Sem a sessão (padrão): só a página pública do perfil pedido, sem cookies e sem conta. O LinkedIn pode pedir login depois de muitas buscas seguidas desta conexão.</li>
+        <li>Com "Usar minha sessão do LinkedIn" ligado: usa o LinkedIn já aberto neste navegador para ler o perfil completo e o contato, como o próprio site faz. A pessoa vê a visita em "Quem viu seu perfil", e muitas buscas seguidas podem levar o LinkedIn a restringir a conta. As condições de uso do LinkedIn proíbem a coleta automatizada de perfis.</li>
+        <li>Um perfil por vez, com no mínimo 3 segundos entre leituras. A extensão não guarda nada; os perfis salvos ficam só no navegador, no Webb.</li>
+        <li>Só conversa com as páginas do Webb. O código está em <a href="https://github.com/saulossorio/webb/tree/main/extensao" target="_blank" rel="noopener">extensao/ no GitHub</a>.</li>
+      </ul>
+    </section>
+  </main>`;
 }
 
 /* APIs > Empresas > Brasil: CNPJ */
@@ -5300,20 +5574,29 @@ function lerSalvos() {
     .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: os salvos não podem ser lidos.', 'warn'); })
     .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/salvos/') || rotaAtual() === '#/apis/empresas/cnpj') renderAqui(); else renderNav(); });
 }
+const SALVOS = {
+  cnpj: { secao: ['database', 'APIs', '#/apis'], titulo: 'Empresas salvas', um: 'empresa guardada', varios: 'empresas guardadas', icone: 'building', vazio: 'Sem empresas salvas', texto: 'A ficha de um CNPJ vem para cá ao Salvar.',
+    acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="um"><i data-icon="search"></i>Buscar CNPJ</a>' },
+  lista: { secao: ['database', 'APIs', '#/apis'], titulo: 'Listas salvas', um: 'lista guardada', varios: 'listas guardadas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.',
+    acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="lista"><i data-icon="plus"></i>Nova lista</a>' },
+  li: { secao: ['aranha', 'Scraper', '#/scraper'], titulo: 'Perfis salvos', um: 'perfil guardado', varios: 'perfis guardados', icone: 'users', vazio: 'Sem perfis salvos', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
+    acao: '<a class="btn primary" href="#/scraper/linkedin"><i data-icon="search"></i>Buscar perfil</a>' },
+};
 function telaSalvas(tipo) {
   lerSalvos();
-  const lista = tipo === 'lista', n = (UI.salvos || []).filter((s) => doTipo(s, tipo)).length;
+  const S = SALVOS[tipo], n = (UI.salvos || []).filter((s) => doTipo(s, tipo)).length;
   const cab = cabecalho({
-    trilha: `<i data-icon="database"></i><a href="#/apis">APIs</a><i data-icon="chevron-right"></i><span aria-current="page">${lista ? 'Listas salvas' : 'Empresas salvas'}</span>`,
-    titulo: lista ? 'Listas salvas' : 'Empresas salvas',
-    desc: UI.salvos === null ? '' : n ? `${plural(n, lista ? 'lista guardada' : 'empresa guardada', lista ? 'listas guardadas' : 'empresas guardadas')} neste navegador.` : '',
-    acoes: `<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="${lista ? 'lista' : 'um'}"><i data-icon="${lista ? 'plus' : 'search'}"></i>${lista ? 'Nova lista' : 'Buscar CNPJ'}</a>`,
+    trilha: `<i data-icon="${S.secao[0]}"></i><a href="${S.secao[2]}">${S.secao[1]}</a><i data-icon="chevron-right"></i><span aria-current="page">${S.titulo}</span>`,
+    titulo: S.titulo,
+    desc: UI.salvos === null ? '' : n ? `${plural(n, S.um, S.varios)} neste navegador.` : '',
+    acoes: S.acao,
   });
-  const corpo = n ? htmlSalvos(tipo, true) : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${lista ? 'list' : 'building'}"></i></span><h3>${UI.salvos === null ? 'Lendo' : lista ? 'Sem listas salvas' : 'Sem empresas salvas'}</h3><p>${lista ? 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.' : 'A ficha de um CNPJ vem para cá ao Salvar.'}</p></div>`;
+  const corpo = n ? htmlSalvos(tipo, true) : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${S.icone}"></i></span><h3>${UI.salvos === null ? 'Lendo' : S.vazio}</h3><p>${S.texto}</p></div>`;
   return cab + `<main class="page-content">${corpo}</main>`;
 }
-// Empresas salvas juntam as fichas de todos os países (CNPJ e CUIT); Listas salvas, as listas
-const doTipo = (s, tipo) => s.tipo === tipo || (tipo === 'cnpj' && !!DOCS[s.tipo]);
+// Empresas salvas juntam as fichas de empresa de todos os países (CNPJ, CUIT...); Listas salvas, as listas;
+// Perfis salvos, os perfis do LinkedIn (DOCS.li, pessoa)
+const doTipo = (s, tipo) => s.tipo === tipo || (tipo === 'cnpj' && !!DOCS[s.tipo] && !DOCS[s.tipo].pessoa);
 function htmlSalvos(tipo, semTitulo = false) {
   lerSalvos();
   const l = (UI.salvos || []).filter((s) => doTipo(s, tipo));
@@ -5321,7 +5604,7 @@ function htmlSalvos(tipo, semTitulo = false) {
   const linhas = l.map((s) => {
     const conta = { ok: 0, warn: 0, crit: 0 }; let erros = 0;
     s.itens.forEach((x) => (x.ficha ? conta[x.ficha.situacao.tom]++ : erros++));
-    const sit = tipo === 'cnpj' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
+    const sit = tipo !== 'lista' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
       : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="search"></i>${erros}</span>` : '');
     return `<tr>
       <td class="quebra"><a href="#/apis/empresas/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
@@ -5333,7 +5616,7 @@ function htmlSalvos(tipo, semTitulo = false) {
   }).join('');
   return `<section class="salvos"${semTitulo ? ` aria-label="${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'}"` : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>`}
     <div class="lista-tabela"><div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : 'CNPJ'}</th><th scope="col">Situação</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+    <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : tipo === 'li' ? 'Perfil' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : tipo === 'li' ? 'Endereço' : 'Documento'}</th><th scope="col">${tipo === 'li' ? 'Leitura' : 'Situação'}</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
     <tbody>${linhas}</tbody></table></div></div></section>`;
 }
 const salvoPorId = (id) => (UI.salvos || []).find((s) => s.id === id);
@@ -5571,9 +5854,11 @@ document.addEventListener('submit', (ev) => {
   ev.preventDefault();
   if (f.dataset.form === 'cnpj') buscarUm();
   if (f.dataset.form === 'doc') buscarDoc(f.dataset.tipo);
+  if (f.dataset.form === 'linkedin') buscarLinkedIn();
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]);
+  if (ev.target.matches('[data-li-sessao]')) { UI.liSessao = ev.target.checked; return; }
   if (ev.target.matches('[data-grupo], [data-grupo-todos]')) {
     // marcar ou desmarcar muda na hora a tabela da lista e a ficha aberta, sem redesenhar a tela (a janelinha continua presa ao botão)
     if (ev.target.matches('[data-grupo-todos]')) UI.grupos = new Set(ev.target.checked ? GRUPOS.map((g) => g.id) : []);
@@ -5590,6 +5875,7 @@ document.addEventListener('drop', (ev) => { const z = ev.target.closest && ev.ta
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'cnpj') { UI.cnpj.entrada = ev.target.value; return; }
   if (ev.target.id === 'doc') { estadoDoc(ev.target.dataset.tipo).entrada = ev.target.value; return; }
+  if (ev.target.id === 'li-url') { estadoDoc('li').entrada = ev.target.value; return; }
   if (ev.target.id === 'lista-texto') {
     // só a contagem e o botão mudam: o campo fica, para não perder o foco
     UI.lista.texto = ev.target.value; atualizarConta();

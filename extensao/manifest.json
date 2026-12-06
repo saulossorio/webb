@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "Webb · LinkedIn",
+  "version": "0.1.0",
+  "description": "Busca, para o Webb, os dados de um perfil do LinkedIn a partir do endereço colado no Webb, sem abrir o LinkedIn.",
+  "homepage_url": "https://saulossorio.github.io/webb/",
+  "permissions": ["cookies"],
+  "host_permissions": ["https://www.linkedin.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://saulossorio.github.io/webb/*", "http://localhost:8765/*"],
+      "js": ["ponte.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": { "16": "icone-16.png", "48": "icone-48.png", "128": "icone-128.png" }
+}

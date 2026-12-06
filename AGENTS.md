@@ -8,7 +8,7 @@ O Webb junta ferramentas para levantar dados. Hoje o uso é dados de empresas; d
 
 **A escada de busca** (decisão do dono do produto em 05/12/2026) organiza a barra lateral, na ordem em que a pessoa deve tentar:
 1. **APIs:** dado estruturado e oficial, de APIs e de bases públicas (as que não abrem no navegador entram por arquivos que a tarefa semanal atualiza; isso é manutenção das fontes, não uma tarefa de quem usa). A pessoa escolhe a finalidade; hoje só **Empresas** (país, documento, ficha).
-2. **Scraper:** sem API para o que se quer, um scraper feito sob medida extrai o dado de uma página conhecida. **Ainda não existe**: aparece na barra como "Em breve".
+2. **Scraper:** sem API para o que se quer, um scraper feito sob medida extrai o dado de uma página conhecida. Hoje: perfis do LinkedIn (`#/scraper/linkedin`), pela extensão Webb · LinkedIn (ver abaixo).
 3. **Crawler:** sem scraper, um crawler percorre um site para achar onde está o dado ou uma pista. **Ainda não existe**: "Em breve".
 4. **Dork Builder:** por último, buscas do Google (dorks) para a busca à mão.
 
@@ -71,7 +71,10 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 
 ## Pendências
 
-- **LinkedIn.** Em aberto: o que já foi tentado, recusado e descoberto está em `docs/fontes-de-dados.md` ("O que falta", LinkedIn). Regra: o Webb é usado por qualquer pessoa, em qualquer computador; nada que dependa de programa instalado no computador do usuário, e nada que burle os bloqueios do LinkedIn.
+- **LinkedIn: extensão Webb · LinkedIn (`extensao/`).** O navegador não deixa o Webb ler o linkedin.com (CORS, `X-Frame-Options`), e o LinkedIn recusa servidores; uma extensão não tem essa trava. A `ponte.js` roda só nas páginas do Webb e troca mensagens com a página (`window.postMessage`: `ping`, `presente`, `pedido`, `resposta`); o `background.js` lê o perfil. Sem sessão (padrão): página pública, sem cookies, JSON-LD organizado por `organizarPerfil` no motor. Com sessão (interruptor desligado a cada visita): a API do próprio site com o login já aberto (perfil, contato, aptidões). Um pedido por vez, 3 s entre leituras, nada guardado na extensão. Nada de proxy, disfarce de navegador ou CAPTCHA: o dono do produto pediu e foi recusado.
+  - Mudou algo em `extensao/`: subir `version` no `manifest.json`, rodar `node tools/empacotar-extensao.cjs` (gera `assets/webb-linkedin.zip`, que a Ajuda oferece) e anotar no CHANGELOG.
+  - A instalação hoje é pelo modo de desenvolvedor (Ajuda > Extensão do LinkedIn). Publicar na Chrome Web Store precisa da conta de desenvolvedor do dono do produto.
+  - Regras do dono do produto: o Webb funciona para qualquer pessoa, em qualquer computador; extensão é permitida; botão nos favoritos e programa instalado no computador, não. Histórico em `docs/fontes-de-dados.md` ("O que falta", LinkedIn).
 - **Outros países no Dork Builder.** Entram por `PAISES`.
 - **O que falta, em ordem.** Está em `docs/fontes-de-dados.md`, seção "O que falta": fechar o Brasil primeiro (demonstrações completas e empregados da CVM; ANS e SUSEP; PDFs do site), depois o buscador por API dos dorks e o Peru. Dívida ativa (PGFN), trabalho escravo e IBAMA são secundários, para depois. Em pausa a pedido do dono do produto em 05/12/2026.
 - **Fontes de dados novas.** A pesquisa de APIs e bases abertas (Brasil, América Latina e global), com o que foi testado e o plano em ordem, está em `docs/fontes-de-dados.md`. Antes de integrar uma fonte, confira ali o acesso (chave, CORS) e o que pede servidor ou arquivo gerado, e pergunte ao dono do produto.
