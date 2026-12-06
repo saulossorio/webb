@@ -19,6 +19,11 @@ t('todos os scripts da página sem erro de sintaxe', () => {
 
 t('versão igual à do package.json', () => assert.strictEqual(M.VERSAO_APP, require('../package.json').version));
 
+t('versão da extensão que o Webb oferece igual à do manifest', () => {
+  const v = html.match(/const EXT_ATUAL = '([^']+)'/)[1];
+  assert.strictEqual(v, require('../extensao/manifest.json').version, 'subir EXT_ATUAL e rodar tools/empacotar-extensao.cjs');
+});
+
 t('CNPJ', () => {
   assert.strictEqual(M.cnpjMatriz('11.222.333/0002-62'), '11222333000181', 'matriz a partir da filial');
   assert.ok(M.validarCNPJ('11.222.333/0001-81'));

@@ -3867,7 +3867,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.22.0';
+const VERSAO_APP = '0.22.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5108,6 +5108,16 @@ function telaScraper() {
 /* Conversa com a extensão: a ponte.js dela roda nesta página e responde por window.postMessage.
    'presente' chega quando a extensão está instalada (e em resposta a 'ping'); 'resposta' traz o resultado de um pedido. */
 const EXT = { versao: null, espera: new Map(), n: 0 };
+// versão da extensão publicada em assets/webb-linkedin.zip (igual ao manifest.json; o teste confere)
+const EXT_ATUAL = '0.3.0';
+const versaoNum = (v) => String(v || '0').split('.').reduce((t, x) => t * 1000 + (+x || 0), 0);
+// estado da extensão com o botão de baixar: não instalada, versão velha (com a nova para baixar) ou em dia
+function htmlEstadoExt() {
+  const baixar = (rot, primario) => `<a class="btn${primario ? ' primary' : ''} sm" href="assets/webb-linkedin.zip" download><i data-icon="download"></i>${rot}</a>`;
+  if (!EXT.versao) return `<span class="badge warn"><i data-icon="alert-triangle"></i>Extensão não instalada neste navegador</span>${baixar(`Baixar extensão ${EXT_ATUAL}`, true)}<a href="#/ajuda/extensao">Como instalar</a>`;
+  if (versaoNum(EXT.versao) < versaoNum(EXT_ATUAL)) return `<span class="badge warn"><i data-icon="alert-triangle"></i>Extensão ${esc(EXT.versao)} instalada; há a ${EXT_ATUAL}</span>${baixar(`Baixar extensão ${EXT_ATUAL}`, true)}<a href="#/ajuda/extensao">Como atualizar</a>`;
+  return `<span class="badge ok"><i data-icon="check-circle"></i>Extensão ${esc(EXT.versao)} instalada</span>${baixar('Baixar de novo', false)}<a href="#/ajuda/extensao">Como reinstalar</a>`;
+}
 window.addEventListener('message', (ev) => {
   if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
   if (ev.data.webbExt === 'presente') {
@@ -5138,9 +5148,7 @@ function pedirExtensao(url) {
 function telaLinkedIn() {
   const c = estadoDoc('li');
   const msg = c.erro ? `<p class="field-message" id="li-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
-  const ext = EXT.versao
-    ? `<span class="badge ok"><i data-icon="check-circle"></i>Extensão ${esc(EXT.versao)} instalada</span>`
-    : `<span class="badge warn"><i data-icon="alert-triangle"></i>Extensão não instalada neste navegador</span><a href="#/ajuda/extensao">Como instalar</a>`;
+  const ext = htmlEstadoExt();
   return cabecalho({
     trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">LinkedIn</span>',
     titulo: 'LinkedIn', desc: 'Dados de um profissional a partir do endereço do perfil. A extensão Webb · LinkedIn lê a página pública do perfil sem abrir o LinkedIn.',
@@ -5239,7 +5247,8 @@ function telaAjudaExtensao() {
         <li>Endereço colado em Scraper > LinkedIn: a extensão lê a página pública do perfil, sem abrir o LinkedIn e sem a sua conta. Traz cargos atuais, empresas, formação, sobre e posts.</li>
         <li>Perfil aberto no LinkedIn, com a sua conta: um clique no ícone do Webb na barra do navegador lê o que a página mostra e abre a ficha no Webb. Traz também os cargos anteriores com datas, aptidões, certificações e, com a janela Informações de contato aberta, o contato. No Safari, o ícone fica à esquerda do endereço; no Chrome e no Arc, fixar a extensão pelo ícone de peça de quebra-cabeça.</li>
       </ul>
-      <p>A leitura sai deste navegador e desta conexão, como uma visita comum ao perfil. ${EXT.versao ? `<span class="badge ok"><i data-icon="check-circle"></i>Versão ${esc(EXT.versao)} instalada neste navegador</span>` : '<span class="badge warn"><i data-icon="alert-triangle"></i>Não instalada neste navegador</span>'}</p>
+      <p>A leitura sai deste navegador e desta conexão, como uma visita comum ao perfil.</p>
+      <p class="ext-estado">${htmlEstadoExt()}</p>
     </section>
     <section aria-labelledby="t-ext-i"><h2 class="secao-titulo" id="t-ext-i">Instalar</h2>
       <p>Funciona no Chrome e nos navegadores feitos sobre ele (Arc, Edge, Brave, Opera) e no Safari. Enquanto não estiver na Chrome Web Store e na App Store, a instalação é pelo modo de desenvolvedor.</p>
@@ -5261,8 +5270,13 @@ function telaAjudaExtensao() {
         <li>Safari > Ajustes > Extensões > Webb · LinkedIn: em Permissões, permitir sempre em linkedin.com e em saulossorio.github.io. Para o ícone na barra: Safari > Ajustes > Extensões, ou Ajustar barra de ferramentas.</li>
         <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão instalada".</li>
       </ol>
-      <h3 class="ajuda-sub">Atualizar</h3>
-      <p>Baixar de novo, trocar o conteúdo da pasta pelo novo e clicar no botão de recarregar da extensão, na página de extensões. No Safari, remover a temporária e adicionar de novo.</p>
+      <h3 class="ajuda-sub">Atualizar ou reinstalar</h3>
+      <p>Uma página não pode instalar extensões: a troca é feita no navegador. Quando sai versão nova, Scraper > LinkedIn avisa e oferece o arquivo.</p>
+      <ol class="ajuda-passos">
+        <li>Baixar a versão nova (botão acima) e descompactar.</li>
+        <li>Chrome, Arc, Edge e Brave: na página de extensões, remover a Webb · LinkedIn e Carregar sem compactação com a pasta nova. Safari: Ajustes > Extensões, desinstalar a Webb · LinkedIn; depois, Ajustes > Desenvolvedor > Adicionar extensão temporária com a pasta nova, e dar de novo as permissões.</li>
+        <li>Limpar cache (Ajuda) ou recarregar esta página. A versão nova aparece aqui.</li>
+      </ol>
     </section>
     <section aria-labelledby="t-ext-a"><h2 class="secao-titulo" id="t-ext-a">O que ela acessa</h2>
       <ul class="ajuda-passos">

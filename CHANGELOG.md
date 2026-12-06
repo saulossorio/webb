@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.22.1] - 2026-12-05
+### Adicionado
+- Scraper > LinkedIn e a Ajuda mostram se a extensão instalada é velha e oferecem a nova para baixar ("Baixar extensão 0.3.0"); em dia, "Baixar de novo". A Ajuda explica como trocar a versão no Chrome, Arc, Edge, Brave e Safari. `EXT_ATUAL` no Webb, conferido com o manifest pelo teste.
+
 ## [0.22.0] - 2026-12-05
 ### Adicionado
 - Extensão 0.3.0: com o perfil aberto no LinkedIn, um clique no ícone do Webb na barra do navegador lê o que a página mostra (cargos anteriores com datas, formação com curso, aptidões, certificações, idiomas e, com a janela Informações de contato aberta, o contato), junta a página pública (posts) e abre a ficha em Scraper > LinkedIn.
