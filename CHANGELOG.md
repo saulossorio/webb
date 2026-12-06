@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.23.0] - 2026-12-06
+### Alterado
+- Grin 3.15 → 3.20: barras de rolagem finas, em cinza de baixo contraste e sem trilho; Limpar cache passa a ser o do Grin (`data-clear-cache`, ícone `brush-cleaning`), no lugar do código próprio do Webb; diálogos e gavetas com movimento ao fechar quando fechados pelo Grin.
+
 ## [0.22.1] - 2026-12-05
 ### Adicionado
 - Scraper > LinkedIn e a Ajuda mostram se a extensão instalada é velha e oferecem a nova para baixar ("Baixar extensão 0.3.0"); em dia, "Baixar de novo". A Ajuda explica como trocar a versão no Chrome, Arc, Edge, Brave e Safari. `EXT_ATUAL` no Webb, conferido com o manifest pelo teste.

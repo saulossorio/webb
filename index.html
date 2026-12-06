@@ -9,7 +9,7 @@
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.15, copiado de https://github.com/saulossorio/grin/releases/tag/v3.15 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.20, copiado de https://github.com/saulossorio/grin/releases/tag/v3.20 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -106,7 +106,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.15 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.20 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -873,6 +873,19 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 
+/* ---------- Scrollbars: as fina quanto o navegador permite, cinza de baixo contraste, sem trilho ----------
+   Chrome, Edge e Safari: 4 px pelo ::-webkit-scrollbar (o scrollbar-width não afina abaixo de thin), mais escura ao
+   passar o mouse. Firefox: scrollbar-width thin com a mesma cor. O scrollbar-color fica só onde o ::-webkit-scrollbar
+   não existe, porque o Chrome ignora o ::-webkit-scrollbar quando há scrollbar-color. No Mac com barras só ao rolar,
+   o sistema desenha as barras flutuantes dele. */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted-foreground) 45%, transparent); border-radius: var(--radius-pill); }
+::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent; }
+}
+
 /* ---------- Print: only the content, without navigation, toolbars and floating layers ---------- */
 @media print {
   :root { color-scheme: light; }
@@ -1490,6 +1503,11 @@ a.tab { text-decoration: none; }
 .dialog-veil { position: fixed; inset: 0; z-index: 70; background: var(--overlay); backdrop-filter: blur(2px); animation: grin-fade var(--dur) ease-out; }
 .dialog[open]:not(:modal), .drawer[open]:not(:modal) { z-index: 70; }
 .dialog[open]:not(:modal) { position: fixed; inset: 0; height: fit-content; margin: auto; }
+
+/* Saída: o diálogo encolhe e some; a gaveta volta deslizando para a direita; o fundo escurecido some junto */
+.dialog.closing { animation: grin-scale-out var(--dur) var(--ease) forwards; pointer-events: none; }
+.drawer.closing { animation: grin-slide-in var(--dur) var(--ease) reverse forwards; pointer-events: none; }
+.dialog.closing::backdrop, .drawer.closing::backdrop { animation: grin-fade var(--dur) ease-out reverse forwards; }
 
 /* ---------- components/drawer/drawer.css ---------- */
 /* Grin drawer: view and edit a record without leaving the list. A floating panel that slides in from the right,
@@ -2136,11 +2154,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.15 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.20 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.15';
+Grin.version = '3.20';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2243,6 +2261,8 @@ const ICONS = {
   list: '<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',
   database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>',
   ban: '<circle cx="12" cy="12" r="10"/><path d="M4.929 4.929 19.07 19.071"/>',
+  'brush-cleaning': '<path d="m16 22-1-4"/><path d="M19 13.99a1 1 0 0 0 1-1V12a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v.99a1 1 0 0 0 1 1"/><path d="M5 14h14l1.973 6.767A1 1 0 0 1 20 22H4a1 1 0 0 1-.973-1.233z"/><path d="m8 22 1-4"/>',
+  'circle-pause': '<circle cx="12" cy="12" r="10"/><line x1="10" x2="10" y1="15" y2="9"/><line x1="14" x2="14" y1="15" y2="9"/>',
   layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
 };
 
@@ -2719,13 +2739,28 @@ Object.assign(Grin, { initSidebar });
 {
 // Grin dialog and drawer behavior, for any <dialog class="dialog|drawer">.
 // [data-open="id"] opens it as modal, [data-close] closes the dialog it is in. Esc and a click on the backdrop also close.
+// Closing has an exit animation too: the dialog shrinks and fades, the drawer slides back out; then the dialog closes.
+const { reducedMotion } = Grin;
+function closeDialog(dlg) {
+  if (!dlg || !dlg.open || dlg.classList.contains('closing')) return;
+  if (reducedMotion()) { dlg.close(); return; }
+  dlg.classList.add('closing');
+  setTimeout(() => { dlg.classList.remove('closing'); dlg.close(); }, 180);
+}
+
 document.addEventListener('click', (e) => {
   const opener = e.target.closest?.('[data-open]');
   if (opener) { document.getElementById(opener.dataset.open)?.showModal(); return; }
   const closer = e.target.closest?.('[data-close]');
-  if (closer) { closer.closest('dialog')?.close(); return; }
-  if (e.target.tagName === 'DIALOG') e.target.close(); // click on the backdrop
+  if (closer) { closeDialog(closer.closest('dialog')); return; }
+  if (e.target.tagName === 'DIALOG') closeDialog(e.target); // click on the backdrop
 });
+// Esc: the browser closes at once; Grin animates first
+document.addEventListener('cancel', (e) => {
+  const d = e.target;
+  if (d.tagName === 'DIALOG' && (d.classList.contains('dialog') || d.classList.contains('drawer'))) { e.preventDefault(); closeDialog(d); }
+}, true);
+Object.assign(Grin, { closeDialog });
 }
 
 // ---------- components/tabs/tabs.js ----------
@@ -2798,6 +2833,30 @@ function toast(text, { type = 'ok', action, onAction, duration = 5000 } = {}) {
   return el;
 }
 Object.assign(Grin, { toast });
+}
+
+// ---------- scripts/cache.js ----------
+{
+// Grin: Limpar cache. O GitHub Pages deixa o navegador guardar a página por alguns minutos, e o Safari às vezes segura mais.
+// clearCache() apaga o que a página pode apagar (Cache Storage e service workers) e recarrega com um endereço novo (?r=...),
+// que o navegador não tem guardado. Não toca nos dados salvos da ferramenta (localStorage e IndexedDB).
+// Markup: um .menu-item com [data-clear-cache] dentro do .help-menu. Depois de recarregar, o ?r= sai do endereço e um toast confirma.
+const { toast } = Grin;
+function clearCache() { return (async () => {
+  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem Cache Storage */ }
+  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* sem service worker */ }
+  const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36));
+  location.replace(u.toString());
+})(); }
+
+document.addEventListener('click', (e) => { if (e.target.closest?.('[data-clear-cache]')) { e.preventDefault(); clearCache(); } });
+
+if (new URLSearchParams(location.search).has('r')) {
+  const u = new URL(location.href); u.searchParams.delete('r');
+  history.replaceState(null, '', u.pathname + u.search + u.hash);
+  setTimeout(() => toast('Cache limpo.'), 300);
+}
+Object.assign(Grin, { clearCache });
 }
 
 // ---------- components/accordion/accordion.js ----------
@@ -3849,7 +3908,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
     <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
     <a class="menu-item" href="#/ajuda/extensao"><i data-icon="aranha"></i><span class="menu-label">Extensão do LinkedIn</span></a>
-    <button type="button" class="menu-item" data-acao="limpar-cache"><i data-icon="vassoura"></i><span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os salvos ficam</small></span></button>
+    <button type="button" class="menu-item" data-clear-cache><i data-icon="brush-cleaning"></i><span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os salvos ficam</small></span></button>
     <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
     <div class="help-about" id="assinatura"></div>
   </div>
@@ -3867,7 +3926,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.22.1';
+const VERSAO_APP = '0.23.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4592,9 +4651,6 @@ function baixar(nome, conteudo, tipo) { baixarBlob(nome, new Blob([conteudo], { 
 
 /* Ícone próprio do Webb, no traço dos ícones do Grin (que não tem aranha): entra no Grin.ICONS e vale como data-icon="aranha" */
 if (window.Grin && Grin.ICONS) Grin.ICONS.aranha = '<circle cx="12" cy="14" r="3.5"/><circle cx="12" cy="8.2" r="2.2"/><path d="M8.8 12.6 5.5 10 4 5"/><path d="M8.5 14H4.5L2.5 11"/><path d="M8.8 15.6 5.5 18 4 22"/><path d="M15.2 12.6 18.5 10 20 5"/><path d="M15.5 14h4l2-3"/><path d="M15.2 15.6 18.5 18 20 22"/>';
-
-// vassoura (Limpar cache): o brush-cleaning do Lucide, a mesma família dos ícones do Grin, que não tem vassoura
-if (window.Grin && Grin.ICONS) Grin.ICONS.vassoura = '<path d="m16 22-1-4"/><path d="M19 13.99a1 1 0 0 0 1-1V12a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v.99a1 1 0 0 0 1 1"/><path d="M5 14h14l1.973 6.767A1 1 0 0 1 20 22H4a1 1 0 0 1-.973-1.233z"/><path d="m8 22 1-4"/>';
 
 /* Situação: badge com cor, ícone e texto */
 const ICONE_TOM = { ok: 'check-circle', warn: 'alert-triangle', crit: 'alert-circle' };
@@ -5822,23 +5878,8 @@ async function baixarSalvo(id, tipo) {
 }
 const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
 
-/* Limpar cache: o GitHub Pages deixa o navegador guardar a página por 10 minutos, e o Safari às vezes segura
-   mais. Apaga o que a página pode apagar (Cache Storage e service workers) e recarrega com um endereço novo (?r=...),
-   que o navegador não tem guardado. Não toca nos salvos (IndexedDB) nem nas preferências (localStorage). */
-async function limparCache() {
-  try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem Cache Storage */ }
-  try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* sem service worker */ }
-  const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36));
-  location.replace(u.toString());
-}
-// depois do recarregamento, o ?r= sai do endereço (fica só o da tela)
-if (new URLSearchParams(location.search).has('r')) {
-  const u = new URL(location.href); u.searchParams.delete('r');
-  history.replaceState(null, '', u.pathname + u.search + u.hash);
-  setTimeout(() => toast('Cache limpo.'), 300);
-}
+// Limpar cache: o do Grin (3.19+), pelo .menu-item[data-clear-cache] no menu Ajuda
 const ACOES = {
-  'limpar-cache': () => limparCache(),
   modo: (el) => { UI.modo = el.dataset.modo; },
   'copiar-comandos': () => copiar($('.ajuda-cmd code').textContent, 'Comandos copiados.'),
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),
