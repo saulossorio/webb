@@ -1,6 +1,6 @@
 {
   "name": "webb",
-  "version": "0.24.2",
+  "version": "0.25.0",
   "private": true,
   "description": "Scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras, num único arquivo HTML.",
   "scripts": {

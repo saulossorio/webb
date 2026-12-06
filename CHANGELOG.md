@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.25.0] - 2026-12-06
+### Alterado
+- Página inicial no formato tela de opções do Grin 3.23: título e cards no centro da tela, cada card inteiro clicável, com ícone grande, nome e uma linha curta. Nenhum card vem destacado.
+
 ## [0.24.2] - 2026-12-06
 ### Alterado
 - Grin 3.22: Limpar cache avisa a ferramenta antes de recarregar (evento para dados de exemplo). O Webb não tem dados de exemplo.

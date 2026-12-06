@@ -27,7 +27,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 | Bloco | O que tem |
 |---|---|
 | `<script id="tema">` | Aplica tema, contraste, densidade e tamanho salvos pelo Grin antes de a página aparecer |
-| `<style id="grin">` e `<script id="grin-js">` | O design system Grin 3.22, copiado de `dist/grin.inline.css` e `dist/grin.js` da release v3.22, com as fontes Geist e Geist Mono embutidas e a licença OFL no comentário acima. Não edite: para mudar de versão, rode `node tools/atualizar-grin.cjs X.Y` |
+| `<style id="grin">` e `<script id="grin-js">` | O design system Grin 3.23, copiado de `dist/grin.inline.css` e `dist/grin.js` da release v3.23, com as fontes Geist e Geist Mono embutidas e a licença OFL no comentário acima. Não edite: para mudar de versão, rode `node tools/atualizar-grin.cjs X.Y` |
 | `<style id="estilo">` | O CSS próprio do Webb, só com tokens do Grin |
 | Símbolo `#i-marca` e casca | O logo, a casca `.app` do Grin com a barra lateral (conteúdo em `#nav`) e `#app` |
 | `<script id="motor">` | Sem tela: `VERSAO_APP`, `PAISES` (formas societárias, termos e regulador por país), `TIPOS` (dado procurado), nomes de busca (`partesNome`, `nomesBusca`), `montarDorks`, CNPJ (`validarCNPJ`, `formatarCNPJ`, `extrairCNPJs`), `FONTES_CNPJ`, `classificarSituacao`, `organizarFicha` e `fichaTexto`. No fim, `module.exports` para os testes no Node |

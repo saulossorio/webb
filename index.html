@@ -9,7 +9,7 @@
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.22, copiado de https://github.com/saulossorio/grin/releases/tag/v3.22 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.23, copiado de https://github.com/saulossorio/grin/releases/tag/v3.23 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -106,7 +106,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.22 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.23 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -2097,6 +2097,27 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .start-actions .action-card b { font-size: var(--text-lg); }
 .start-actions .action-card span { font-size: var(--text-sm); }
 .page-header .page-description, .start-screen-body .lead { max-width: var(--size-prose); }
+/* Tela de opções (3.23, escolha do dono do produto em 06/12/2026): uma tela cujo único trabalho é escolher um caminho
+   (o início do Webb, Dados financeiros no Vezen). É a exceção à regra acima: título, descrição e cards ficam no centro
+   da área principal, na vertical e na horizontal, cabendo na altura da janela. Cada card é inteiro clicável, com ícone
+   grande, nome e uma linha curta; nenhum vem destacado, só o que está sob o mouse ou com foco. Opção indisponível
+   leva aria-disabled="true".
+   Markup: <section class="option-screen"><h1>…</h1><p class="page-description">…</p>
+           <div class="option-cards"><a class="option-card" href="…">svg, b, span</a>…</div></section> */
+.option-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100dvh; padding: 24px; text-align: center; animation: grin-rise var(--dur-slow) var(--ease) both; }
+.option-screen h1 { font-size: var(--text-3xl); }
+.option-cards { display: grid; grid-template-columns: repeat(var(--option-cols, 2), minmax(0, 220px)); gap: 20px; margin-top: 28px; }
+.option-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px 16px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); color: var(--foreground); font: inherit; text-align: center; text-decoration: none; cursor: pointer; transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
+.option-card > svg { box-sizing: content-box; width: 28px; height: 28px; padding: 16px; border-radius: 50%; background: var(--brand-bg); color: var(--brand-fg); transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease); }
+.option-card b { font-size: var(--text-lg); }
+.option-card span { color: var(--muted-foreground); font-size: var(--text-sm); }
+.option-card:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
+.option-card:hover > svg { background: var(--primary); color: var(--primary-foreground); }
+.option-card:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.option-card[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+@media (max-width: 900px) { .option-cards { grid-template-columns: repeat(2, minmax(0, 220px)); } }
+@media (max-width: 520px) { .option-cards { grid-template-columns: 1fr; width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .option-screen { animation: none; } }
 
 /* ---------- components/datefield/datefield.css ---------- */
 /* Grin date field: typed as dd/mm/aaaa, with a calendar under the field. Uses datefield.js. */
@@ -2158,11 +2179,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.22 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.23 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.22';
+Grin.version = '3.23';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3807,9 +3828,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .nav-item.em-breve { opacity: .55; cursor: default; }
 .nav-item.em-breve:hover { background: transparent; }
 .fontes { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.fontes.inicio-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .fontes.inicio-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .fontes.inicio-cards { grid-template-columns: 1fr; } }
 .fontes .action-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .busca-cnpj { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; max-width: 560px; }
 .busca-cnpj .field { flex: 1 1 260px; }
@@ -3936,7 +3954,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.24.2';
+const VERSAO_APP = '0.25.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4940,14 +4958,13 @@ function mapaPaises(sel = '') {
 
 /* APIs: a pessoa escolhe a finalidade. Hoje só Empresas; outros usos virão (dados de pessoas não entram). */
 // Página inicial (logo da barra lateral): visão geral das opções da barra, em cards clicáveis, na mesma ordem da escada de busca
-function telaInicio() {
-  return cabecalho({ titulo: 'Webb', desc: 'Dados de empresas em fontes públicas. Cada opção é uma forma de buscar, da mais estruturada à busca à mão.' }) + `
-  <main class="page-content">
-    <div class="fontes inicio-cards">
-      <a class="action-card" href="#/apis"><i data-icon="database"></i><b>APIs</b><span>Dados estruturados de fontes oficiais e abertas: ficha da empresa por país e documento, com cadastro, situação, receita, dívidas e sanções.</span></a>
-      <a class="action-card" href="#/scraper"><i data-icon="aranha"></i><b>Scraper</b><span>Dados lidos direto das páginas de um site sem API. Hoje, perfis do LinkedIn, com a extensão Webb · LinkedIn.</span></a>
-      <div class="action-card" aria-disabled="true"><i data-icon="globe"></i><b>Crawler</b><span>Procura em que páginas de um site está o dado. Em breve.</span></div>
-      <a class="action-card" href="#/dorks"><i data-icon="search"></i><b>Dork Builder</b><span>Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, cada uma com o link pronto.</span></a>
+function telaInicio() { // tela de opções do Grin (3.23): uma escolha por card, no centro
+  return `<main class="option-screen"><h1>Webb</h1><p class="page-description">Dados de empresas em fontes públicas.</p>
+    <div class="option-cards" style="--option-cols:4">
+      <a class="option-card" href="#/apis"><i data-icon="database"></i><b>APIs</b><span>Fontes oficiais e abertas</span></a>
+      <a class="option-card" href="#/scraper"><i data-icon="aranha"></i><b>Scraper</b><span>Perfis do LinkedIn</span></a>
+      <div class="option-card" aria-disabled="true"><i data-icon="globe"></i><b>Crawler</b><span>Em breve</span></div>
+      <a class="option-card" href="#/dorks"><i data-icon="search"></i><b>Dork Builder</b><span>Buscas do Google prontas</span></a>
     </div>
   </main>`;
 }
