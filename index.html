@@ -3863,7 +3863,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.20.0';
+const VERSAO_APP = '0.20.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5191,7 +5191,8 @@ function telaAjudaExtensao() {
       <p>A leitura sai deste navegador e desta conexão, como uma visita comum ao perfil. ${EXT.versao ? `<span class="badge ok"><i data-icon="check-circle"></i>Versão ${esc(EXT.versao)} instalada neste navegador</span>` : '<span class="badge warn"><i data-icon="alert-triangle"></i>Não instalada neste navegador</span>'}</p>
     </section>
     <section aria-labelledby="t-ext-i"><h2 class="secao-titulo" id="t-ext-i">Instalar</h2>
-      <p>Funciona no Chrome e nos navegadores feitos sobre ele: Arc, Edge, Brave e Opera. Enquanto não estiver na Chrome Web Store, a instalação é pelo modo de desenvolvedor:</p>
+      <p>Funciona no Chrome e nos navegadores feitos sobre ele (Arc, Edge, Brave, Opera) e no Safari. Enquanto não estiver na Chrome Web Store e na App Store, a instalação é pelo modo de desenvolvedor.</p>
+      <h3 class="ajuda-sub">Chrome, Arc, Edge e Brave</h3>
       <ol class="ajuda-passos">
         <li><a href="assets/webb-linkedin.zip" download>Baixar a extensão</a> e descompactar o arquivo. Sai a pasta webb-linkedin; deixar a pasta num lugar fixo, porque o navegador a usa de lá.</li>
         <li>Abrir a página de extensões: chrome://extensions no Chrome, arc://extensions no Arc, edge://extensions no Edge, brave://extensions no Brave.</li>
@@ -5199,8 +5200,18 @@ function telaAjudaExtensao() {
         <li>Clicar em Carregar sem compactação e escolher a pasta webb-linkedin.</li>
         <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão instalada".</li>
       </ol>
+      <h3 class="ajuda-sub">Safari (Mac)</h3>
+      <p>No Safari, a extensão fora da App Store entra como extensão temporária: o Safari a tira ao ser fechado ou depois de 24 horas, e aí é preciso repetir os passos 3 a 6.</p>
+      <ol class="ajuda-passos">
+        <li><a href="assets/webb-linkedin.zip" download>Baixar a extensão</a> e descompactar o arquivo. Sai a pasta webb-linkedin; deixar a pasta num lugar fixo.</li>
+        <li>Safari > Ajustes > Avançado: ligar Mostrar recursos para desenvolvedores web.</li>
+        <li>Safari > Ajustes > Desenvolvedor: ligar Permitir extensões sem assinatura (o Safari desliga de novo ao ser fechado).</li>
+        <li>Safari > Ajustes > Desenvolvedor: clicar em Adicionar extensão temporária e escolher a pasta webb-linkedin.</li>
+        <li>Safari > Ajustes > Extensões > Webb · LinkedIn: em Permissões, permitir sempre em linkedin.com e em saulossorio.github.io.</li>
+        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão instalada".</li>
+      </ol>
       <h3 class="ajuda-sub">Atualizar</h3>
-      <p>Baixar de novo, trocar o conteúdo da pasta pelo novo e clicar no botão de recarregar da extensão, na página de extensões.</p>
+      <p>Baixar de novo, trocar o conteúdo da pasta pelo novo e clicar no botão de recarregar da extensão, na página de extensões. No Safari, remover a temporária e adicionar de novo.</p>
     </section>
     <section aria-labelledby="t-ext-a"><h2 class="secao-titulo" id="t-ext-a">O que ela acessa</h2>
       <ul class="ajuda-passos">

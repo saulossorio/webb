@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.20.1] - 2026-12-05
+### Adicionado
+- Extensão Webb · LinkedIn 0.1.1 no Safari: o código usa `browser.*` quando existe (Safari) e `chrome.*` no resto. Ajuda > Extensão do LinkedIn com os passos do Safari (extensão temporária).
+
 ## [0.20.0] - 2026-12-05
 ### Adicionado
 - Scraper > LinkedIn: cola-se o endereço de um perfil e a ficha traz cargo e empresa atuais, contato, último post e posts recentes, experiência, formação, sobre, seguidores, idiomas, aptidões e certificações. Salvar, baixar em Excel ou JSON e Perfis salvos, embaixo de Scraper.

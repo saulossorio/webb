@@ -8,12 +8,13 @@
    para ler o perfil completo e o contato, como o próprio site faz. A pessoa visitada vê a visita em "Quem viu seu perfil".
 
    Um pedido por vez e no mínimo 3 segundos entre visitas ao LinkedIn. Nada é guardado na extensão. */
+const api = globalThis.browser || globalThis.chrome; // Safari e Firefox: browser.*; Chrome e derivados: chrome.*
 const LI = 'https://www.linkedin.com';
 const INTERVALO = 3000;
 let ultimo = 0;
 let fila = Promise.resolve();
 
-chrome.runtime.onMessage.addListener((msg, sender, responder) => {
+api.runtime.onMessage.addListener((msg, sender, responder) => {
   if (!msg || msg.webb !== 'perfil') return false;
   fila = fila.then(() => buscar(msg)).then(responder, (e) => responder({ erro: e && e.message ? e.message : String(e) }));
   return true; // resposta assíncrona
@@ -60,8 +61,8 @@ async function publico(id) {
 }
 
 async function sessao(id) {
-  const c = await chrome.cookies.get({ url: LI, name: 'JSESSIONID' });
-  const logado = await chrome.cookies.get({ url: LI, name: 'li_at' });
+  const c = await api.cookies.get({ url: LI, name: 'JSESSIONID' });
+  const logado = await api.cookies.get({ url: LI, name: 'li_at' });
   if (!c || !logado) return { erro: 'Não há sessão do LinkedIn aberta neste navegador. Entrar no LinkedIn e tentar de novo.' };
   const cabecalhos = {
     'csrf-token': c.value.replace(/"/g, ''),
@@ -87,5 +88,5 @@ async function buscar({ url, sessao: comSessao }) {
   const id = idDoPerfil(url);
   const pub = await publico(id);
   const ses = comSessao ? await sessao(id) : null;
-  return { id, publico: pub, sessao: ses, versao: chrome.runtime.getManifest().version, buscado: new Date().toISOString() };
+  return { id, publico: pub, sessao: ses, versao: api.runtime.getManifest().version, buscado: new Date().toISOString() };
 }
