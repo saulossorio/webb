@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.25.1] - 2026-12-06
+### Alterado
+- CNPJ: a aba "Um CNPJ" passa a se chamar "Empresa".
+- Lista de CNPJs: andamento, resumo e ações numa linha só acima da tabela (andamento e resumo à esquerda, ações à direita), sem o espaço vazio que sobrava entre as abas e a lista. O resumo mostra só as situações que aparecem (sem "0 com restrição", "0 encerradas").
+
 ## [0.25.0] - 2026-12-06
 ### Alterado
 - Página inicial no formato tela de opções do Grin 3.23: título e cards no centro da tela, cada card inteiro clicável, com ícone grande, nome e uma linha curta. Nenhum card vem destacado.

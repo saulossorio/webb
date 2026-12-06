@@ -3878,9 +3878,12 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .link-mapa { display: inline-flex; align-items: center; gap: var(--space-1); margin-top: var(--space-3); font-size: var(--text-sm); }
 .link-mapa svg { width: 14px; height: 14px; }
 .painel-dados .todos { padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-soft); }
-.lista-topo { display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: var(--space-4); }
-.lista-topo .progress-field { flex: 1 1 240px; max-width: 360px; }
+/* Uma linha só acima da tabela: andamento e resumo à esquerda, ações à direita (quebra em telas estreitas) */
+.lista-topo { display: flex; gap: var(--space-3) var(--space-4); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3); }
+.lista-topo .progress-field { flex: 0 1 200px; min-width: 160px; }
 .lista-resumo { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.lista-topo .toolbar { margin-left: auto; flex-wrap: wrap; }
+#painel-lista { padding-top: 0; } /* as abas ficam no cabeçalho; o respiro do .page-content já separa */
 /* A tabela fica dentro de um bloco comum, fora da coluna flexível do .page-content: como item flexível, o Chrome e o Safari
    não somam a barra de rolagem horizontal (visível no macOS com mouse) à altura, e ela tapava a linha. Textos longos quebram a linha. */
 .lista-tabela { min-width: 0; }
@@ -3954,7 +3957,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.25.0';
+const VERSAO_APP = '0.25.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5392,7 +5395,7 @@ function telaCNPJ() {
   // abas do Grin: o tabs.js do Grin troca aria-selected, mostra o painel (que entra com grin-fade) e desliza o indicador;
   // o Webb só guarda a aba em UI.modo, sem redesenhar
   const aba = (m, rot) => `<button type="button" class="tab" role="tab" id="aba-${m}" aria-controls="painel-${m}" aria-selected="${UI.modo === m}" data-acao="modo" data-modo="${m}"${UI.modo === m ? '' : ' tabindex="-1"'}>${rot}</button>`;
-  const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">${aba('um', 'Um CNPJ')}${aba('lista', `Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}`)}</div>`;
+  const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">${aba('um', 'Empresa')}${aba('lista', `Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}`)}</div>`;
   return cabecalho({
     trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/apis/empresas">Brasil</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>`,
     titulo: 'CNPJ',
@@ -5658,8 +5661,8 @@ function htmlResumoLista(L) {
   const conta = { ok: 0, warn: 0, crit: 0 };
   L.itens.forEach((x) => { if (x.ficha) conta[x.ficha.situacao.tom]++; });
   return `<span class="badge ok"><i data-icon="check-circle"></i>${conta.ok} ativas</span>
-    <span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>
-    <span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>
+    ${conta.warn ? `<span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>` : ''}
+    ${conta.crit ? `<span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>` : ''}
     ${nao ? `<span class="badge"><i data-icon="search"></i>${plural(nao, 'não encontrado', 'não encontrados')}</span>` : ''}
     ${erros ? `<span class="badge crit"><i data-icon="alert-circle"></i>${plural(erros, 'erro', 'erros')}</span>` : ''}`;
 }
@@ -5739,7 +5742,7 @@ const jsonItens = (itens) => JSON.stringify(itens.map((x) => ({ cnpj: x.cnpj, fo
 const dataArquivo = () => new Date().toISOString().slice(0, 10);
 
 /* Salvos */
-// Consultas salvas ficam na própria tela do CNPJ, como as empresas e listas do Vezen: as fichas na aba Um CNPJ, as listas na aba Lista
+// Consultas salvas ficam na própria tela do CNPJ, como as empresas e listas do Vezen: as fichas na aba Empresa, as listas na aba Lista
 function lerSalvos() {
   if (UI.salvos !== null || UI.lendoSalvos) return;
   UI.lendoSalvos = true;
