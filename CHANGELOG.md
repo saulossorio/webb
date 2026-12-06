@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.24.0] - 2026-12-06
+### Adicionado
+- Página inicial (`#/inicio`), aberta pelo logo da barra lateral e ao entrar: visão geral das opções da barra em cards clicáveis, na ordem da escada de busca (APIs, Scraper, Crawler em breve e desabilitado, Dork Builder).
+
 ## [0.23.2] - 2026-12-06
 ### Adicionado
 - `docs/fontes-de-dados.md` e `AGENTS.md`: o que falta testar e fazer na extensão do LinkedIn, para a próxima sessão.

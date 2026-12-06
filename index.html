@@ -3800,6 +3800,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .nav-item.em-breve { opacity: .55; cursor: default; }
 .nav-item.em-breve:hover { background: transparent; }
 .fontes { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.fontes.inicio-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .fontes.inicio-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .fontes.inicio-cards { grid-template-columns: 1fr; } }
 .fontes .action-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .busca-cnpj { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; max-width: 560px; }
 .busca-cnpj .field { flex: 1 1 260px; }
@@ -3894,7 +3897,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 </defs></svg>
 <div class="app">
   <nav class="sidebar" id="sidebar" aria-label="Navegação principal">
-    <a class="app-logo" href="#/apis"><svg class="app-logo-mark" aria-hidden="true" focusable="false"><use href="#i-marca"/></svg><span>Webb</span><span class="tag" id="lat-ver"></span></a>
+    <a class="app-logo" href="#/inicio"><svg class="app-logo-mark" aria-hidden="true" focusable="false"><use href="#i-marca"/></svg><span>Webb</span><span class="tag" id="lat-ver"></span></a>
     <div id="nav"></div>
     <div class="sidebar-footer">
       <div>
@@ -3926,7 +3929,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.23.2';
+const VERSAO_APP = '0.24.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4841,6 +4844,7 @@ const NAV = [
   { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
 ];
 const TELAS = {
+  '#/inicio': telaInicio,
   '#/apis': telaApis,
   '#/apis/empresas': telaEmpresas,
   '#/apis/empresas/cnpj': telaCNPJ,
@@ -4864,7 +4868,7 @@ function rotaAtual() {
   if (h === '#/salvos') h = '#/salvos/empresas';
   else if (/^#\/scraper\/(empresas|listas)$/.test(h)) h = h.replace('#/scraper', '#/salvos');
   else if (h.startsWith('#/scraper')) h = h.replace('#/scraper', '#/apis/empresas');
-  return TELAS[h] ? h : '#/apis';
+  return TELAS[h] ? h : '#/inicio';
 }
 
 // Os salvos ficam no fim da barra, num grupo próprio com título (como Gestão no Canis), em telas próprias: a tela de
@@ -4928,6 +4932,18 @@ function mapaPaises(sel = '') {
 }
 
 /* APIs: a pessoa escolhe a finalidade. Hoje só Empresas; outros usos virão (dados de pessoas não entram). */
+// Página inicial (logo da barra lateral): visão geral das opções da barra, em cards clicáveis, na mesma ordem da escada de busca
+function telaInicio() {
+  return cabecalho({ titulo: 'Webb', desc: 'Dados de empresas em fontes públicas. Cada opção é uma forma de buscar, da mais estruturada à busca à mão.' }) + `
+  <main class="page-content">
+    <div class="fontes inicio-cards">
+      <a class="action-card" href="#/apis"><i data-icon="database"></i><b>APIs</b><span>Dados estruturados de fontes oficiais e abertas: ficha da empresa por país e documento, com cadastro, situação, receita, dívidas e sanções.</span></a>
+      <a class="action-card" href="#/scraper"><i data-icon="aranha"></i><b>Scraper</b><span>Dados lidos direto das páginas de um site sem API. Hoje, perfis do LinkedIn, com a extensão Webb · LinkedIn.</span></a>
+      <div class="action-card" aria-disabled="true"><i data-icon="globe"></i><b>Crawler</b><span>Procura em que páginas de um site está o dado. Em breve.</span></div>
+      <a class="action-card" href="#/dorks"><i data-icon="search"></i><b>Dork Builder</b><span>Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, cada uma com o link pronto.</span></a>
+    </div>
+  </main>`;
+}
 function telaApis() {
   return cabecalho({ titulo: 'APIs', desc: 'Dados estruturados de fontes oficiais e abertas, consultados na hora ou atualizados toda semana.' }) + `
   <main class="page-content">
