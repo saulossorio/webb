@@ -3824,6 +3824,9 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 }
 .salvos .secao-titulo { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
 .lista-tabela td.quebra, .ficha td.quebra { white-space: normal; padding-block: var(--space-2); min-width: 200px; }
+/* os itens da barra são desenhados dentro do #nav; com display: contents eles ficam filhos diretos da .sidebar do
+   Grin, como no Canis: o mesmo espaço de 2 px entre itens e as margens do título .nav-heading (Salvos) */
+#nav { display: contents; }
 </style>
 </head>
 <body>
@@ -3846,7 +3849,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
     <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
     <a class="menu-item" href="#/ajuda/extensao"><i data-icon="aranha"></i><span class="menu-label">Extensão do LinkedIn</span></a>
-    <button type="button" class="menu-item" data-acao="limpar-cache"><i data-icon="refresh"></i><span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os salvos ficam</small></span></button>
+    <button type="button" class="menu-item" data-acao="limpar-cache"><i data-icon="vassoura"></i><span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os salvos ficam</small></span></button>
     <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
     <div class="help-about" id="assinatura"></div>
   </div>
@@ -3864,7 +3867,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.21.0';
+const VERSAO_APP = '0.21.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4555,6 +4558,9 @@ function baixar(nome, conteudo, tipo) { baixarBlob(nome, new Blob([conteudo], { 
 
 /* Ícone próprio do Webb, no traço dos ícones do Grin (que não tem aranha): entra no Grin.ICONS e vale como data-icon="aranha" */
 if (window.Grin && Grin.ICONS) Grin.ICONS.aranha = '<circle cx="12" cy="14" r="3.5"/><circle cx="12" cy="8.2" r="2.2"/><path d="M8.8 12.6 5.5 10 4 5"/><path d="M8.5 14H4.5L2.5 11"/><path d="M8.8 15.6 5.5 18 4 22"/><path d="M15.2 12.6 18.5 10 20 5"/><path d="M15.5 14h4l2-3"/><path d="M15.2 15.6 18.5 18 20 22"/>';
+
+// vassoura (Limpar cache): o brush-cleaning do Lucide, a mesma família dos ícones do Grin, que não tem vassoura
+if (window.Grin && Grin.ICONS) Grin.ICONS.vassoura = '<path d="m16 22-1-4"/><path d="M19 13.99a1 1 0 0 0 1-1V12a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v.99a1 1 0 0 0 1 1"/><path d="M5 14h14l1.973 6.767A1 1 0 0 1 20 22H4a1 1 0 0 1-.973-1.233z"/><path d="m8 22 1-4"/>';
 
 /* Situação: badge com cor, ícone e texto */
 const ICONE_TOM = { ok: 'check-circle', warn: 'alert-triangle', crit: 'alert-circle' };

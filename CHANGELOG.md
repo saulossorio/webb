@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.21.1] - 2026-12-05
+### Corrigido
+- Barra lateral com os espaços do Grin, iguais aos do Canis: os itens ficavam dentro de um bloco que anulava o espaço entre eles e as margens do título Salvos.
+### Alterado
+- Limpar cache com ícone de vassoura.
+
 ## [0.21.0] - 2026-12-05
 ### Alterado
 - Barra lateral: os salvos saem de baixo de APIs e de Scraper e vão para um grupo próprio no fim, com o título Salvos (como Gestão no Canis): Pessoas, Empresas e Listas. "Perfis salvos" passa a se chamar Pessoas salvas.
