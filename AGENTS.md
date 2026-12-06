@@ -80,6 +80,7 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
   - Safari: a mesma pasta, como extensão temporária (Ajustes > Desenvolvedor > Adicionar extensão temporária), que o Safari tira ao fechar ou em 24 horas. O código usa `browser.*` quando existe e `chrome.*` no resto, sempre com promessas. Fixa no Safari só como app do Mac (Xcode e conta Apple Developer), ainda não feito.
   - Regras do dono do produto: o Webb funciona para qualquer pessoa, em qualquer computador; extensão é permitida; botão nos favoritos e programa instalado no computador, não. Histórico em `docs/fontes-de-dados.md` ("O que falta", LinkedIn).
 - **Outros países no Dork Builder.** Entram por `PAISES`.
+- **Próxima sessão:** começar por `docs/fontes-de-dados.md` > "O que falta" > LinkedIn > "Próxima sessão, começar por aqui" (teste da extensão 0.3.1 no Safari pelo dono do produto).
 - **O que falta, em ordem.** Está em `docs/fontes-de-dados.md`, seção "O que falta": fechar o Brasil primeiro (demonstrações completas e empregados da CVM; ANS e SUSEP; PDFs do site), depois o buscador por API dos dorks e o Peru. Dívida ativa (PGFN), trabalho escravo e IBAMA são secundários, para depois. Em pausa a pedido do dono do produto em 05/12/2026.
 - **Fontes de dados novas.** A pesquisa de APIs e bases abertas (Brasil, América Latina e global), com o que foi testado e o plano em ordem, está em `docs/fontes-de-dados.md`. Antes de integrar uma fonte, confira ali o acesso (chave, CORS) e o que pede servidor ou arquivo gerado, e pergunte ao dono do produto.
 

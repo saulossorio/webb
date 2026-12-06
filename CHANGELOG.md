@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.23.2] - 2026-12-06
+### Adicionado
+- `docs/fontes-de-dados.md` e `AGENTS.md`: o que falta testar e fazer na extensão do LinkedIn, para a próxima sessão.
+
 ## [0.23.1] - 2026-12-06
 ### Corrigido
 - Extensão 0.3.1: no Safari, o clique no ícone com o perfil aberto marcava erro ("!") sem dizer o motivo. A aba do Webb passa a ser achada filtrando todas as abas (o Safari não aceita a lista de endereços no `tabs.query`), e qualquer falha aparece no Webb e no texto do ícone, com a etapa que falhou.
