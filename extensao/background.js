@@ -46,7 +46,7 @@ async function publico(id) {
   const url = `${LI}/in/${encodeURIComponent(id)}/`;
   let r;
   try { r = await fetch(url, { credentials: 'omit', redirect: 'follow', cache: 'no-store' }); }
-  catch (e) { return { erro: 'O LinkedIn não respondeu.' }; }
+  catch (e) { return { erro: `A leitura da página pública falhou (${e && e.message ? e.message : e}).` }; }
   if (r.status === 404) return { erro: 'Perfil não encontrado no LinkedIn.', status: 404 };
   if (r.status === 999 || /authwall|\/login|checkpoint/.test(r.url)) return { erro: 'O LinkedIn pediu login para mostrar este perfil a esta conexão.', status: r.status, bloqueado: true };
   if (!r.ok) return { erro: `O LinkedIn respondeu com erro ${r.status}.`, status: r.status };
@@ -74,13 +74,14 @@ async function sessao(id) {
     try {
       const r = await fetch(`${LI}/voyager/api${caminho}`, { credentials: 'include', headers: cabecalhos, cache: 'no-store' });
       return { status: r.status, json: r.ok ? await r.json() : null };
-    } catch (e) { return { status: 0, json: null }; }
+    } catch (e) { return { status: 0, json: null, falha: e && e.message ? e.message : String(e) }; }
   };
   const p = encodeURIComponent(id);
   const perfil = await ler(`/identity/profiles/${p}/profileView`);
   const contato = await ler(`/identity/profiles/${p}/profileContactInfo`);
   const habilidades = await ler(`/identity/profiles/${p}/skills?count=100`);
-  if ([perfil, contato, habilidades].some((x) => x.status === 401 || x.status === 403)) return { erro: 'O LinkedIn recusou a sessão. Entrar no LinkedIn de novo neste navegador.', status: { perfil: perfil.status, contato: contato.status } };
+  const st = `perfil ${perfil.status || perfil.falha}, contato ${contato.status || contato.falha}, aptidões ${habilidades.status || habilidades.falha}`;
+  if ([perfil, contato, habilidades].every((x) => !x.json)) return { erro: `O LinkedIn não entregou os dados com a sessão (${st}).`, status: { perfil: perfil.status, contato: contato.status, habilidades: habilidades.status } };
   return { status: { perfil: perfil.status, contato: contato.status, habilidades: habilidades.status }, perfil: perfil.json, contato: contato.json, habilidades: habilidades.json };
 }
 
