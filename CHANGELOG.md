@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.24.2] - 2026-12-06
+### Alterado
+- Grin 3.22: Limpar cache avisa a ferramenta antes de recarregar (evento para dados de exemplo). O Webb não tem dados de exemplo.
+
 ## [0.24.1] - 2026-12-06
 ### Corrigido
 - Grin 3.21: os cards da página inicial não tremem mais ao passar o mouse, e o logo da barra lateral reage ao mouse como um link.
