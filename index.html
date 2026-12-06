@@ -3846,7 +3846,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
     <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
     <a class="menu-item" href="#/ajuda/extensao"><i data-icon="aranha"></i><span class="menu-label">Extensão do LinkedIn</span></a>
-    <button type="button" class="menu-item" data-acao="limpar-cache"><i data-icon="refresh"></i><span class="menu-label">Carregar versão nova<small>Ignora a cópia guardada pelo navegador; os salvos ficam</small></span></button>
+    <button type="button" class="menu-item" data-acao="limpar-cache"><i data-icon="refresh"></i><span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os salvos ficam</small></span></button>
     <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
     <div class="help-about" id="assinatura"></div>
   </div>
@@ -3864,7 +3864,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.20.3';
+const VERSAO_APP = '0.20.4';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5758,10 +5758,10 @@ async function baixarSalvo(id, tipo) {
 }
 const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
 
-/* Carregar versão nova: o GitHub Pages deixa o navegador guardar a página por 10 minutos, e o Safari às vezes segura
+/* Limpar cache: o GitHub Pages deixa o navegador guardar a página por 10 minutos, e o Safari às vezes segura
    mais. Apaga o que a página pode apagar (Cache Storage e service workers) e recarrega com um endereço novo (?r=...),
    que o navegador não tem guardado. Não toca nos salvos (IndexedDB) nem nas preferências (localStorage). */
-async function carregarVersaoNova() {
+async function limparCache() {
   try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch (e) { /* sem Cache Storage */ }
   try { if (navigator.serviceWorker) for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister(); } catch (e) { /* sem service worker */ }
   const u = new URL(location.href); u.searchParams.set('r', Date.now().toString(36));
@@ -5771,10 +5771,10 @@ async function carregarVersaoNova() {
 if (new URLSearchParams(location.search).has('r')) {
   const u = new URL(location.href); u.searchParams.delete('r');
   history.replaceState(null, '', u.pathname + u.search + u.hash);
-  setTimeout(() => toast(`Versão ${VERSAO_APP} carregada.`), 300);
+  setTimeout(() => toast('Cache limpo.'), 300);
 }
 const ACOES = {
-  'limpar-cache': () => carregarVersaoNova(),
+  'limpar-cache': () => limparCache(),
   modo: (el) => { UI.modo = el.dataset.modo; },
   'copiar-comandos': () => copiar($('.ajuda-cmd code').textContent, 'Comandos copiados.'),
   'copiar-ficha': () => copiar(fichaTexto(UI.cnpj.ficha), 'Ficha copiada.'),

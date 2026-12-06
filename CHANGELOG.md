@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.20.4] - 2026-12-05
+### Alterado
+- Ajuda: "Carregar versão nova" passa a se chamar "Limpar cache", e o aviso ao terminar diz "Cache limpo."
+
 ## [0.20.3] - 2026-12-05
 ### Adicionado
 - Ajuda > Carregar versão nova: apaga o que a página pode apagar do cache e recarrega com um endereço que o navegador não tem guardado (o Safari segurava a versão velha). Os salvos e as preferências ficam.
