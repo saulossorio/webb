@@ -43,7 +43,7 @@ const meta = (html, re) => { const m = html.match(re); return m ? entidades(m[1]
 
 async function publico(id) {
   await vez();
-  const url = `${LI}/in/${encodeURIComponent(id)}/`;
+  const url = `${LI}/in/${encodeURIComponent(id)}`; // sem a barra final: com ela o LinkedIn redireciona, e o Safari falhava ("Load failed")
   let r;
   try { r = await fetch(url, { credentials: 'omit', redirect: 'follow', cache: 'no-store' }); }
   catch (e) { return { erro: `A leitura da página pública falhou (${e && e.message ? e.message : e}).` }; }

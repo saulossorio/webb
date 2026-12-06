@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.21.2] - 2026-12-05
+### Corrigido
+- Extensão 0.1.3: a página pública falhava no Safari ("Load failed") porque o endereço com barra final faz o LinkedIn redirecionar; vai sem a barra.
+
 ## [0.21.1] - 2026-12-05
 ### Corrigido
 - Barra lateral com os espaços do Grin, iguais aos do Canis: os itens ficavam dentro de um bloco que anulava o espaço entre eles e as margens do título Salvos.
