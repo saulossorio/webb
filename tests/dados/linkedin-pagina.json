@@ -1,0 +1,24 @@
+{
+  "nota": "dados fictícios no formato do que a extensão lê da página do perfil aberta no LinkedIn",
+  "url": "https://www.linkedin.com/in/marina-teste-ficticia/",
+  "nome": "Marina Teste",
+  "headline": "Diretora Financeira na Norte Sul Eventos",
+  "local": "São Paulo, São Paulo, Brasil",
+  "sobre": "Finanças e controladoria.",
+  "experiencia": [
+    { "linhas": ["Norte Sul Eventos", "Tempo integral · 4 anos 9 meses"], "url": "https://www.linkedin.com/company/norte-sul-ficticia/",
+      "sub": [["Diretora Financeira", "mar de 2024 - o momento · 1 ano 10 meses", "São Paulo, Brasil"], ["Gerente Financeira", "mar de 2022 - fev de 2024 · 2 anos"]] },
+    { "linhas": ["Analista", "Banco Fictício · Tempo integral", "jan de 2015 - fev de 2022 · 7 anos 2 meses", "Rio de Janeiro, Brasil"], "sub": [], "url": "" }
+  ],
+  "formacao": [{ "linhas": ["Universidade Exemplo", "Bacharelado, Economia", "2008 - 2012"], "sub": [], "url": "" }],
+  "habilidades": [{ "linhas": ["Controladoria"], "sub": [] }, { "linhas": ["Controladoria"], "sub": [] }, { "linhas": ["Orçamento"], "sub": [] }],
+  "certificacoes": [{ "linhas": ["CFA nível 1", "Instituto Exemplo", "Emitido em jan de 2019"], "sub": [] }],
+  "idiomas": [{ "linhas": ["Inglês", "Fluente"], "sub": [] }],
+  "contato": [
+    { "tipo": "Perfil", "valores": ["https://www.linkedin.com/in/marina-teste-ficticia"] },
+    { "tipo": "E-mail", "valores": ["marina@exemplo.invalid"] },
+    { "tipo": "Telefone", "valores": ["+55 11 0000-0000 (Trabalho)"] },
+    { "tipo": "Site", "valores": ["https://exemplo.invalid"] }
+  ],
+  "json": []
+}

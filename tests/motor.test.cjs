@@ -237,25 +237,30 @@ t('LinkedIn: página pública', () => {
   assert.strictEqual(f.situacao.rotulo, 'Perfil público');
 });
 
-t('LinkedIn: com a sessão e com falhas', () => {
+t('LinkedIn: perfil aberto no LinkedIn e falhas', () => {
   const r = JSON.parse(JSON.stringify(require('./dados/linkedin-publico.json')));
-  r.sessao = require('./dados/linkedin-sessao.json');
+  r.pagina = require('./dados/linkedin-pagina.json');
   const f = M.organizarPerfil(r);
-  assert.strictEqual(f.experiencia[0].cargo, 'Diretora Financeira', 'atual primeiro');
-  assert.strictEqual(f.experiencia[1].cargo, 'Analista', 'cargo anterior vem pela sessão');
-  assert.strictEqual(f.formacao[0].curso, 'Bacharelado, Economia');
-  assert.strictEqual(JSON.stringify(f.contato.emails), JSON.stringify(['marina@exemplo.invalid']));
-  assert.strictEqual(f.contato.telefones[0].numero, '+55 11 0000-0000');
-  assert.strictEqual(JSON.stringify(f.habilidades), JSON.stringify(['Controladoria']), 'aptidões sem repetição');
+  const e = f.experiencia.map((x) => [x.cargo, x.empresa, x.inicio, x.fim, x.atual, x.local].join('|'));
+  assert.strictEqual(JSON.stringify(e), JSON.stringify([
+    'Diretora Financeira|Norte Sul Eventos|03/2024||true|São Paulo, Brasil',
+    'Gerente Financeira|Norte Sul Eventos|03/2022|02/2024|false|',
+    'Analista|Banco Fictício|01/2015|02/2022|false|Rio de Janeiro, Brasil',
+  ]), 'empresa com vários cargos e cargo simples');
+  assert.strictEqual(JSON.stringify([f.formacao[0].curso, f.formacao[0].inicio, f.formacao[0].fim]), JSON.stringify(['Bacharelado, Economia', '2008', '2012']));
+  assert.strictEqual(JSON.stringify(f.habilidades), JSON.stringify(['Controladoria', 'Orçamento']), 'aptidões sem repetição');
   assert.strictEqual(f.certificacoes[0].emissor, 'Instituto Exemplo');
+  assert.strictEqual(JSON.stringify(f.contato.emails), JSON.stringify(['marina@exemplo.invalid']));
+  assert.strictEqual(JSON.stringify(f.contato.telefones[0]), JSON.stringify({ numero: '+55 11 0000-0000', tipo: 'Trabalho' }));
+  assert.strictEqual(f.contato.sites[0].url, 'https://exemplo.invalid', 'o endereço do próprio perfil não entra como site');
+  assert.strictEqual(f.contato.sites.length, 1);
   assert.strictEqual(f.posts.length, 3, 'posts continuam vindo da página pública');
-  assert.strictEqual(f.situacao.rotulo, 'Perfil com a sessão');
-  // sessão recusada: fica a página pública, com o aviso
-  r.sessao = { erro: 'O LinkedIn recusou a sessão.' };
-  const g = M.organizarPerfil(r);
-  assert.ok(g.fontes.erroSessao && g.situacao.rotulo === 'Perfil público');
-  // página pública bloqueada e sem sessão: erro que sugere a sessão
-  assert.throws(() => M.organizarPerfil({ id: 'x', publico: { erro: 'O LinkedIn pediu login.', bloqueado: true }, sessao: null }), /Usar minha sessão/);
+  assert.strictEqual(f.situacao.rotulo, 'Perfil aberto no LinkedIn');
+  // página pública bloqueada: fica o que a página aberta mostrava
+  const g = M.organizarPerfil({ id: 'marina-teste-ficticia', publico: { erro: 'O LinkedIn pediu login.', bloqueado: true }, pagina: require('./dados/linkedin-pagina.json') });
+  assert.ok(g.fontes.pagina && !g.fontes.publico && g.posts.length === 0);
+  // nada: erro que indica o ícone no perfil aberto
+  assert.throws(() => M.organizarPerfil({ id: 'x', publico: { erro: 'O LinkedIn pediu login.', bloqueado: true }, pagina: null }), /ícone do Webb/);
 });
 
 console.log(`motor: ${n} testes ok`);

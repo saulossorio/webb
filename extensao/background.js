@@ -1,15 +1,19 @@
-/* Webb · LinkedIn: busca os dados de um perfil do LinkedIn para o Webb.
+/* Webb · LinkedIn: busca os dados de um perfil do LinkedIn para o Webb. Dois caminhos:
 
-   Sem sessão (padrão): pede a página pública do perfil, a mesma que qualquer pessoa vê sem login, sem enviar cookies,
-   e devolve os dados estruturados que o LinkedIn publica nela (JSON-LD do schema.org: pessoa, cargos, formação, posts).
-   O pedido sai do navegador e da conexão de quem usa o Webb, como uma visita normal; nada é disfarçado.
+   1. Endereço colado no Webb: pede a página pública do perfil, a mesma que qualquer pessoa vê sem login, sem enviar
+      cookies, e devolve os dados estruturados que o LinkedIn publica nela (JSON-LD do schema.org: pessoa, cargos,
+      formação, posts). O pedido sai do navegador e da conexão de quem usa o Webb, como uma visita comum.
 
-   Com sessão (só quando a pessoa liga "Usar minha sessão" no Webb): usa a sessão do LinkedIn já aberta neste navegador
-   para ler o perfil completo e o contato, como o próprio site faz. A pessoa visitada vê a visita em "Quem viu seu perfil".
+   2. Perfil aberto no LinkedIn: a pessoa abre o perfil no próprio LinkedIn e clica no ícone do Webb na barra do
+      navegador. A extensão lê o que está na tela (cargos com datas, formação, aptidões, certificações, idiomas e, se a
+      janela "Informações de contato" estiver aberta, o contato), junta a página pública (posts) e entrega ao Webb.
+      Só lê a página que a pessoa abriu, quando ela clica; não faz pedidos escondidos ao LinkedIn com a sessão.
 
-   Um pedido por vez e no mínimo 3 segundos entre visitas ao LinkedIn. Nada é guardado na extensão. */
+   Um pedido por vez e no mínimo 3 segundos entre leituras da página pública. Nada é guardado na extensão. */
 const api = globalThis.browser || globalThis.chrome; // Safari e Firefox: browser.*; Chrome e derivados: chrome.*
 const LI = 'https://www.linkedin.com';
+const WEBB = 'https://saulossorio.github.io/webb/';
+const ABAS_WEBB = ['https://saulossorio.github.io/webb/*', 'http://localhost:8765/*'];
 const INTERVALO = 3000;
 let ultimo = 0;
 let fila = Promise.resolve();
@@ -53,41 +57,80 @@ async function publico(id) {
   const html = await r.text();
   const jsonld = lerJSONLD(html);
   if (!jsonld.length) return { erro: 'A página pública do perfil veio sem dados estruturados. O perfil pode ser visível só para quem tem login.', status: r.status, bloqueado: true };
-  return {
-    url, jsonld,
-    titulo: meta(html, /<title>([\s\S]*?)<\/title>/),
-    descricao: meta(html, /<meta name="description" content="([^"]*)"/),
-  };
+  return { url, jsonld, titulo: meta(html, /<title>([\s\S]*?)<\/title>/), descricao: meta(html, /<meta name="description" content="([^"]*)"/) };
 }
 
-async function sessao(id) {
-  const c = await api.cookies.get({ url: LI, name: 'JSESSIONID' });
-  const logado = await api.cookies.get({ url: LI, name: 'li_at' });
-  if (!c || !logado) return { erro: 'Não há sessão do LinkedIn aberta neste navegador. Entrar no LinkedIn e tentar de novo.' };
-  const cabecalhos = {
-    'csrf-token': c.value.replace(/"/g, ''),
-    'x-restli-protocol-version': '2.0.0',
-    accept: 'application/vnd.linkedin.normalized+json+2.1',
-  };
-  const ler = async (caminho) => {
-    await vez();
-    try {
-      const r = await fetch(`${LI}/voyager/api${caminho}`, { credentials: 'include', headers: cabecalhos, cache: 'no-store' });
-      return { status: r.status, json: r.ok ? await r.json() : null };
-    } catch (e) { return { status: 0, json: null, falha: e && e.message ? e.message : String(e) }; }
-  };
-  const p = encodeURIComponent(id);
-  const perfil = await ler(`/identity/profiles/${p}/profileView`);
-  const contato = await ler(`/identity/profiles/${p}/profileContactInfo`);
-  const habilidades = await ler(`/identity/profiles/${p}/skills?count=100`);
-  const st = `perfil ${perfil.status || perfil.falha}, contato ${contato.status || contato.falha}, aptidões ${habilidades.status || habilidades.falha}`;
-  if ([perfil, contato, habilidades].every((x) => !x.json)) return { erro: `O LinkedIn não entregou os dados com a sessão (${st}).`, status: { perfil: perfil.status, contato: contato.status, habilidades: habilidades.status } };
-  return { status: { perfil: perfil.status, contato: contato.status, habilidades: habilidades.status }, perfil: perfil.json, contato: contato.json, habilidades: habilidades.json };
-}
-
-async function buscar({ url, sessao: comSessao }) {
+async function buscar({ url }) {
   const id = idDoPerfil(url);
-  const pub = await publico(id);
-  const ses = comSessao ? await sessao(id) : null;
-  return { id, publico: pub, sessao: ses, versao: api.runtime.getManifest().version, buscado: new Date().toISOString() };
+  return { id, publico: await publico(id), pagina: null, versao: api.runtime.getManifest().version, buscado: new Date().toISOString() };
 }
+
+/* 2. Perfil aberto no LinkedIn. Roda dentro da aba do perfil (scripting.executeScript, com a permissão dada pelo clique
+   no ícone) e lê o que a página mostra. Cada seção do perfil tem uma âncora com id (experience, education, skills...);
+   cada item da lista tem as linhas visíveis em span[aria-hidden="true"]. Um item com subitens é uma empresa com vários
+   cargos. O Webb organiza as linhas (organizarPerfil). */
+function lerPaginaDoPerfil() {
+  const txt = (el) => (el ? el.innerText || el.textContent || '' : '').replace(/\s+/g, ' ').trim();
+  const linhasDe = (li) => {
+    const l = [...li.querySelectorAll('span[aria-hidden="true"]')].filter((sp) => sp.closest('li') === li).map(txt).filter(Boolean);
+    return l.filter((x, i) => x !== l[i - 1]);
+  };
+  const secao = (id) => { const a = document.getElementById(id); return a ? a.closest('section') : null; };
+  const itens = (id) => {
+    const s = secao(id); if (!s) return [];
+    return [...s.querySelectorAll('li')].filter((li) => !li.parentElement.closest('li') && linhasDe(li).length).map((li) => {
+      const empresa = li.querySelector('a[href*="/company/"], a[href*="/school/"]');
+      return { linhas: linhasDe(li), sub: [...li.querySelectorAll('li')].map(linhasDe).filter((x) => x.length), url: empresa ? empresa.href.split('?')[0] : '' };
+    });
+  };
+  const topo = document.querySelector('main section');
+  const contato = [];
+  const dlg = document.querySelector('[role="dialog"]');
+  if (dlg && (/contact-info/.test(location.pathname) || dlg.querySelector('a[href^="mailto:"]'))) {
+    dlg.querySelectorAll('section').forEach((s) => {
+      const tipo = txt(s.querySelector('h3, h2'));
+      const valores = [...s.querySelectorAll('a, li span, li')].map((a) => (a.href && /^mailto:/.test(a.href) ? a.href.slice(7) : a.href && /^https?:/.test(a.href) ? a.href : txt(a))).filter(Boolean);
+      if (tipo) contato.push({ tipo, valores: [...new Set(valores)] });
+    });
+  }
+  const json = [];
+  document.querySelectorAll('code[id^="bpr-guid"]').forEach((c) => { const t = c.textContent || ''; if (/Position|Education/.test(t)) { try { json.push(JSON.parse(t)); } catch (e) { /* ignora */ } } });
+  return {
+    url: location.href.split('?')[0],
+    nome: txt(document.querySelector('main h1')),
+    headline: txt(topo && topo.querySelector('.text-body-medium')),
+    local: txt(topo && topo.querySelector('.text-body-small.inline')),
+    sobre: secao('about') ? [...secao('about').querySelectorAll('span[aria-hidden="true"]')].map(txt).filter(Boolean).slice(1).join('\n') : '',
+    experiencia: itens('experience'), formacao: itens('education'), habilidades: itens('skills'),
+    certificacoes: itens('licenses_and_certifications'), idiomas: itens('languages'),
+    contato, json,
+  };
+}
+
+async function marcar(tabId, texto, cor) {
+  try { await api.action.setBadgeBackgroundColor({ color: cor || '#5b8a1f', tabId }); await api.action.setBadgeText({ text: texto, tabId }); } catch (e) { /* sem marca */ }
+}
+async function entregarAoWebb(dados) {
+  let [aba] = await api.tabs.query({ url: ABAS_WEBB });
+  if (aba) { await api.tabs.update(aba.id, { active: true }); try { await api.windows.update(aba.windowId, { focused: true }); } catch (e) { /* sem janelas */ } }
+  else aba = await api.tabs.create({ url: WEBB + '#/scraper/linkedin' });
+  for (let i = 0; i < 40; i++) {
+    try { if (await api.tabs.sendMessage(aba.id, { webb: 'perfil-aberto', dados })) return; } catch (e) { /* a página ainda carrega */ }
+    await esperar(500);
+  }
+  throw new Error('O Webb não respondeu.');
+}
+api.action.onClicked.addListener(async (tab) => {
+  const m = String(tab.url || '').match(/linkedin\.com\/in\/([^/?#]+)/);
+  if (!m) { await marcar(tab.id, '?', '#b45309'); return; }
+  await marcar(tab.id, '…');
+  try {
+    const [res] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: lerPaginaDoPerfil });
+    const id = decodeURIComponent(m[1]);
+    const pagina = (res && res.result) || null;
+    await entregarAoWebb({ id, publico: await publico(id), pagina, versao: api.runtime.getManifest().version, buscado: new Date().toISOString() });
+    await marcar(tab.id, '');
+  } catch (e) {
+    await marcar(tab.id, '!', '#b91c1c');
+  }
+});

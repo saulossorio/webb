@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.22.0] - 2026-12-05
+### Adicionado
+- Extensão 0.3.0: com o perfil aberto no LinkedIn, um clique no ícone do Webb na barra do navegador lê o que a página mostra (cargos anteriores com datas, formação com curso, aptidões, certificações, idiomas e, com a janela Informações de contato aberta, o contato), junta a página pública (posts) e abre a ficha em Scraper > LinkedIn.
+### Removido
+- "Usar minha sessão do LinkedIn": o LinkedIn recusa (403) os pedidos com a sessão feitos pela extensão, e contornar essa proteção não será feito. Permissão cookies retirada.
+
 ## [0.21.2] - 2026-12-05
 ### Corrigido
 - Extensão 0.1.3: a página pública falhava no Safari ("Load failed") porque o endereço com barra final faz o LinkedIn redirecionar; vai sem a barra.
