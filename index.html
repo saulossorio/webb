@@ -9,7 +9,7 @@
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.20, copiado de https://github.com/saulossorio/grin/releases/tag/v3.20 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.21, copiado de https://github.com/saulossorio/grin/releases/tag/v3.21 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -106,7 +106,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.20 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.21 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1256,13 +1256,13 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 /* Action card: a big choice that starts something (import a file, start blank, use an example). A button, not a radio. */
 .action-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--space-3); }
 .action-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 20px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-sm); color: var(--foreground); font: inherit; text-align: left; text-decoration: none; cursor: pointer; transition: border-color var(--dur-fast), box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease); }
-.action-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-2px); }
+.action-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); } /* sem translate: o card subindo tirava o mouse da borda de baixo e tremia */
 .action-card:active { transform: scale(0.99); }
 .action-card > svg { box-sizing: content-box; width: 20px; height: 20px; padding: 10px; border-radius: var(--radius-md); background: var(--brand-bg); color: var(--brand-fg); }
 .action-card b { font-size: var(--text-base); }
 .action-card span { color: var(--muted-foreground); font-size: var(--text-sm); line-height: var(--leading-ui); }
 .action-card.primary { border-color: var(--primary); background: var(--brand-bg); }
-.action-card:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.action-card:disabled, .action-card[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; border-color: var(--border); }
 
 /* ---------- components/table/table.css ---------- */
 /* Grin data table: a card with the table inside. Sticky header, rows that follow the density (--row-h), hover and selection,
@@ -1931,6 +1931,10 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 
 /* Logo: the drawing fits a 24 × 24 px square, keeps its proportion and is centered in it (width and height of 24 px on the svg, with the drawing's viewBox) */
 .app-logo { display: flex; align-items: center; gap: 0.45em; margin-bottom: 16px; padding: 6px 10px; color: var(--foreground); font-size: var(--text-xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-display); line-height: 1; text-decoration: none; }
+/* O logo leva à página inicial da ferramenta: parece clicável, com o mesmo fundo do item de navegação ao passar o mouse */
+a.app-logo, .app-logo[role="button"] { cursor: pointer; border-radius: var(--radius-md); transition: background-color var(--dur) var(--ease); }
+a.app-logo:hover, .app-logo[role="button"]:hover { background: var(--hover); }
+a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .app-logo .tag { align-self: center; margin-left: 2px; letter-spacing: 0; }
 .app-logo-mark { width: 24px; height: 24px; flex-shrink: 0; fill: var(--primary); }
 
@@ -2154,11 +2158,11 @@ body.tour-open .menu, body.tour-open .popover { z-index: 125; }
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.20 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.21 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.20';
+Grin.version = '3.21';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3929,7 +3933,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.24.0';
+const VERSAO_APP = '0.24.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
