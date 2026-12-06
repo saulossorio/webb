@@ -3926,7 +3926,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.23.0';
+const VERSAO_APP = '0.23.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5165,7 +5165,7 @@ function telaScraper() {
    'presente' chega quando a extensão está instalada (e em resposta a 'ping'); 'resposta' traz o resultado de um pedido. */
 const EXT = { versao: null, espera: new Map(), n: 0 };
 // versão da extensão publicada em assets/webb-linkedin.zip (igual ao manifest.json; o teste confere)
-const EXT_ATUAL = '0.3.0';
+const EXT_ATUAL = '0.3.1';
 const versaoNum = (v) => String(v || '0').split('.').reduce((t, x) => t * 1000 + (+x || 0), 0);
 // estado da extensão com o botão de baixar: não instalada, versão velha (com a nova para baixar) ou em dia
 function htmlEstadoExt() {
@@ -5186,6 +5186,7 @@ window.addEventListener('message', (ev) => {
 // perfil lido no LinkedIn pelo ícone da extensão: vai para Scraper > LinkedIn e abre a ficha
 function receberPerfilAberto(r) {
   const c = estadoDoc('li');
+  if (r.erro) { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: null, carregando: false, erro: r.erro }); if (rotaAtual() !== '#/scraper/linkedin') location.hash = '#/scraper/linkedin'; else renderAqui(); return; }
   try { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: organizarPerfil(r), bruto: r, carregando: false, erro: '', salvoId: null }); }
   catch (e) { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: null, carregando: false, erro: e.message || 'O perfil não trouxe dados.' }); }
   if (rotaAtual() !== '#/scraper/linkedin') location.hash = '#/scraper/linkedin'; else renderAqui();

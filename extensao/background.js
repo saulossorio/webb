@@ -13,7 +13,7 @@
 const api = globalThis.browser || globalThis.chrome; // Safari e Firefox: browser.*; Chrome e derivados: chrome.*
 const LI = 'https://www.linkedin.com';
 const WEBB = 'https://saulossorio.github.io/webb/';
-const ABAS_WEBB = ['https://saulossorio.github.io/webb/*', 'http://localhost:8765/*'];
+const ehWebb = (u) => /^https:\/\/saulossorio\.github\.io\/webb\/|^http:\/\/localhost:8765\//.test(String(u || ''));
 const INTERVALO = 3000;
 let ultimo = 0;
 let fila = Promise.resolve();
@@ -111,7 +111,8 @@ async function marcar(tabId, texto, cor) {
   try { await api.action.setBadgeBackgroundColor({ color: cor || '#5b8a1f', tabId }); await api.action.setBadgeText({ text: texto, tabId }); } catch (e) { /* sem marca */ }
 }
 async function entregarAoWebb(dados) {
-  let [aba] = await api.tabs.query({ url: ABAS_WEBB });
+  // todas as abas, filtradas aqui: o Safari não aceita a lista de endereços no tabs.query
+  let aba = (await api.tabs.query({})).find((t) => ehWebb(t.url));
   if (aba) { await api.tabs.update(aba.id, { active: true }); try { await api.windows.update(aba.windowId, { focused: true }); } catch (e) { /* sem janelas */ } }
   else aba = await api.tabs.create({ url: WEBB + '#/scraper/linkedin' });
   for (let i = 0; i < 40; i++) {
@@ -120,17 +121,32 @@ async function entregarAoWebb(dados) {
   }
   throw new Error('O Webb não respondeu.');
 }
+// Clique no ícone. Se algo falha, a extensão mostra o motivo no Webb (e no texto do ícone, ao passar o mouse).
 api.action.onClicked.addListener(async (tab) => {
   const m = String(tab.url || '').match(/linkedin\.com\/in\/([^/?#]+)/);
-  if (!m) { await marcar(tab.id, '?', '#b45309'); return; }
+  const msg = (e) => (e && e.message ? e.message : String(e));
+  if (!m) {
+    await marcar(tab.id, '?', '#b45309');
+    try { await api.action.setTitle({ tabId: tab.id, title: 'Abrir um perfil do LinkedIn (linkedin.com/in/...) e clicar de novo' }); } catch (e) { /* sem título */ }
+    return;
+  }
   await marcar(tab.id, '…');
+  const id = decodeURIComponent(m[1]);
+  let etapa = 'ler a página do perfil', pagina = null;
   try {
     const [res] = await api.scripting.executeScript({ target: { tabId: tab.id }, func: lerPaginaDoPerfil });
-    const id = decodeURIComponent(m[1]);
-    const pagina = (res && res.result) || null;
-    await entregarAoWebb({ id, publico: await publico(id), pagina, versao: api.runtime.getManifest().version, buscado: new Date().toISOString() });
+    pagina = (res && res.result) || null;
+    if (!pagina) throw new Error('a leitura não devolveu resultado');
+    etapa = 'ler a página pública';
+    const pub = await publico(id);
+    etapa = 'abrir o Webb';
+    await entregarAoWebb({ id, publico: pub, pagina, versao: api.runtime.getManifest().version, buscado: new Date().toISOString() });
     await marcar(tab.id, '');
+    try { await api.action.setTitle({ tabId: tab.id, title: 'Levar este perfil ao Webb' }); } catch (e) { /* sem título */ }
   } catch (e) {
+    const erro = `A extensão não conseguiu ${etapa} (${msg(e)}).`;
     await marcar(tab.id, '!', '#b91c1c');
+    try { await api.action.setTitle({ tabId: tab.id, title: erro }); } catch (e2) { /* sem título */ }
+    if (etapa !== 'abrir o Webb') { try { await entregarAoWebb({ id, erro, versao: api.runtime.getManifest().version }); } catch (e2) { /* sem Webb */ } }
   }
 });

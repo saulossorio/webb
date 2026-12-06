@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Webb · LinkedIn",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Leva ao Webb os dados de um perfil do LinkedIn: pelo endereço colado no Webb, sem abrir o LinkedIn, ou pelo perfil aberto no LinkedIn, com um clique no ícone.",
   "homepage_url": "https://saulossorio.github.io/webb/",
   "permissions": ["activeTab", "scripting"],

@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.23.1] - 2026-12-06
+### Corrigido
+- Extensão 0.3.1: no Safari, o clique no ícone com o perfil aberto marcava erro ("!") sem dizer o motivo. A aba do Webb passa a ser achada filtrando todas as abas (o Safari não aceita a lista de endereços no `tabs.query`), e qualquer falha aparece no Webb e no texto do ícone, com a etapa que falhou.
+
 ## [0.23.0] - 2026-12-06
 ### Alterado
 - Grin 3.15 → 3.20: barras de rolagem finas, em cinza de baixo contraste e sem trilho; Limpar cache passa a ser o do Grin (`data-clear-cache`, ícone `brush-cleaning`), no lugar do código próprio do Webb; diálogos e gavetas com movimento ao fechar quando fechados pelo Grin.
