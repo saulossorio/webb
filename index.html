@@ -3864,7 +3864,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.20.4';
+const VERSAO_APP = '0.21.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4771,21 +4771,19 @@ function rotaAtual() {
   return TELAS[h] ? h : '#/apis';
 }
 
-// Os salvos ficam na barra lateral, embaixo de APIs (como a análise aberta embaixo de Empresas no Vezen), em telas
-// próprias: a tela de busca é só para buscar
-const SUB_SCRAPER = [
-  { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas salvas', tipo: 'cnpj' },
-  { rota: '#/salvos/listas', icone: 'list', rotulo: 'Listas salvas', tipo: 'lista' },
+// Os salvos ficam no fim da barra, num grupo próprio com título (como Gestão no Canis), em telas próprias: a tela de
+// busca é só para buscar. Juntam o que veio de qualquer ferramenta (APIs, Scraper).
+const NAV_SALVOS = [
+  { rota: '#/salvos/perfis', icone: 'users', rotulo: 'Pessoas', tipo: 'li' },
+  { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas', tipo: 'cnpj' },
+  { rota: '#/salvos/listas', icone: 'list', rotulo: 'Listas', tipo: 'lista' },
 ];
-// os perfis salvos ficam embaixo de Scraper, como os das APIs embaixo de APIs
-const SUB_PERFIS = [{ rota: '#/salvos/perfis', icone: 'users', rotulo: 'Perfis salvos', tipo: 'li' }];
 function renderNav() {
   const r = rotaAtual();
   const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => doTipo(s, n.tipo)).length || ''}</span>` : ''}</a>`;
   const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve"><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
-  const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos'))
-    + (n.rota === '#/apis' ? `<div class="nav-sub">${SUB_SCRAPER.map((x) => item(x, r === x.rota)).join('')}</div>` : '')
-    + (n.rota === '#/scraper' ? `<div class="nav-sub">${SUB_PERFIS.map((x) => item(x, r === x.rota)).join('')}</div>` : ''))).join('');
+  const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos')))).join('')
+    + `<span class="nav-heading">Salvos</span>${NAV_SALVOS.map((x) => item(x, r === x.rota)).join('')}`;
   if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#nav')); }
 }
 function render() {
@@ -5587,18 +5585,18 @@ function lerSalvos() {
     .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/salvos/') || rotaAtual() === '#/apis/empresas/cnpj') renderAqui(); else renderNav(); });
 }
 const SALVOS = {
-  cnpj: { secao: ['database', 'APIs', '#/apis'], titulo: 'Empresas salvas', um: 'empresa guardada', varios: 'empresas guardadas', icone: 'building', vazio: 'Sem empresas salvas', texto: 'A ficha de um CNPJ vem para cá ao Salvar.',
+  cnpj: { titulo: 'Empresas salvas', um: 'empresa guardada', varios: 'empresas guardadas', icone: 'building', vazio: 'Sem empresas salvas', texto: 'A ficha de um CNPJ vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="um"><i data-icon="search"></i>Buscar CNPJ</a>' },
-  lista: { secao: ['database', 'APIs', '#/apis'], titulo: 'Listas salvas', um: 'lista guardada', varios: 'listas guardadas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.',
+  lista: { titulo: 'Listas salvas', um: 'lista guardada', varios: 'listas guardadas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="lista"><i data-icon="plus"></i>Nova lista</a>' },
-  li: { secao: ['aranha', 'Scraper', '#/scraper'], titulo: 'Perfis salvos', um: 'perfil guardado', varios: 'perfis guardados', icone: 'users', vazio: 'Sem perfis salvos', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
+  li: { titulo: 'Pessoas salvas', um: 'pessoa guardada', varios: 'pessoas guardadas', icone: 'users', vazio: 'Sem pessoas salvas', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/scraper/linkedin"><i data-icon="search"></i>Buscar perfil</a>' },
 };
 function telaSalvas(tipo) {
   lerSalvos();
   const S = SALVOS[tipo], n = (UI.salvos || []).filter((s) => doTipo(s, tipo)).length;
   const cab = cabecalho({
-    trilha: `<i data-icon="${S.secao[0]}"></i><a href="${S.secao[2]}">${S.secao[1]}</a><i data-icon="chevron-right"></i><span aria-current="page">${S.titulo}</span>`,
+    trilha: `<i data-icon="save"></i><span>Salvos</span><i data-icon="chevron-right"></i><span aria-current="page">${S.titulo.split(' ')[0]}</span>`,
     titulo: S.titulo,
     desc: UI.salvos === null ? '' : n ? `${plural(n, S.um, S.varios)} neste navegador.` : '',
     acoes: S.acao,
@@ -5607,7 +5605,7 @@ function telaSalvas(tipo) {
   return cab + `<main class="page-content">${corpo}</main>`;
 }
 // Empresas salvas juntam as fichas de empresa de todos os países (CNPJ, CUIT...); Listas salvas, as listas;
-// Perfis salvos, os perfis do LinkedIn (DOCS.li, pessoa)
+// Pessoas salvas, os perfis do LinkedIn (DOCS.li, pessoa)
 const doTipo = (s, tipo) => s.tipo === tipo || (tipo === 'cnpj' && !!DOCS[s.tipo] && !DOCS[s.tipo].pessoa);
 function htmlSalvos(tipo, semTitulo = false) {
   lerSalvos();

@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.21.0] - 2026-12-05
+### Alterado
+- Barra lateral: os salvos saem de baixo de APIs e de Scraper e vão para um grupo próprio no fim, com o título Salvos (como Gestão no Canis): Pessoas, Empresas e Listas. "Perfis salvos" passa a se chamar Pessoas salvas.
+
 ## [0.20.4] - 2026-12-05
 ### Alterado
 - Ajuda: "Carregar versão nova" passa a se chamar "Limpar cache", e o aviso ao terminar diz "Cache limpo."
