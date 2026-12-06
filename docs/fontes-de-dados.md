@@ -135,13 +135,18 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 
 | Ordem | Item | País | Como | Situação |
 |---|---|---|---|---|
-| 1 | 12. Dívida ativa da União, do FGTS e da Previdência por CNPJ (PGFN), com valor e situação | Brasil | Arquivos trimestrais na tarefa semanal, como as sanções | A fazer |
-| 2 | 15. Trabalho escravo (MTE) e embargos ambientais (IBAMA) | Brasil | Arquivos na tarefa semanal | A fazer |
-| 3 | 13. Balanço, DRE e fluxo de caixa completos (CVM, DFP e ITR) e número de empregados (CVM, FRE) | Brasil | Arquivos na tarefa semanal | A fazer |
-| 4 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | A fazer |
-| 5 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
-| 6 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
-| 7 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile | A fazer |
+| 1 | 13. Balanço, DRE e fluxo de caixa completos (CVM, DFP e ITR) e número de empregados (CVM, FRE) | Brasil | Arquivos na tarefa semanal | A fazer |
+| 2 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | A fazer |
+| 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
+| 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
+| 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile | A fazer |
+
+**Secundário, para depois** (decisão do dono do produto em 05/12/2026: dívidas e riscos não são prioridade agora):
+
+| Item | País | Como | Para que serve |
+|---|---|---|---|
+| 12. Dívida ativa da União, do FGTS e da Previdência por CNPJ (PGFN), com valor e situação | Brasil | Arquivos trimestrais na tarefa semanal, como as sanções | Sinal de problema financeiro antes da recuperação judicial; equivale à Central de Deudores do BCRA da Argentina |
+| 15. Trabalho escravo (MTE) e embargos ambientais (IBAMA) | Brasil | Arquivos na tarefa semanal | Riscos legais e de reputação, como as sanções |
 
 Outras pendências:
 - **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).

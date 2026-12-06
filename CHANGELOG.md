@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.19.2] - 2026-12-05
+### Alterado
+- `docs/fontes-de-dados.md`: dívida ativa (PGFN), trabalho escravo e embargos do IBAMA passam para "Secundário, para depois".
+
 ## [0.19.1] - 2026-12-05
 ### Adicionado
 - `docs/fontes-de-dados.md`: o estado do LinkedIn (o que foi tentado, recusado e descoberto) para a próxima sessão.
