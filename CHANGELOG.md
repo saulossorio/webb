@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.20.3] - 2026-12-05
+### Adicionado
+- Ajuda > Carregar versão nova: apaga o que a página pode apagar do cache e recarrega com um endereço que o navegador não tem guardado (o Safari segurava a versão velha). Os salvos e as preferências ficam.
+
 ## [0.20.2] - 2026-12-05
 ### Alterado
 - Extensão 0.1.2: os erros dizem o motivo técnico (mensagem do navegador e código de cada resposta do LinkedIn), para achar por que a primeira busca do dono do produto falhou na página pública e com a sessão.
