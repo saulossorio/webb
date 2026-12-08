@@ -135,7 +135,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 
 | Ordem | Item | País | Como | Situação |
 |---|---|---|---|---|
-| 1 | 13. Balanço, DRE e fluxo de caixa completos (CVM, DFP e ITR) e número de empregados (CVM, FRE) | Brasil | Arquivos na tarefa semanal | A fazer |
+| 1 | 13. Balanço, DRE e fluxo de caixa completos (CVM, DFP e ITR) e número de empregados (CVM, FRE) | Brasil | Arquivos na tarefa semanal (`tools/demonstracoes-cvm.cjs`) | Feito na 0.26.0 |
 | 2 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | A fazer |
 | 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
 | 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
@@ -196,7 +196,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 11. **Lista de PDFs do site da empresa** pelo Internet Archive: a lista exata de demonstrações e releases publicados em `ri.empresa.com.br`.
 12. **Dívida ativa da União (PGFN):** valor devido por CNPJ, por trimestre.
-13. **Demonstrações completas da CVM** (balanço, DRE e fluxo de caixa) e **empregados do FRE**.
+13. **Feito na 0.26.0. Demonstrações completas da CVM** (balanço, DRE e fluxo de caixa, 3 anos e o último trimestre) e **empregados do FRE**.
 14. **Saúde e seguros:** ANS (operadoras) e SUSEP (seguradoras).
 15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
 16. **Peru:** padrão de RUC da SUNAT, compilado como o padrão do Chile no Vezen.

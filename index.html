@@ -3837,6 +3837,13 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .li-sobre { white-space: pre-line; margin: 0; }
 .ficha .alert { margin-bottom: var(--space-3); }
 .gaveta-ficha { width: min(640px, calc(100vw - 24px)); } /* a ficha tem tabelas: a gaveta do Grin (480 px) fica mais larga só aqui */
+.dem-titulo { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-sm); font-weight: 600; }
+.ficha .tabs { margin: var(--space-3) 0 var(--space-2); }
+.table.dem th, .table.dem td { padding-inline: var(--space-2); }
+.table.dem th.num, .table.dem td.num { text-align: right; white-space: nowrap; }
+.table.dem .dem-n1 td { font-weight: 600; }
+.dem-unidade { margin: 0 0 var(--space-1); font-size: var(--text-xs); }
+.table.dem .dem-n3 td:first-child { padding-left: var(--space-5); color: var(--muted-foreground); }
 .gaveta-ficha .drawer-heading > span:last-child { margin-top: var(--space-1); }
 .ficha { gap: var(--space-4); }
 .ficha dl { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
@@ -3957,7 +3964,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.25.1';
+const VERSAO_APP = '0.26.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4245,6 +4252,28 @@ function financeiroDe(rec, bc, cnpj) {
     return { fonte: 'bcb', atualizado: bc.atualizado || '', banco: true, anos: Object.entries(i.r).map(([ano, v]) => ({ ano: +ano, v, link: '' })).sort((a, b) => b.ano - a.ano) };
   }
   return null;
+}
+// Demonstrações completas e empregados das companhias abertas (dados/cvm/<2 primeiros dígitos>.json, gerado toda semana
+// por tools/demonstracoes-cvm.cjs): balanço, DRE e fluxo de caixa até o terceiro nível de conta, dos 3 últimos anos (DFP)
+// e do último trimestre (ITR, acumulado no ano); empregados do último Formulário de Referência. Pelo CNPJ ou pela raiz.
+// Devolve { con, periodos: [{ ref, tipo, link, rotulo }], bp, dre, dfc, empregados } ou null.
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+function rotuloPeriodo(ref, tipo) {
+  const [a, m] = ref.split('-').map(Number);
+  return tipo === 'DFP' && m === 12 ? String(a) : `${MESES_CURTOS[m - 1]}/${a} (${m} ${m === 1 ? 'mês' : 'meses'})`;
+}
+function demonstracoesDe(bloco, cnpj) {
+  const d = soDigitos(cnpj).padStart(14, '0'), raiz = d.slice(0, 8), E = bloco && bloco.empresas;
+  if (!E) return null;
+  const e = E[d] && (E[d].per || E[d].emp) ? E[d] : Object.entries(E).find(([k, x]) => k.slice(0, 8) === raiz && x.per)?.[1] || Object.entries(E).find(([k]) => k.slice(0, 8) === raiz)?.[1];
+  if (!e) return null;
+  const linhas = (l) => (l || []).map(([cd, ds, ...vs]) => ({ cd, ds, nivel: cd.split('.').length, vs }));
+  return {
+    con: !!e.con,
+    periodos: (e.per || []).map(([ref, tipo, link]) => ({ ref, tipo, link: link || '', rotulo: rotuloPeriodo(ref, tipo) })),
+    bp: linhas(e.bp), dre: linhas(e.dre), dfc: linhas(e.dfc),
+    empregados: e.emp ? { total: e.emp[0], ano: +String(e.emp[1]).slice(0, 4), lideranca: e.emp[2] || 0 } : null,
+  };
 }
 // Sanções da CGU (dados/sancoes.json, gerado toda semana por tools/sancoes-cgu.cjs): os registros do CNPJ e de outros
 // estabelecimentos da mesma empresa (mesma raiz). Vigente: impedimento (inidoneidade, suspensão, proibição de contratar,
@@ -4572,7 +4601,7 @@ function organizarPerfil(r) {
     buscado: r.buscado || '',
   };
 }
-if (typeof module !== 'undefined') module.exports = { organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4726,8 +4755,11 @@ function lerDados(nome) {
   return DADOS[nome];
 }
 async function fichaDe(bruto) {
-  const [b, rec, bc, sa] = await Promise.all([lerDados('situacao-cvm'), lerDados('receitas-cvm'), lerDados('receitas-ifdata'), lerDados('sancoes')]);
-  return organizarFicha(bruto, cvmDe(b, bruto.cnpj), !!b, financeiroDe(rec, bc, bruto.cnpj), sancoesDe(sa, bruto.cnpj));
+  const bloco = soDigitos(bruto.cnpj).padStart(14, '0').slice(0, 2);
+  const [b, rec, bc, sa, dem] = await Promise.all([lerDados('situacao-cvm'), lerDados('receitas-cvm'), lerDados('receitas-ifdata'), lerDados('sancoes'), lerDados('cvm/' + bloco)]);
+  const f = organizarFicha(bruto, cvmDe(b, bruto.cnpj), !!b, financeiroDe(rec, bc, bruto.cnpj), sancoesDe(sa, bruto.cnpj));
+  f.demonstracoes = demonstracoesDe(dem, bruto.cnpj); // null: sem demonstrações nem empregados na CVM
+  return f;
 }
 
 /* Consulta de um CNPJ, com a reserva e nova tentativa quando a base pede calma */
@@ -4797,6 +4829,7 @@ const COLUNAS = [
   { g: 'financeiro', t: 'Ano da receita', tipo: 'ano', l: 10, v: (f) => (f.financeiro ? f.financeiro.anos[0].ano : '') },
   { g: 'financeiro', t: 'Receita líquida, ano anterior', tipo: 'rs', l: 18, v: (f) => (f.financeiro && f.financeiro.anos[1] ? f.financeiro.anos[1].v : '') },
   { g: 'financeiro', t: 'Fonte da receita', l: 22, v: (f) => (!f.financeiro ? '' : f.financeiro.fonte === 'cvm' ? 'CVM, DFP' : 'Banco Central, IF.data') },
+  { g: 'financeiro', t: 'Empregados', tipo: 'int', l: 12, v: (f) => (f.demonstracoes && f.demonstracoes.empregados ? f.demonstracoes.empregados.total : '') },
   { g: 'financeiro', t: 'Documento da receita', l: 40, v: (f) => (f.financeiro ? f.financeiro.anos[0].link : '') },
   { g: 'identificacao', t: 'Matriz ou filial', l: 12, v: (f) => campoF(f, 'identificacao', 'Matriz ou filial') },
   { g: 'identificacao', t: 'Natureza jurídica', l: 30, v: (f) => campoF(f, 'identificacao', 'Natureza jurídica') },
@@ -5442,13 +5475,46 @@ function htmlFinanceiro(f) {
   const fin = f.financeiro;
   const cab = (desc, fonte) => `<header class="card-header"><div><h3 class="card-title">Dados financeiros</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fonte ? `<p class="card-description fonte"><i data-icon="database"></i>Fonte: ${fonte}</p>` : ''}</div></header>`;
   if (fin === undefined) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Ficha salva antes dos dados financeiros. Uma nova busca do CNPJ traz a receita.</p></div></article>`;
-  if (!fin) return `<article class="card">${cab('')}<div class="card-body"><p>Sem demonstrações numa base aberta. Companhias fechadas (Ltda. e S.A. fechada) não publicam na CVM; a receita pode estar num balanço publicado em jornal, diário oficial ou no site da empresa.</p><button type="button" class="btn" data-acao="ficha-dorks"><i data-icon="search"></i>Buscar nos dorks</button></div></article>`;
+  const dem = f.demonstracoes, extra = htmlDemonstracoes(dem);
+  if (!fin && dem && dem.periodos.length) return `<article class="card">${cab('Sem receita de vendas na DRE.', FONTE_DEM)}<div class="card-body">${extra}</div></article>`;
+  if (!fin) return `<article class="card">${cab('')}<div class="card-body">${extra}<p>Sem demonstrações numa base aberta. Companhias fechadas (Ltda. e S.A. fechada) não publicam na CVM; a receita pode estar num balanço publicado em jornal, diário oficial ou no site da empresa.</p><button type="button" class="btn" data-acao="ficha-dorks"><i data-icon="search"></i>Buscar nos dorks</button></div></article>`;
   const cvm = fin.fonte === 'cvm';
   const fonte = cvm ? '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>'
     : '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>';
   const desc = `${fin.banco ? 'Receita de banco: resultado da intermediação financeira mais serviços e tarifas. ' : 'Receita líquida da DRE. '}Dados de ${esc(fmtData(fin.atualizado))}.`;
+  const fonteTudo = !(dem && (dem.periodos.length || dem.empregados)) ? fonte : cvm ? FONTE_DEM : `${fonte} e ${FONTE_DEM}`;
   const linhas = fin.anos.map((a) => `<tr><td class="mono">${a.ano}</td><td>${esc(fmtMoeda(a.v))}</td><td>${a.link ? `<a href="${esc(a.link)}" target="_blank" rel="noopener">Documento</a>` : '<span class="text-secondary">Sem documento</span>'}</td></tr>`);
-  return `<article class="card">${cab(desc, fonte)}<div class="card-body"><table class="table"><thead><tr><th scope="col">Ano</th><th scope="col">Receita líquida</th><th scope="col">${cvm ? 'DFP na CVM' : 'Fonte'}</th></tr></thead><tbody>${linhas.join('')}</tbody></table></div></article>`;
+  return `<article class="card">${cab(desc, fonteTudo)}<div class="card-body"><table class="table"><thead><tr><th scope="col">Ano</th><th scope="col">Receita líquida</th><th scope="col">${cvm ? 'DFP na CVM' : 'Fonte'}</th></tr></thead><tbody>${linhas.join('')}</tbody></table>${extra}</div></article>`;
+}
+const FONTE_DEM = '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, DFP, ITR e Formulário de Referência</a>';
+// Empregados e demonstrações completas (balanço, DRE e fluxo de caixa) em abas do Grin, um período por coluna, do mais novo
+// ao mais velho. O trimestre (ITR) é acumulado no ano: não se compara direto com o ano fechado.
+const DEMONSTRACOES = [['bp', 'Balanço'], ['dre', 'DRE'], ['dfc', 'Fluxo de caixa']];
+function htmlDemonstracoes(dem) {
+  if (!dem) return '';
+  const emp = dem.empregados ? `<dl><dt>Empregados</dt><dd>${esc(dem.empregados.total.toLocaleString('pt-BR'))} <small class="text-secondary">Formulário de Referência ${dem.empregados.ano}${dem.empregados.lideranca ? `, ${esc(dem.empregados.lideranca.toLocaleString('pt-BR'))} em liderança` : ''}</small></dd></dl>` : '';
+  const ps = dem.periodos, tem = DEMONSTRACOES.filter(([k]) => dem[k].length);
+  if (!ps.length || !tem.length) return emp;
+  const id = 'dem', sel = tem.some(([k]) => k === UI.demAba) ? UI.demAba : tem[0][0]; // a aba escolhida fica ao redesenhar a ficha
+  const cab = `<tr><th scope="col">Conta</th>${ps.map((p) => `<th scope="col" class="num">${(([r, m]) => `${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(r)}</a>` : esc(r)}${m ? `<br><small>${esc(m.replace(')', ''))}</small>` : ''}`)(p.rotulo.split(' ('))}</th>`).join('')}</tr>`;
+  // uma unidade por tabela, pela maior conta (sem "R$ ... bi" em cada célula, para caber na gaveta)
+  const tabela = (l) => {
+    const max = Math.max(...l.flatMap((x) => x.vs.map((v) => Math.abs(v || 0))));
+    const [div, un] = max >= 1e9 ? [1e9, 'bilhões'] : max >= 1e6 ? [1e6, 'milhões'] : [1e3, 'mil'];
+    const n = (v) => (v == null ? '' : (v / div).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+    return `<p class="dem-unidade text-secondary">Valores em R$ ${un}.</p><div class="table-wrap"><table class="table dem"><thead>${cab}</thead><tbody>${l.map((x) => `<tr class="dem-n${x.nivel}"><td class="quebra">${esc(x.ds)}</td>${x.vs.map((v) => `<td class="num mono">${esc(n(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  };
+  return `${emp}<h4 class="dem-titulo">Demonstrações ${dem.con ? 'consolidadas' : 'individuais'}</h4>
+    <p class="card-description">Até o terceiro nível de conta. ${ps.some((p) => p.tipo === 'ITR') ? 'O trimestre (ITR) soma de janeiro até a data; o balanço é o da data. ' : ''}O título da coluna abre o documento na CVM.</p>
+    <div class="tabs" role="tablist" aria-label="Demonstração">${tem.map(([k, n], i) => `<button type="button" class="tab" role="tab" id="${id}-t-${k}" aria-controls="${id}-${k}" aria-selected="${k === sel}" tabindex="${k === sel ? 0 : -1}" data-dem="${k}">${n}</button>`).join('')}</div>
+    ${tem.map(([k]) => `<div class="tab-panel" role="tabpanel" id="${id}-${k}" aria-labelledby="${id}-t-${k}"${k === sel ? '' : ' hidden'}>${tabela(dem[k])}</div>`).join('')}`;
+}
+// abas do Excel com as demonstrações de uma empresa
+document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-dem]'); if (t) UI.demAba = t.dataset.dem; });
+function abasDemonstracoes(dem) {
+  if (!dem || !dem.periodos.length) return [];
+  const cols = [{ t: 'Código', l: 10 }, { t: 'Conta', l: 50 }, ...dem.periodos.map((p) => ({ t: `${p.rotulo} (${p.tipo})`, tipo: 'rs', l: 20 }))];
+  return DEMONSTRACOES.filter(([k]) => dem[k].length).map(([k, n]) => ({ nome: n, colunas: cols, linhas: dem[k].map((x) => [x.cd, '  '.repeat(x.nivel - 1) + x.ds, ...x.vs.map((v) => (v == null ? '' : v))]) }));
 }
 
 /* Dados extras de uma ficha, buscados depois que ela abre (as bases têm limite: só uma empresa por vez, nunca na lista):
@@ -5568,6 +5634,7 @@ function abrirFicha() {
   d.innerHTML = htmlFicha(f, UI.cnpj.fonte);
   if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
   if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; } else d.querySelector('.drawer-body').scrollTop = y;
+  if (d.querySelector('.tabs')) window.dispatchEvent(new Event('resize')); // o indicador das abas das demonstrações
   if ((!f.extras || f.extras.diarios === undefined || f.extras.grupo === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 e da 0.13.0 não têm os diários e o grupo
 }
 function htmlFicha(f, fonte) {
@@ -5734,6 +5801,7 @@ function abasExcel(itens, grupos = UI.grupos) {
   const ok = itens.filter((x) => x.ficha);
   if (tem('socios')) abas.push({ nome: 'Sócios', colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 36 }, { t: 'Nome', l: 36 }, { t: 'Qualificação', l: 26 }, { t: 'Documento', l: 16 }, { t: 'Entrada', l: 12 }, { t: 'Faixa etária', l: 20 }, { t: 'Representante', l: 30 }],
     linhas: ok.flatMap(({ ficha: f }) => f.socios.map((s) => [formatarCNPJ(f.cnpj), f.razao, s.nome, s.qualificacao, s.documento, s.entrada, s.faixaEtaria, s.representante])) });
+  if (tem('financeiro') && ok.length === 1) abas.push(...abasDemonstracoes(ok[0].ficha.demonstracoes));
   if (tem('cnaes')) abas.push({ nome: 'Atividades', colunas: [{ t: 'CNPJ', l: 20 }, { t: 'Razão social', l: 36 }, { t: 'Código', l: 12 }, { t: 'Descrição', l: 60 }, { t: 'Tipo', l: 12 }],
     linhas: ok.flatMap(({ ficha: f }) => f.cnaes.map((c) => [formatarCNPJ(f.cnpj), f.razao, c.codigo, c.descricao, c.principal ? 'Principal' : 'Secundária'])) });
   return abas;
@@ -5810,6 +5878,7 @@ function confirmar(titulo, texto, rotulo) {
    A data de cada arquivo vem do próprio arquivo publicado. */
 const ARQUIVOS_DADOS = [
   { nome: 'receitas-cvm', titulo: 'Receita das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia', 'companhias'), quando: 'As companhias entregam as demonstrações anuais até 31 de março; algumas corrigem em abril e maio.' },
+  { nome: 'cvm/info', titulo: 'Demonstrações e empregados das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM: DFP, ITR e Formulário de Referência</a>', conta: (d) => `${plural(d.empresas || 0, 'companhia', 'companhias')}, ${plural(d.empregados || 0, 'com empregados', 'com empregados')}`, quando: 'Anuais até 31 de março; trimestres uns 45 dias depois do fechamento; Formulário de Referência até maio.' },
   { nome: 'receitas-ifdata', titulo: 'Receita dos bancos e financeiras', fonte: '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>', conta: (d) => plural(Object.keys(d.inst || {}).length, 'instituição', 'instituições'), quando: 'Cada semestre sai uns três meses depois do fechamento (junho e dezembro).' },
   { nome: 'sancoes', titulo: 'Sanções de empresas', fonte: '<a href="https://portaldatransparencia.gov.br/download-de-dados" target="_blank" rel="noopener">CGU, Portal da Transparência: CEIS, CNEP, CEPIM e acordos de leniência</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'empresa com registro', 'empresas com registro'), quando: 'A CGU atualiza os cadastros todos os dias; a tarefa traz a versão da semana.' },
   { nome: 'cl/info', titulo: 'Empresas do Chile', fonte: '<a href="https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html" target="_blank" rel="noopener">SII, nómina de empresas personas jurídicas</a>', conta: (d) => `${plural(d.empresas || 0, 'empresa', 'empresas')} (ano comercial ${d.ano})`, quando: 'O SII publica um ano comercial novo por ano.', data: (d) => `Ano ${d.ano}` },
@@ -5850,6 +5919,7 @@ function telaAjudaDados() {
       <p>Precisa do Node.js 20 ou mais novo, do unzip e de uma cópia do repositório com permissão de envio. Na pasta do Webb, no Terminal:</p>
       <pre class="ajuda-cmd"><code>node tools/receitas-cvm.cjs
 node tools/receitas-ifdata.cjs
+node tools/demonstracoes-cvm.cjs
 node tools/situacao-cvm.cjs
 node tools/sancoes-cgu.cjs
 node tools/empresas-cl.cjs

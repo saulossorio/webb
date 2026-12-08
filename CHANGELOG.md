@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.26.0] - 2026-12-08
+### Adicionado
+- CNPJ, Dados financeiros: demonstrações completas das companhias abertas (balanço, DRE e fluxo de caixa, até o terceiro nível de conta), dos 3 últimos anos (DFP) e do último trimestre (ITR, acumulado no ano), em abas, com o link do documento na CVM em cada coluna. Consolidadas quando existem; senão, individuais.
+- Número de empregados do último Formulário de Referência da CVM, com os em liderança.
+- Excel de uma empresa: abas Balanço, DRE e Fluxo de caixa. Lista: coluna Empregados.
+- `tools/demonstracoes-cvm.cjs` gera `dados/cvm/` (blocos pelos dois primeiros dígitos do CNPJ; o navegador baixa só o da empresa) e entra na tarefa semanal Dados públicos. A Ajuda > Dados públicos mostra o arquivo novo.
+
 ## [0.25.1] - 2026-12-06
 ### Alterado
 - CNPJ: a aba "Um CNPJ" passa a se chamar "Empresa".

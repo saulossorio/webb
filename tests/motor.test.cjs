@@ -124,6 +124,26 @@ t('dados financeiros: companhia aberta, banco e empresa fechada', () => {
   assert.strictEqual(M.fmtCompacto(497549000000), 'R$ 497,5 bi');
 });
 
+t('demonstrações completas e empregados da CVM', () => {
+  const bloco = { empresas: {
+    11222333000181: { n: 'NORTE SUL S.A.', con: 1, per: [['2026-09-30', 'ITR', 'https://exemplo/itr'], ['2025-12-31', 'DFP', 'https://exemplo/dfp']],
+      bp: [['1', 'Ativo Total', 900, 800]], dre: [['3.01', 'Receita', 600, 750], ['3.04.01', 'Despesas com Vendas', -10, null]], dfc: [], emp: [1234, '2026-12-31', 56] },
+    11999888000100: { n: '', emp: [10, '2025-12-31', 0] },
+  } };
+  const d = M.demonstracoesDe(bloco, '11.222.333/0002-62');
+  assert.ok(d.con, 'acha pela raiz, também na filial');
+  assert.deepStrictEqual(Array.from(d.periodos, (p) => p.rotulo), ['set/2026 (9 meses)', '2025']);
+  assert.strictEqual(d.dre[1].nivel, 3);
+  assert.deepStrictEqual(Array.from(d.dre[1].vs), [-10, null]);
+  assert.deepStrictEqual({ ...d.empregados }, { total: 1234, ano: 2026, lideranca: 56 });
+  const so = M.demonstracoesDe(bloco, '11999888000100');
+  assert.strictEqual(so.periodos.length, 0, 'só empregados, sem demonstrações');
+  assert.strictEqual(so.empregados.total, 10);
+  assert.strictEqual(M.demonstracoesDe(bloco, '12345678000100'), null);
+  assert.strictEqual(M.demonstracoesDe(null, '11222333000181'), null);
+  assert.strictEqual(M.rotuloPeriodo('2026-03-31', 'ITR'), 'mar/2026 (3 meses)');
+});
+
 t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
   const o = { cnpj: '11222333000181', razao_social: 'NORTE SUL S.A.', situacao_cadastral: 'Ativa', matriz_filial: 'Matriz', cnae_principal: '8230001', cnaes_secundarios: ['7319002'], capital_social: '1500000,50', telefones: [{ ddd: '11', numero: '30001000', is_fax: false }], opcao_simples: 'N', QSA: [{ nome_socio: 'ANA LIMA', qualificacao_socio: 'Diretor', cnpj_cpf_socio: '***123456**' }] };
   const f = M.organizarFicha(M.deOpenCNPJ(o));
