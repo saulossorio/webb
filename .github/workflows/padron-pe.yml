@@ -1,0 +1,26 @@
+# Atualiza o padrón de RUC do Peru (SUNAT) no Webb. Só à mão: não tem horário (decisão do dono do produto em 08/12/2026:
+# o padrón muda todo dia e tem uns 100 MB no repositório; a tarefa semanal Dados públicos não o inclui).
+# Rodar: botão Atualizar padrón na tela APIs > Empresas > Peru > RUC, ou Actions > Padrón do Peru > Run workflow.
+name: Padrón do Peru
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Padrón reducido de RUC (SUNAT)
+        run: node tools/padron-pe.cjs
+      - name: Publicar se mudou
+        run: |
+          git add dados/pe
+          if git diff --cached --quiet; then echo "Sem mudança"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Padrón do Peru atualizado"
+          git pull --rebase
+          git push

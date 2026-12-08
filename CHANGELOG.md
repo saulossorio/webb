@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.29.0] - 2026-12-08
+### Adicionado
+- APIs > Empresas > Peru > RUC: razão social, estado, condição do domicílio fiscal, departamento e endereço das empresas, pelo padrón reducido de RUC da SUNAT (cerca de 1 milhão de empresas sem baixa), com o dígito do RUC conferido.
+- A tela do RUC mostra a data do padrón (marca Desatualizado com mais de 7 dias) e o botão Atualizar padrón, que abre a tarefa manual Padrón do Peru no GitHub. O padrón não entra na atualização semanal.
+- `tools/padron-pe.cjs` gera `dados/pe/`; `.github/workflows/padron-pe.yml` roda só à mão. A Ajuda > Dados públicos mostra o arquivo novo.
+
 ## [0.28.0] - 2026-12-08
 ### Adicionado
 - CNPJ, Dados financeiros: seguradoras, resseguradoras, previdência aberta e capitalização com o balanço e o resultado do SES da SUSEP (3 anos e o último mês), o mercado e o código FIP. Também no Excel de uma empresa.

@@ -21,6 +21,7 @@ O Webb usa três arquivos gerados a partir de dados abertos:
 | `dados/cvm/` | Balanço, DRE e fluxo de caixa das companhias abertas (3 anos e o último trimestre) e número de empregados, em blocos pelos dois primeiros dígitos do CNPJ | CVM: DFP, ITR e Formulário de Referência |
 | `dados/ans/` | Ativo, passivo, receitas e despesas das operadoras de planos de saúde (3 anos e o último trimestre), em blocos pelos dois primeiros dígitos do CNPJ | ANS: demonstrações contábeis e cadastro de operadoras |
 | `dados/susep/` | Balanço e resultado das seguradoras, resseguradoras, previdência aberta e capitalização (3 anos e o último mês), em blocos pelos dois primeiros dígitos do CNPJ | SUSEP: SES (base completa) e dados cadastrais |
+| `dados/pe/` | Empresas do Peru sem baixa (RUC 20): razão social, estado, condição e endereço. **Só à mão**: tarefa Padrón do Peru no GitHub | SUNAT, padrón reducido de RUC |
 | `dados/receitas-ifdata.json` | Receita anual de bancos e financeiras | Banco Central, IF.data |
 | `dados/situacao-cvm.json` | Companhias em recuperação judicial, falência ou liquidação | CVM, cadastro de companhias abertas |
 | `dados/sancoes.json` | Empresas no CEIS, CNEP, CEPIM e acordos de leniência | CGU, Portal da Transparência (download de dados) |

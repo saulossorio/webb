@@ -166,6 +166,18 @@ t('demonstrações das supervisionadas pela SUSEP', () => {
   assert.deepStrictEqual(Array.from(d.periodos, (p) => p.rotulo), ['set/2026 (9 meses)', '2025']);
 });
 
+t('Peru: RUC e padrón da SUNAT', () => {
+  assert.ok(M.validarRUC('20100193117'));
+  assert.ok(!M.validarRUC('20100193118'), 'dígito errado');
+  assert.ok(!M.validarRUC('2010019311'), 'faltando dígito');
+  const info = { atualizado: '2026-12-08', textos: ['ACTIVO', 'HABIDO', 'NO HABIDO', 'SUSPENSION TEMPORAL'] };
+  const a = M.organizarRUC('20100193117', ['NORTE SUL S.A.C.', 0, 1, '150140', 'AV. FICTICIA NRO. 1'], info);
+  assert.strictEqual(a.situacao.tom, 'ok');
+  assert.strictEqual(a.campos.find((c) => c[0] === 'Departamento')[1], 'Lima');
+  assert.strictEqual(M.organizarRUC('20100193117', ['X', 0, 2, '', ''], info).situacao.rotulo, 'Ativa, domicílio não habido');
+  assert.strictEqual(M.organizarRUC('20100193117', ['X', 3, 1, '', ''], info).situacao.tom, 'warn');
+});
+
 t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
   const o = { cnpj: '11222333000181', razao_social: 'NORTE SUL S.A.', situacao_cadastral: 'Ativa', matriz_filial: 'Matriz', cnae_principal: '8230001', cnaes_secundarios: ['7319002'], capital_social: '1500000,50', telefones: [{ ddd: '11', numero: '30001000', is_fax: false }], opcao_simples: 'N', QSA: [{ nome_socio: 'ANA LIMA', qualificacao_socio: 'Diretor', cnpj_cpf_socio: '***123456**' }] };
   const f = M.organizarFicha(M.deOpenCNPJ(o));

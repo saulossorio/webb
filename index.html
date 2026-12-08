@@ -3837,6 +3837,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .li-sobre { white-space: pre-line; margin: 0; }
 .ficha .alert { margin-bottom: var(--space-3); }
 .gaveta-ficha { width: min(640px, calc(100vw - 24px)); } /* a ficha tem tabelas: a gaveta do Grin (480 px) fica mais larga só aqui */
+.aviso-padrao { max-width: 640px; margin-bottom: var(--space-5); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); }
+.aviso-padrao p { margin: 0 0 var(--space-2); }
+.aviso-padrao p:last-child { margin-bottom: 0; }
 .dem-titulo { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-sm); font-weight: 600; }
 .ficha .tabs { margin: var(--space-3) 0 var(--space-2); }
 .table.dem th, .table.dem td { padding-inline: var(--space-2); }
@@ -3964,7 +3967,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.28.0';
+const VERSAO_APP = '0.29.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4444,6 +4447,26 @@ function organizarRUT(rut, r, info) {
   };
 }
 
+/* Peru: RUC e padrón reducido da SUNAT */
+// RUC: 11 dígitos; o último confere com os pesos 5 4 3 2 7 6 5 4 3 2 (11 - resto; 10 vira 0 e 11 vira 1). Empresas: começa com 20.
+function dvRUC(d) { const p = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2], s = p.reduce((a, w, i) => a + w * +d[i], 0), r = 11 - (s % 11); return r === 10 ? 0 : r === 11 ? 1 : r; }
+const validarRUC = (v) => { const d = soDigitos(v); return d.length === 11 && dvRUC(d) === +d[10]; };
+const DEPARTAMENTOS_PE = { '01': 'Amazonas', '02': 'Áncash', '03': 'Apurímac', '04': 'Arequipa', '05': 'Ayacucho', '06': 'Cajamarca', '07': 'Callao', '08': 'Cusco', '09': 'Huancavelica', 10: 'Huánuco', 11: 'Ica', 12: 'Junín', 13: 'La Libertad', 14: 'Lambayeque', 15: 'Lima', 16: 'Loreto', 17: 'Madre de Dios', 18: 'Moquegua', 19: 'Pasco', 20: 'Piura', 21: 'Puno', 22: 'San Martín', 23: 'Tacna', 24: 'Tumbes', 25: 'Ucayali' };
+// r: a linha do bloco ([razão, estado, condição do domicílio, ubigeo, endereço], estado e condição como número de info.textos)
+// Tom: ativa e habida verde; ativa com domicílio não habido ou não localizado, suspensa ou inabilitada, amarelo.
+function organizarRUC(ruc, r, info) {
+  const T = (i) => (i >= 0 && info && info.textos ? info.textos[i] || '' : '');
+  const estado = T(r[1]), cond = T(r[2]), ativa = estado === 'ACTIVO', habido = cond === 'HABIDO';
+  const situacao = ativa && habido ? { tom: 'ok', rotulo: 'Ativa', receita: 'Ativa' }
+    : ativa ? { tom: 'warn', rotulo: /NO HALLADO/.test(cond) ? 'Ativa, domicílio não localizado' : /NO HABIDO/.test(cond) ? 'Ativa, domicílio não habido' : 'Ativa', receita: estado }
+      : { tom: 'warn', rotulo: /SUSPENSION/.test(estado) ? 'Suspensão temporária' : /INHABILITADO/.test(estado) ? 'Inabilitada' : frase(estado), receita: estado };
+  return {
+    pais: 'PE', ruc: soDigitos(ruc), razao: r[0], atualizado: info ? info.atualizado : '', situacao,
+    campos: [['RUC', soDigitos(ruc)], ['Razão social', r[0]], ['Estado na SUNAT', estado], ['Condição do domicílio fiscal', cond],
+      ['Departamento', DEPARTAMENTOS_PE[String(r[3]).slice(0, 2)] || ''], ['Ubigeo (INEI)', r[3]], ['Endereço fiscal', r[4]]],
+  };
+}
+
 /* México: RFC e listas públicas do SAT (artigos 69 e 69-B) */
 const validarRFC = (v) => /^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(String(v || '').toUpperCase().replace(/[\s-]/g, ''));
 const limparRFC = (v) => String(v || '').toUpperCase().replace(/[\s-]/g, '');
@@ -4608,7 +4631,7 @@ function organizarPerfil(r) {
     buscado: r.buscado || '',
   };
 }
-if (typeof module !== 'undefined') module.exports = { demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { dvRUC, validarRUC, organizarRUC, demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -4923,6 +4946,7 @@ const TELAS = {
   '#/apis/empresas/nit': () => telaDoc('nit'),
   '#/apis/empresas/rut': () => telaDoc('rut'),
   '#/apis/empresas/rfc': () => telaDoc('rfc'),
+  '#/apis/empresas/ruc': () => telaDoc('ruc'),
   '#/salvos/empresas': () => telaSalvas('cnpj'),
   '#/salvos/listas': () => telaSalvas('lista'),
   '#/scraper': telaScraper,
@@ -4985,7 +5009,7 @@ const FONTES_PAIS = {
   CL: [{ id: 'rut', rota: '#/apis/empresas/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
   CO: [{ id: 'nit', rota: '#/apis/empresas/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
   MX: [{ id: 'rfc', rota: '#/apis/empresas/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
-  PE: [{ id: 'ruc', icone: 'building', nome: 'RUC', desc: 'Em preparação: padrón de RUC da SUNAT.' }],
+  PE: [{ id: 'ruc', rota: '#/apis/empresas/ruc', icone: 'building', nome: 'RUC', desc: 'Razão social, estado, condição do domicílio fiscal e endereço (SUNAT, padrón reducido de RUC). Atualizado à mão: a tela mostra a data.' }],
 };
 const prontas = (p) => (FONTES_PAIS[p] || []).filter((f) => f.rota);
 const nomePais = (p) => (PAISES_WEBB.find(([c]) => c === p) || [])[1] || '';
@@ -5115,6 +5139,41 @@ DOCS.rfc = {
   html: (f) => htmlFichaMX(f), abas: (f) => [{ nome: 'Listas do SAT', colunas: [{ t: 'RFC', l: 16 }, { t: 'Nome', l: 40 }, { t: 'Artigo', l: 8 }, { t: 'Situação', l: 30 }, { t: 'Data', l: 12 }, { t: 'Estado', l: 20 }, { t: 'Valor (MXN)', tipo: 'int', l: 14 }], linhas: f.listas.length ? f.listas.map((x) => [f.rfc, f.razao, x.a, x.s, fmtData(x.d), x.e, x.m || '']) : [[f.rfc, '', '', 'Fora das listas', '', '', '']] }],
   titulo: (f) => f.razao || f.rfc, id: (f) => f.rfc,
 };
+// Peru: o padrón da SUNAT muda todo dia, mas não entra na tarefa semanal (tamanho no repositório; decisão do dono do
+// produto em 08/12/2026). A tela do RUC mostra a data do padrón e o botão Atualizar padrón, que abre a tarefa manual no
+// GitHub (.github/workflows/padron-pe.yml): só a conta dona do repositório consegue rodá-la.
+const URL_TAREFA_PE = 'https://github.com/saulossorio/webb/actions/workflows/padron-pe.yml';
+DOCS.ruc = {
+  pais: 'Peru', rotulo: 'RUC', placeholder: '20123456789', validar: validarRUC, formatar: soDigitos, chave: soDigitos,
+  desc: 'Razão social, estado, condição do domicílio fiscal e endereço das empresas (RUC 20), pelo padrón reducido de RUC da SUNAT.',
+  invalido: (d) => (d.length === 11 ? 'RUC inválido: o dígito verificador não confere.' : 'Digite os 11 dígitos do RUC.'),
+  aviso() {
+    if (UI.padraoPE === undefined) { UI.padraoPE = null; lerBloco('pe', 'info').then((x) => { UI.padraoPE = x || false; if (rotaAtual() === '#/apis/empresas/ruc') renderAqui(); }); }
+    const i = UI.padraoPE, dias = i ? Math.floor((Date.now() - new Date(i.atualizado + 'T12:00:00')) / 864e5) : 0;
+    const quando = i === null ? 'Lendo a data do padrón.' : !i ? 'O padrón do Peru ainda não foi gerado.'
+      : `Padrón de ${esc(fmtData(i.atualizado))}${dias > 0 ? `, há ${plural(dias, 'dia', 'dias')}` : ', de hoje'}. ${plural(i.empresas, 'empresa', 'empresas')} sem baixa.`;
+    const velho = !i || dias > 7;
+    return `<div class="aviso-padrao${velho ? ' velho' : ''}"><p>${velho && i ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Desatualizado</span> ' : ''}${quando} A SUNAT atualiza o padrón todo dia; o Webb só atualiza quando alguém pede.</p>
+      <p><a class="btn" href="${URL_TAREFA_PE}" target="_blank" rel="noopener"><i data-icon="refresh"></i>Atualizar padrón</a></p>
+      <p class="text-secondary"><small>Abre a tarefa Padrón do Peru no GitHub: clicar em Run workflow e de novo em Run workflow. Só a conta dona do repositório consegue. A tarefa leva uns 5 minutos, e o site muda alguns minutos depois.</small></p></div>`;
+  },
+  async buscar(v) {
+    const d = soDigitos(v), [info, bloco] = await Promise.all([lerBloco('pe', 'info'), lerBloco('pe', Math.floor(+d / 1e6))]);
+    if (!info) throw new Error('O padrón do Peru não pôde ser lido.');
+    const r = bloco && bloco[d];
+    if (!r) throw new Error(d.startsWith('20') ? `O RUC não está entre as empresas sem baixa no padrón de ${fmtData(info.atualizado)}: pode ter baixa (encerrada) ou ser mais novo que o padrón.` : 'O Webb tem só as empresas (RUC que começa com 20). RUC 10 é de pessoa física.');
+    return { ficha: organizarRUC(d, r, info), bruto: { r } };
+  },
+  html: (f) => htmlFichaPE(f), abas: (f) => [{ nome: 'Empresa', colunas: [{ t: 'Campo', l: 30 }, { t: 'Valor', l: 60 }], linhas: [...f.campos, ['Situação', f.situacao.rotulo], ['Padrón da SUNAT', fmtData(f.atualizado)]] }],
+  titulo: (f) => f.razao || f.ruc, id: (f) => f.ruc,
+};
+function htmlFichaPE(f) {
+  const fon = fonteP('https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html', `SUNAT, padrón reducido de RUC de ${esc(fmtData(f.atualizado))}`);
+  const dl = `<dl>${f.campos.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v ? esc(v) : 'Sem dado'}</dd>`).join('')}</dl>`;
+  return `${cabFicha(f.razao || f.ruc, `RUC ${esc(f.ruc)} · Peru`, f.situacao)}
+    <div class="drawer-body ficha">${cartaoP('Cadastro', dl, 'Não habido: a SUNAT não achou a empresa no domicílio fiscal declarado. O padrón não traz receita nem atividade; para dados financeiros, a busca é pelos dorks.', fon)}</div>
+    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>`;
+}
 const fonteP = (href, nome) => `<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="${href}" target="_blank" rel="noopener">${nome}</a></p>`;
 const cartaoP = (t, corpo, desc, fon) => `<article class="card"><header class="card-header"><div><h3 class="card-title">${t}</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fon}</div></header><div class="card-body">${corpo}</div></article>`;
 const cabFicha = (titulo, sub, sit) => `<div class="drawer-header"><div class="drawer-heading"><h2 id="ficha-titulo">${esc(titulo)}</h2><span class="text-secondary">${sub}</span><span>${badgeSituacao(sit)}</span></div><button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button></div>`;
@@ -5146,6 +5205,7 @@ function telaDoc(t) {
     trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/apis/empresas">${D.pais}</a><i data-icon="chevron-right"></i><span aria-current="page">${D.rotulo}</span>`,
     titulo: D.rotulo, desc: D.desc,
   }) + `<main class="page-content">
+    ${D.aviso ? D.aviso() : ''}
     <form class="busca-cnpj" data-form="doc" data-tipo="${t}" novalidate>
       <div class="field">
         <label class="field-label" for="doc">${D.rotulo}</label>
@@ -5902,6 +5962,7 @@ const ARQUIVOS_DADOS = [
   { nome: 'cvm/info', titulo: 'Demonstrações e empregados das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM: DFP, ITR e Formulário de Referência</a>', conta: (d) => `${plural(d.empresas || 0, 'companhia', 'companhias')}, ${plural(d.empregados || 0, 'com empregados', 'com empregados')}`, quando: 'Anuais até 31 de março; trimestres uns 45 dias depois do fechamento; Formulário de Referência até maio.' },
   { nome: 'ans/info', titulo: 'Demonstrações das operadoras de saúde', fonte: '<a href="https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/" target="_blank" rel="noopener">ANS: demonstrações contábeis e cadastro de operadoras</a>', conta: (d) => plural(d.empresas || 0, 'operadora', 'operadoras'), quando: 'Cada trimestre sai uns dois a três meses depois do fechamento.' },
   { nome: 'susep/info', titulo: 'Demonstrações das seguradoras, previdência e capitalização', fonte: '<a href="https://www2.susep.gov.br/menuestatistica/ses/principal.aspx" target="_blank" rel="noopener">SUSEP: Sistema de Estatísticas (SES) e dados cadastrais</a>', conta: (d) => plural(d.empresas || 0, 'entidade', 'entidades'), quando: 'O SES recebe os dados todo mês, uns dois meses depois do fechamento.' },
+  { nome: 'pe/info', titulo: 'Empresas do Peru', fonte: '<a href="https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html" target="_blank" rel="noopener">SUNAT, padrón reducido de RUC</a>', conta: (d) => plural(d.empresas || 0, 'empresa sem baixa', 'empresas sem baixa'), quando: `A SUNAT muda todo dia. Não entra na atualização automática: <a href="${URL_TAREFA_PE}" target="_blank" rel="noopener">tarefa Padrón do Peru</a>, ou o botão Atualizar padrón na tela do RUC.` },
   { nome: 'receitas-ifdata', titulo: 'Receita dos bancos e financeiras', fonte: '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>', conta: (d) => plural(Object.keys(d.inst || {}).length, 'instituição', 'instituições'), quando: 'Cada semestre sai uns três meses depois do fechamento (junho e dezembro).' },
   { nome: 'sancoes', titulo: 'Sanções de empresas', fonte: '<a href="https://portaldatransparencia.gov.br/download-de-dados" target="_blank" rel="noopener">CGU, Portal da Transparência: CEIS, CNEP, CEPIM e acordos de leniência</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'empresa com registro', 'empresas com registro'), quando: 'A CGU atualiza os cadastros todos os dias; a tarefa traz a versão da semana.' },
   { nome: 'cl/info', titulo: 'Empresas do Chile', fonte: '<a href="https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html" target="_blank" rel="noopener">SII, nómina de empresas personas jurídicas</a>', conta: (d) => `${plural(d.empresas || 0, 'empresa', 'empresas')} (ano comercial ${d.ano})`, quando: 'O SII publica um ano comercial novo por ano.', data: (d) => `Ano ${d.ano}` },
@@ -5949,6 +6010,7 @@ node tools/situacao-cvm.cjs
 node tools/sancoes-cgu.cjs
 node tools/empresas-cl.cjs
 node tools/listas-sat-mx.cjs
+node tools/padron-pe.cjs
 git add dados && git commit -m "Dados públicos atualizados" && git push</code></pre>
       <button type="button" class="btn" data-acao="copiar-comandos"><i data-icon="copy"></i>Copiar comandos</button>
       <p class="secao-desc">Cada comando informa quantas empresas leu. Com a fonte fora do ar, o comando termina com erro e o arquivo antigo fica como está.</p>

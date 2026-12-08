@@ -139,7 +139,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 | 2 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | Feito: ANS na 0.27.0 (`tools/demonstracoes-ans.cjs`) e SUSEP na 0.28.0 (`tools/demonstracoes-susep.cjs`) |
 | 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
 | 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
-| 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile | A fazer |
+| 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile (`tools/padron-pe.cjs`), só empresas sem baixa | Feito na 0.29.0; atualização só à mão (tarefa Padrón do Peru, botão na tela do RUC) |
 
 **Secundário, para depois** (decisão do dono do produto em 05/12/2026: dívidas e riscos não são prioridade agora):
 
@@ -199,7 +199,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 13. **Feito na 0.26.0. Demonstrações completas da CVM** (balanço, DRE e fluxo de caixa, 3 anos e o último trimestre) e **empregados do FRE**.
 14. **Saúde e seguros:** ANS (operadoras, feito na 0.27.0) e SUSEP (seguradoras, feito na 0.28.0; o CNPJ vem da API de dados cadastrais da SUSEP, `dados.susep.gov.br/olinda`).
 15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
-16. **Peru:** padrão de RUC da SUNAT, compilado como o padrão do Chile no Vezen.
+16. **Feito na 0.29.0. Peru:** padrón de RUC da SUNAT, compilado em blocos; atualizado à mão, não toda semana.
 
 ### Para depois (não descartadas)
 
