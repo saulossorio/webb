@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-/* Gera dados/pe/<bloco>.json: as empresas do Peru (pessoas jurídicas, RUC 20) do padrón reducido de RUC da SUNAT.
-   O arquivo da SUNAT tem ~400 MB compactado (1,6 GB aberto) e muda todo dia; não abre no navegador. NÃO roda na tarefa
-   semanal (decisão do dono do produto em 08/12/2026, pelo tamanho no repositório): roda à mão, pela tarefa do GitHub
-   "Padrón do Peru" (.github/workflows/padron-pe.yml, botão Atualizar padrón na tela do RUC) ou no computador.
+/* Gera os blocos das empresas do Peru (pessoas jurídicas, RUC 20) do padrón reducido de RUC da SUNAT: <bloco>.json.gz
+   (JSON comprimido com gzip) e info.json. O arquivo da SUNAT tem ~400 MB compactado (1,6 GB aberto) e não abre no navegador.
+   Decisão do dono do produto em 08/12/2026: no máximo uma vez por mês, sem acumular versões e com pouco peso. Por isso os
+   blocos NÃO ficam na branch main: a tarefa "Padrón do Peru" (.github/workflows/padron-pe.yml, dia 1 de cada mês ou à
+   mão) grava a pasta numa branch própria, padron-pe, sem histórico (cada atualização substitui a anterior), e o Webb lê de
+   raw.githubusercontent.com. Comprimidos, os blocos pesam uns 30 MB.
    Ficam só as empresas sem baixa nem anulação (cerca de 1 milhão das 2,4 milhões). Cada bloco guarda 1.000.000 de números
    de RUC (bloco = RUC ÷ 1.000.000); o navegador baixa só o bloco do RUC buscado. Estado e condição ficam numa lista só
    em dados/pe/info.json, e cada empresa guarda o número do texto.
-   Uso: node tools/padron-pe.cjs [arquivo.zip]   (sem argumento: baixa o padrón do dia). Precisa do unzip. */
+   Uso: node tools/padron-pe.cjs <pasta de saída> [arquivo.zip]   (sem o zip: baixa o padrón do dia). Precisa do unzip. */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline'), { spawn } = require('child_process');
 const URL_PADRON = 'http://www2.sunat.gob.pe/padron_reducido_ruc.zip';
-const saida = path.join(__dirname, '..', 'dados', 'pe');
+const zlib = require('zlib');
+const saida = path.resolve(process.argv[2] || 'padron-pe');
 
 async function baixar(dest) {
   const r = await fetch(URL_PADRON);
@@ -21,7 +24,7 @@ async function baixar(dest) {
 }
 
 (async () => {
-  let arq = process.argv[2], data = new Date();
+  let arq = process.argv[3], data = new Date();
   if (!arq) { arq = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'sunat-')), 'padron.zip'); const lm = await baixar(arq); if (lm) data = new Date(lm); }
   const textos = [], idx = new Map();
   const t = (s) => { s = String(s || '').trim(); if (!s || s === '-') return -1; if (!idx.has(s)) { idx.set(s, textos.length); textos.push(s); } return idx.get(s); };
@@ -48,7 +51,7 @@ async function baixar(dest) {
   if (n < 500000) { console.error('Poucas empresas lidas (' + n + '): os arquivos não foram alterados.'); process.exit(1); }
   fs.rmSync(saida, { recursive: true, force: true });
   fs.mkdirSync(saida, { recursive: true });
-  for (const [b, emp] of Object.entries(blocos)) fs.writeFileSync(path.join(saida, b + '.json'), JSON.stringify(emp));
+  for (const [b, emp] of Object.entries(blocos)) fs.writeFileSync(path.join(saida, b + '.json.gz'), zlib.gzipSync(JSON.stringify(emp), { level: 9 }));
   fs.writeFileSync(path.join(saida, 'info.json'), JSON.stringify({ atualizado: data.toISOString().slice(0, 10), empresas: n, blocos: Object.keys(blocos).length, fonte: URL_PADRON, textos }) + '\n');
   const tam = fs.readdirSync(saida).reduce((s, f) => s + fs.statSync(path.join(saida, f)).size, 0);
   console.log('padrón de', data.toISOString().slice(0, 10), ':', lidas, 'RUC 20,', n, 'sem baixa em', Object.keys(blocos).length, 'blocos,', (tam / 1048576).toFixed(0), 'MB');

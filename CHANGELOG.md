@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.29.1] - 2026-12-08
+### Alterado
+- Peru: o padrón sai da branch main e vai para a branch `padron-pe`, comprimido (de 104 MB para 31 MB) e sem histórico: cada atualização substitui a anterior, e o repositório não cresce. O Webb lê os blocos de lá e descompacta no navegador.
+- A tarefa Padrón do Peru roda sozinha no dia 1 de cada mês (e à mão pelo botão Atualizar padrón). A tela do RUC marca Desatualizado com mais de 40 dias.
+
 ## [0.29.0] - 2026-12-08
 ### Adicionado
 - APIs > Empresas > Peru > RUC: razão social, estado, condição do domicílio fiscal, departamento e endereço das empresas, pelo padrón reducido de RUC da SUNAT (cerca de 1 milhão de empresas sem baixa), com o dígito do RUC conferido.

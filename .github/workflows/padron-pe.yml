@@ -1,8 +1,11 @@
-# Atualiza o padrón de RUC do Peru (SUNAT) no Webb. Só à mão: não tem horário (decisão do dono do produto em 08/12/2026:
-# o padrón muda todo dia e tem uns 100 MB no repositório; a tarefa semanal Dados públicos não o inclui).
-# Rodar: botão Atualizar padrón na tela APIs > Empresas > Peru > RUC, ou Actions > Padrón do Peru > Run workflow.
+# Atualiza o padrón de RUC do Peru (SUNAT) no Webb no dia 1 de cada mês às 6:00 (horário de Brasília), ou à mão (botão
+# Atualizar padrón na tela do RUC: Actions > Padrón do Peru > Run workflow). Decisão do dono do produto em 08/12/2026:
+# no máximo uma vez por mês, sem acumular versões e com pouco peso. Os blocos (gzip, ~30 MB) vão para a branch padron-pe,
+# recriada sem histórico a cada vez (substitui a anterior); a branch main não muda. O Webb lê de raw.githubusercontent.com.
 name: Padrón do Peru
 on:
+  schedule:
+    - cron: '0 9 1 * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -16,11 +19,11 @@ jobs:
         with:
           node-version: 20
       - name: Padrón reducido de RUC (SUNAT)
-        run: node tools/padron-pe.cjs
-      - name: Publicar se mudou
+        run: node tools/padron-pe.cjs "$RUNNER_TEMP/padron-pe"
+      - name: Substituir a branch padron-pe (sem histórico)
+        working-directory: ${{ runner.temp }}/padron-pe
         run: |
-          git add dados/pe
-          if git diff --cached --quiet; then echo "Sem mudança"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Padrón do Peru atualizado"
-          git pull --rebase
-          git push
+          git init -q -b padron-pe
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "Padrón do Peru de $(date -u +%d/%m/%Y)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" padron-pe

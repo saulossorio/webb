@@ -3967,7 +3967,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.29.0';
+const VERSAO_APP = '0.29.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4777,10 +4777,15 @@ async function salvar(consulta) {
    situação na CVM, receita das companhias abertas (CVM) e dos bancos (Banco Central). Cada um é lido uma vez.
    Aberto como arquivo local, o Webb lê os arquivos publicados no GitHub Pages. */
 const DADOS = {};
+// Peru: os blocos ficam na branch padron-pe (sem histórico, substituída a cada mês), comprimidos com gzip, e são lidos
+// de raw.githubusercontent.com (aceita leitura pelo navegador); o navegador descompacta (DecompressionStream)
+const RAW_PE = 'https://raw.githubusercontent.com/saulossorio/webb/padron-pe/';
 function lerDados(nome) {
   if (!DADOS[nome]) {
-    const url = (location.protocol === 'file:' ? 'https://saulossorio.github.io/webb/' : '') + `dados/${nome}.json`;
-    DADOS[nome] = fetch(url, { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const pe = nome.startsWith('pe/'), arq = pe ? nome.slice(3) + (nome === 'pe/info' ? '.json' : '.json.gz') : '';
+    const url = pe ? RAW_PE + arq : (location.protocol === 'file:' ? 'https://saulossorio.github.io/webb/' : '') + `dados/${nome}.json`;
+    const ler = (r) => (!r.ok ? null : arq.endsWith('.gz') ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : r.json());
+    DADOS[nome] = fetch(url, { cache: 'no-cache' }).then(ler).catch(() => null);
   }
   return DADOS[nome];
 }
@@ -5009,7 +5014,7 @@ const FONTES_PAIS = {
   CL: [{ id: 'rut', rota: '#/apis/empresas/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
   CO: [{ id: 'nit', rota: '#/apis/empresas/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
   MX: [{ id: 'rfc', rota: '#/apis/empresas/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
-  PE: [{ id: 'ruc', rota: '#/apis/empresas/ruc', icone: 'building', nome: 'RUC', desc: 'Razão social, estado, condição do domicílio fiscal e endereço (SUNAT, padrón reducido de RUC). Atualizado à mão: a tela mostra a data.' }],
+  PE: [{ id: 'ruc', rota: '#/apis/empresas/ruc', icone: 'building', nome: 'RUC', desc: 'Razão social, estado, condição do domicílio fiscal e endereço (SUNAT, padrón reducido de RUC), atualizado todo mês.' }],
 };
 const prontas = (p) => (FONTES_PAIS[p] || []).filter((f) => f.rota);
 const nomePais = (p) => (PAISES_WEBB.find(([c]) => c === p) || [])[1] || '';
@@ -5139,9 +5144,9 @@ DOCS.rfc = {
   html: (f) => htmlFichaMX(f), abas: (f) => [{ nome: 'Listas do SAT', colunas: [{ t: 'RFC', l: 16 }, { t: 'Nome', l: 40 }, { t: 'Artigo', l: 8 }, { t: 'Situação', l: 30 }, { t: 'Data', l: 12 }, { t: 'Estado', l: 20 }, { t: 'Valor (MXN)', tipo: 'int', l: 14 }], linhas: f.listas.length ? f.listas.map((x) => [f.rfc, f.razao, x.a, x.s, fmtData(x.d), x.e, x.m || '']) : [[f.rfc, '', '', 'Fora das listas', '', '', '']] }],
   titulo: (f) => f.razao || f.rfc, id: (f) => f.rfc,
 };
-// Peru: o padrón da SUNAT muda todo dia, mas não entra na tarefa semanal (tamanho no repositório; decisão do dono do
-// produto em 08/12/2026). A tela do RUC mostra a data do padrón e o botão Atualizar padrón, que abre a tarefa manual no
-// GitHub (.github/workflows/padron-pe.yml): só a conta dona do repositório consegue rodá-la.
+// Peru: o padrón da SUNAT muda todo dia; o Webb atualiza no máximo uma vez por mês (dia 1), substituindo a versão anterior
+// (decisão do dono do produto em 08/12/2026). A tela do RUC mostra a data do padrón e o botão Atualizar padrón, que abre a
+// tarefa no GitHub (.github/workflows/padron-pe.yml) para rodar antes do dia 1: só a conta dona do repositório consegue.
 const URL_TAREFA_PE = 'https://github.com/saulossorio/webb/actions/workflows/padron-pe.yml';
 DOCS.ruc = {
   pais: 'Peru', rotulo: 'RUC', placeholder: '20123456789', validar: validarRUC, formatar: soDigitos, chave: soDigitos,
@@ -5152,10 +5157,10 @@ DOCS.ruc = {
     const i = UI.padraoPE, dias = i ? Math.floor((Date.now() - new Date(i.atualizado + 'T12:00:00')) / 864e5) : 0;
     const quando = i === null ? 'Lendo a data do padrón.' : !i ? 'O padrón do Peru ainda não foi gerado.'
       : `Padrón de ${esc(fmtData(i.atualizado))}${dias > 0 ? `, há ${plural(dias, 'dia', 'dias')}` : ', de hoje'}. ${plural(i.empresas, 'empresa', 'empresas')} sem baixa.`;
-    const velho = !i || dias > 7;
-    return `<div class="aviso-padrao${velho ? ' velho' : ''}"><p>${velho && i ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Desatualizado</span> ' : ''}${quando} A SUNAT atualiza o padrón todo dia; o Webb só atualiza quando alguém pede.</p>
+    const velho = !i || dias > 40;
+    return `<div class="aviso-padrao${velho ? ' velho' : ''}"><p>${velho && i ? '<span class="badge warn"><i data-icon="alert-triangle"></i>Desatualizado</span> ' : ''}${quando} A SUNAT atualiza o padrón todo dia; o Webb, no dia 1 de cada mês.</p>
       <p><a class="btn" href="${URL_TAREFA_PE}" target="_blank" rel="noopener"><i data-icon="refresh"></i>Atualizar padrón</a></p>
-      <p class="text-secondary"><small>Abre a tarefa Padrón do Peru no GitHub: clicar em Run workflow e de novo em Run workflow. Só a conta dona do repositório consegue. A tarefa leva uns 5 minutos, e o site muda alguns minutos depois.</small></p></div>`;
+      <p class="text-secondary"><small>Para atualizar antes do dia 1: abre a tarefa Padrón do Peru no GitHub; clicar em Run workflow e de novo em Run workflow. Só a conta dona do repositório consegue. Leva uns 5 minutos, e a busca usa o padrón novo alguns minutos depois.</small></p></div>`;
   },
   async buscar(v) {
     const d = soDigitos(v), [info, bloco] = await Promise.all([lerBloco('pe', 'info'), lerBloco('pe', Math.floor(+d / 1e6))]);
@@ -5962,7 +5967,7 @@ const ARQUIVOS_DADOS = [
   { nome: 'cvm/info', titulo: 'Demonstrações e empregados das companhias abertas', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM: DFP, ITR e Formulário de Referência</a>', conta: (d) => `${plural(d.empresas || 0, 'companhia', 'companhias')}, ${plural(d.empregados || 0, 'com empregados', 'com empregados')}`, quando: 'Anuais até 31 de março; trimestres uns 45 dias depois do fechamento; Formulário de Referência até maio.' },
   { nome: 'ans/info', titulo: 'Demonstrações das operadoras de saúde', fonte: '<a href="https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/" target="_blank" rel="noopener">ANS: demonstrações contábeis e cadastro de operadoras</a>', conta: (d) => plural(d.empresas || 0, 'operadora', 'operadoras'), quando: 'Cada trimestre sai uns dois a três meses depois do fechamento.' },
   { nome: 'susep/info', titulo: 'Demonstrações das seguradoras, previdência e capitalização', fonte: '<a href="https://www2.susep.gov.br/menuestatistica/ses/principal.aspx" target="_blank" rel="noopener">SUSEP: Sistema de Estatísticas (SES) e dados cadastrais</a>', conta: (d) => plural(d.empresas || 0, 'entidade', 'entidades'), quando: 'O SES recebe os dados todo mês, uns dois meses depois do fechamento.' },
-  { nome: 'pe/info', titulo: 'Empresas do Peru', fonte: '<a href="https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html" target="_blank" rel="noopener">SUNAT, padrón reducido de RUC</a>', conta: (d) => plural(d.empresas || 0, 'empresa sem baixa', 'empresas sem baixa'), quando: `A SUNAT muda todo dia. Não entra na atualização automática: <a href="${URL_TAREFA_PE}" target="_blank" rel="noopener">tarefa Padrón do Peru</a>, ou o botão Atualizar padrón na tela do RUC.` },
+  { nome: 'pe/info', titulo: 'Empresas do Peru', fonte: '<a href="https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html" target="_blank" rel="noopener">SUNAT, padrón reducido de RUC</a>', conta: (d) => plural(d.empresas || 0, 'empresa sem baixa', 'empresas sem baixa'), quando: `A SUNAT muda todo dia; o Webb atualiza no dia 1 de cada mês, pela <a href="${URL_TAREFA_PE}" target="_blank" rel="noopener">tarefa Padrón do Peru</a>, que substitui a versão anterior. Antes disso, o botão Atualizar padrón na tela do RUC.` },
   { nome: 'receitas-ifdata', titulo: 'Receita dos bancos e financeiras', fonte: '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>', conta: (d) => plural(Object.keys(d.inst || {}).length, 'instituição', 'instituições'), quando: 'Cada semestre sai uns três meses depois do fechamento (junho e dezembro).' },
   { nome: 'sancoes', titulo: 'Sanções de empresas', fonte: '<a href="https://portaldatransparencia.gov.br/download-de-dados" target="_blank" rel="noopener">CGU, Portal da Transparência: CEIS, CNEP, CEPIM e acordos de leniência</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'empresa com registro', 'empresas com registro'), quando: 'A CGU atualiza os cadastros todos os dias; a tarefa traz a versão da semana.' },
   { nome: 'cl/info', titulo: 'Empresas do Chile', fonte: '<a href="https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html" target="_blank" rel="noopener">SII, nómina de empresas personas jurídicas</a>', conta: (d) => `${plural(d.empresas || 0, 'empresa', 'empresas')} (ano comercial ${d.ano})`, quando: 'O SII publica um ano comercial novo por ano.', data: (d) => `Ano ${d.ano}` },
@@ -5990,6 +5995,7 @@ function telaAjudaDados() {
     </section>
     <section aria-labelledby="t-auto"><h2 class="secao-titulo" id="t-auto">Atualização automática</h2>
       <p>Toda segunda-feira às 6:00 (horário de Brasília), o GitHub roda a tarefa Dados públicos nos servidores dele: baixa as fontes, grava só o que mudou e publica o site. Não depende de nenhuma pessoa, de IA nem de computador ligado.</p>
+      <p>O padrón do Peru é à parte: no dia 1 de cada mês, a tarefa Padrón do Peru baixa o padrón da SUNAT e substitui o anterior (fica só a versão mais nova, comprimida, uns 30 MB).</p>
       <p>Se uma fonte estiver fora do ar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório. Na segunda seguinte, a tarefa tenta de novo.</p>
     </section>
     <section aria-labelledby="t-mao"><h2 class="secao-titulo" id="t-mao">Atualização à mão</h2>
@@ -6010,7 +6016,6 @@ node tools/situacao-cvm.cjs
 node tools/sancoes-cgu.cjs
 node tools/empresas-cl.cjs
 node tools/listas-sat-mx.cjs
-node tools/padron-pe.cjs
 git add dados && git commit -m "Dados públicos atualizados" && git push</code></pre>
       <button type="button" class="btn" data-acao="copiar-comandos"><i data-icon="copy"></i>Copiar comandos</button>
       <p class="secao-desc">Cada comando informa quantas empresas leu. Com a fonte fora do ar, o comando termina com erro e o arquivo antigo fica como está.</p>
