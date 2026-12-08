@@ -156,6 +156,16 @@ t('demonstrações das operadoras de saúde (ANS)', () => {
   assert.strictEqual(d.dre[0].nivel, 3);
 });
 
+t('demonstrações das supervisionadas pela SUSEP', () => {
+  const bloco = { empresas: { 11222333000181: { n: 'NORTE SUL SEGUROS S.A.', fip: '09999', mer: 'Seguros', per: [['2026-09-30', 'SUSEP'], ['2025-12-31', 'SUSEP']],
+    bp: [['1', 'Circulante', 10, 9]], dre: [['31', 'Lucro líquido', 5, 7], ['31.2', 'Imposto', -1, -2]] } } };
+  const d = M.demonstracoesDe(bloco, '11222333000181');
+  assert.strictEqual(d.supervisionada.fip, '09999');
+  assert.strictEqual(d.dre[0].nivel, 1, 'código 31 da SUSEP é o 31º item do primeiro nível');
+  assert.strictEqual(d.dre[1].nivel, 2);
+  assert.deepStrictEqual(Array.from(d.periodos, (p) => p.rotulo), ['set/2026 (9 meses)', '2025']);
+});
+
 t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
   const o = { cnpj: '11222333000181', razao_social: 'NORTE SUL S.A.', situacao_cadastral: 'Ativa', matriz_filial: 'Matriz', cnae_principal: '8230001', cnaes_secundarios: ['7319002'], capital_social: '1500000,50', telefones: [{ ddd: '11', numero: '30001000', is_fax: false }], opcao_simples: 'N', QSA: [{ nome_socio: 'ANA LIMA', qualificacao_socio: 'Diretor', cnpj_cpf_socio: '***123456**' }] };
   const f = M.organizarFicha(M.deOpenCNPJ(o));

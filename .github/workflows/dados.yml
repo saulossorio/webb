@@ -1,5 +1,5 @@
 # Atualiza os dados públicos do Webb toda segunda às 6:00 (horário de Brasília), nos servidores do GitHub,
-# sem depender de ninguém: receita, demonstrações completas e empregados das companhias abertas (CVM), demonstrações das operadoras de saúde (ANS), receita dos bancos (Banco Central, IF.data),
+# sem depender de ninguém: receita, demonstrações completas e empregados das companhias abertas (CVM), demonstrações das operadoras de saúde (ANS) e das seguradoras (SUSEP), receita dos bancos (Banco Central, IF.data),
 # situação das companhias na CVM, sanções de empresas (CGU), empresas do Chile (SII) e listas do SAT (México). Só grava quando algum número mudou. Se uma fonte falhar, as outras seguem
 # e o arquivo dela fica como estava; o GitHub avisa o dono do repositório por e-mail.
 # Também roda à mão: Actions > Dados públicos > Run workflow. Ou no computador, veja README.md.
@@ -31,6 +31,10 @@ jobs:
         id: ans
         run: node tools/demonstracoes-ans.cjs
         continue-on-error: true
+      - name: Demonstrações das seguradoras (SUSEP)
+        id: susep
+        run: node tools/demonstracoes-susep.cjs
+        continue-on-error: true
       - name: Receita dos bancos (Banco Central)
         id: ifdata
         run: node tools/receitas-ifdata.cjs
@@ -59,7 +63,7 @@ jobs:
           git push
       # se alguma fonte falhou, a tarefa termina com erro depois de publicar o resto: assim o GitHub manda o e-mail
       - name: Avisar se alguma fonte falhou
-        if: steps.cvm.outcome == 'failure' || steps.demonstracoes.outcome == 'failure' || steps.ans.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.situacao.outcome == 'failure' || steps.sancoes.outcome == 'failure' || steps.chile.outcome == 'failure' || steps.mexico.outcome == 'failure'
+        if: steps.cvm.outcome == 'failure' || steps.demonstracoes.outcome == 'failure' || steps.ans.outcome == 'failure' || steps.susep.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.situacao.outcome == 'failure' || steps.sancoes.outcome == 'failure' || steps.chile.outcome == 'failure' || steps.mexico.outcome == 'failure'
         run: |
-          echo "Falhou: CVM=${{ steps.cvm.outcome }} Demonstrações=${{ steps.demonstracoes.outcome }} ANS=${{ steps.ans.outcome }} Banco Central=${{ steps.ifdata.outcome }} Situação=${{ steps.situacao.outcome }} Sanções=${{ steps.sancoes.outcome }} Chile=${{ steps.chile.outcome }} México=${{ steps.mexico.outcome }}"
+          echo "Falhou: CVM=${{ steps.cvm.outcome }} Demonstrações=${{ steps.demonstracoes.outcome }} ANS=${{ steps.ans.outcome }} SUSEP=${{ steps.susep.outcome }} Banco Central=${{ steps.ifdata.outcome }} Situação=${{ steps.situacao.outcome }} Sanções=${{ steps.sancoes.outcome }} Chile=${{ steps.chile.outcome }} México=${{ steps.mexico.outcome }}"
           exit 1

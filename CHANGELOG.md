@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.28.0] - 2026-12-08
+### Adicionado
+- CNPJ, Dados financeiros: seguradoras, resseguradoras, previdência aberta e capitalização com o balanço e o resultado do SES da SUSEP (3 anos e o último mês), o mercado e o código FIP. Também no Excel de uma empresa.
+- `tools/demonstracoes-susep.cjs` gera `dados/susep/` e entra na tarefa semanal Dados públicos. A Ajuda > Dados públicos mostra o arquivo novo.
+
 ## [0.27.0] - 2026-12-08
 ### Adicionado
 - CNPJ, Dados financeiros: operadoras de planos de saúde com as demonstrações contábeis da ANS (balanço e receitas e despesas, 3 anos e o último trimestre), a modalidade e o registro na ANS. Também no Excel de uma empresa.

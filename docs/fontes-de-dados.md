@@ -43,7 +43,7 @@ Todas saem da mesma base mensal da Receita, então trazem os mesmos dados de sit
 | [CVM, FCA](https://dados.cvm.gov.br/dataset/cia_aberta-doc-fca) | Site de RI, auditor, valores mobiliários | Arquivos ZIP | Precisa de servidor | Conjunto confirmado |
 | [Banco Central, IF.data](https://dadosabertos.bcb.gov.br/dataset/ifdata---dados-selecionados-de-instituies-financeiras) | DRE e balanço de bancos | API livre | Sim | Testada (CORS sim) |
 | [ANS, demonstrações contábeis](https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/) | Contabilidade trimestral de **todas as operadoras de planos de saúde**, desde 2001; o cadastro de operadoras liga o registro ao CNPJ | Arquivos ZIP e CSV | Precisa de servidor | Testada: arquivos de 2025 |
-| [SUSEP, SES](https://www2.susep.gov.br/menuestatistica/SES/balanco.aspx?tipo=seg&id=14) | Prêmios, sinistros e balanço de **seguradoras** | Arquivos | Precisa de servidor | Não testada |
+| [SUSEP, SES](https://www2.susep.gov.br/menuestatistica/SES/balanco.aspx?tipo=seg&id=14) | Prêmios, sinistros e balanço de **seguradoras** | Arquivo ZIP de ~580 MB (BaseCompleta.zip) | Arquivo gerado na tarefa semanal | Testada e integrada na 0.28.0 |
 | [SEC, EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Receita oficial anual (20-F, IFRS) de brasileiras com ações nos EUA | API livre, pede identificação | Precisa de servidor | Testada: Petrobras, US$ 91,4 bi em 2024 |
 | [brapi](https://brapi.dev/pricing) | Cotações da B3; balanço e DRE só nos planos pagos | Chave grátis, 15 mil consultas por mês | Sim | Não testada |
 
@@ -136,7 +136,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 | Ordem | Item | País | Como | Situação |
 |---|---|---|---|---|
 | 1 | 13. Balanço, DRE e fluxo de caixa completos (CVM, DFP e ITR) e número de empregados (CVM, FRE) | Brasil | Arquivos na tarefa semanal (`tools/demonstracoes-cvm.cjs`) | Feito na 0.26.0 |
-| 2 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | ANS feita na 0.27.0 (`tools/demonstracoes-ans.cjs`); SUSEP a fazer |
+| 2 | 14. Demonstrações de operadoras de saúde (ANS) e seguradoras (SUSEP) | Brasil | Arquivos na tarefa semanal | Feito: ANS na 0.27.0 (`tools/demonstracoes-ans.cjs`) e SUSEP na 0.28.0 (`tools/demonstracoes-susep.cjs`) |
 | 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
 | 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
 | 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile | A fazer |
@@ -197,7 +197,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 11. **Lista de PDFs do site da empresa** pelo Internet Archive: a lista exata de demonstrações e releases publicados em `ri.empresa.com.br`.
 12. **Dívida ativa da União (PGFN):** valor devido por CNPJ, por trimestre.
 13. **Feito na 0.26.0. Demonstrações completas da CVM** (balanço, DRE e fluxo de caixa, 3 anos e o último trimestre) e **empregados do FRE**.
-14. **Saúde e seguros:** ANS (operadoras, feito na 0.27.0) e SUSEP (seguradoras).
+14. **Saúde e seguros:** ANS (operadoras, feito na 0.27.0) e SUSEP (seguradoras, feito na 0.28.0; o CNPJ vem da API de dados cadastrais da SUSEP, `dados.susep.gov.br/olinda`).
 15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
 16. **Peru:** padrão de RUC da SUNAT, compilado como o padrão do Chile no Vezen.
 
