@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.27.0] - 2026-12-08
+### Adicionado
+- CNPJ, Dados financeiros: operadoras de planos de saúde com as demonstrações contábeis da ANS (balanço e receitas e despesas, 3 anos e o último trimestre), a modalidade e o registro na ANS. Também no Excel de uma empresa.
+- `tools/demonstracoes-ans.cjs` gera `dados/ans/` e entra na tarefa semanal Dados públicos. A Ajuda > Dados públicos mostra o arquivo novo.
+### Corrigido
+- Demonstrações: valores muito pequenos aparecem como 0,0, não como -0,0.
+
 ## [0.26.0] - 2026-12-08
 ### Adicionado
 - CNPJ, Dados financeiros: demonstrações completas das companhias abertas (balanço, DRE e fluxo de caixa, até o terceiro nível de conta), dos 3 últimos anos (DFP) e do último trimestre (ITR, acumulado no ano), em abas, com o link do documento na CVM em cada coluna. Consolidadas quando existem; senão, individuais.

@@ -19,6 +19,7 @@ O Webb usa três arquivos gerados a partir de dados abertos:
 |---|---|---|
 | `dados/receitas-cvm.json` | Receita líquida anual das companhias abertas, com o link do documento | CVM, demonstrações financeiras padronizadas (DFP) |
 | `dados/cvm/` | Balanço, DRE e fluxo de caixa das companhias abertas (3 anos e o último trimestre) e número de empregados, em blocos pelos dois primeiros dígitos do CNPJ | CVM: DFP, ITR e Formulário de Referência |
+| `dados/ans/` | Ativo, passivo, receitas e despesas das operadoras de planos de saúde (3 anos e o último trimestre), em blocos pelos dois primeiros dígitos do CNPJ | ANS: demonstrações contábeis e cadastro de operadoras |
 | `dados/receitas-ifdata.json` | Receita anual de bancos e financeiras | Banco Central, IF.data |
 | `dados/situacao-cvm.json` | Companhias em recuperação judicial, falência ou liquidação | CVM, cadastro de companhias abertas |
 | `dados/sancoes.json` | Empresas no CEIS, CNEP, CEPIM e acordos de leniência | CGU, Portal da Transparência (download de dados) |
@@ -40,6 +41,7 @@ cd webb
 node tools/receitas-cvm.cjs      # receita das companhias abertas (CVM); aceita o número de anos: node tools/receitas-cvm.cjs 5
 node tools/receitas-ifdata.cjs   # receita dos bancos (Banco Central)
 node tools/demonstracoes-cvm.cjs # demonstrações completas e empregados (CVM)
+node tools/demonstracoes-ans.cjs # demonstrações das operadoras de saúde (ANS)
 node tools/situacao-cvm.cjs      # situação das companhias na CVM
 node tools/sancoes-cgu.cjs       # sanções de empresas (CGU)
 git add dados && git commit -m "Dados públicos atualizados" && git push

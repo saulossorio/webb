@@ -144,6 +144,18 @@ t('demonstrações completas e empregados da CVM', () => {
   assert.strictEqual(M.rotuloPeriodo('2026-03-31', 'ITR'), 'mar/2026 (3 meses)');
 });
 
+t('demonstrações das operadoras de saúde (ANS)', () => {
+  const bloco = { empresas: { 11222333000181: { n: 'NORTE SUL SAUDE LTDA', reg: '999999', mod: 'Medicina de Grupo', ativa: 0, per: [['2026-06-30', 2], ['2025-12-31', 4]],
+    bp: [['1', 'ATIVO', 500, 450], ['12', 'ATIVO CIRCULANTE', 200, 180]], dre: [['311', 'CONTRAPRESTAÇÕES', 300, 580]] } } };
+  const d = M.demonstracoesDe(bloco, '11222333000181');
+  assert.strictEqual(d.operadora.reg, '999999');
+  assert.strictEqual(d.operadora.ativa, false);
+  assert.deepStrictEqual(Array.from(d.periodos, (p) => p.rotulo), ['jun/2026 (6 meses)', '2025']);
+  assert.strictEqual(d.periodos[0].tipo, 'ANS');
+  assert.deepStrictEqual(Array.from(d.bp, (x) => x.nivel), [1, 2]);
+  assert.strictEqual(d.dre[0].nivel, 3);
+});
+
 t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
   const o = { cnpj: '11222333000181', razao_social: 'NORTE SUL S.A.', situacao_cadastral: 'Ativa', matriz_filial: 'Matriz', cnae_principal: '8230001', cnaes_secundarios: ['7319002'], capital_social: '1500000,50', telefones: [{ ddd: '11', numero: '30001000', is_fax: false }], opcao_simples: 'N', QSA: [{ nome_socio: 'ANA LIMA', qualificacao_socio: 'Diretor', cnpj_cpf_socio: '***123456**' }] };
   const f = M.organizarFicha(M.deOpenCNPJ(o));
