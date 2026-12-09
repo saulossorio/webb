@@ -3969,7 +3969,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.30.0';
+const VERSAO_APP = '0.30.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4858,7 +4858,7 @@ const COLUNAS = [
   { t: 'CNPJ', l: 20, v: (f, x) => formatarCNPJ(x.cnpj), h: (f, x) => `<span class="mono">${esc(formatarCNPJ(x.cnpj))}</span>` },
   { t: 'Razão social', l: 40, q: 1, v: (f) => f.razao, h: (f, x, i) => `<a href="#/apis/empresas/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` },
   { g: 'identificacao', t: 'Nome fantasia', l: 26, v: (f) => f.fantasia },
-  { g: 'situacao', t: 'Situação', l: 22, v: (f) => situacaoTexto(f.situacao), h: (f, x, i, muda) => `<span class="${muda ? 'surge' : ''}">${badgeSituacao(f.situacao)}</span>` },
+  { g: 'situacao', t: 'Situação geral', l: 22, v: (f) => situacaoTexto(f.situacao), h: (f, x, i, muda) => `<span class="${muda ? 'surge' : ''}">${badgeSituacao(f.situacao)}</span>` },
   { g: 'situacao', t: 'Cor da situação', l: 12, v: (f) => ({ ok: 'Verde', warn: 'Amarelo', crit: 'Vermelho' }[f.situacao.tom]) },
   { g: 'situacao', t: 'Situação na Receita', l: 14, v: (f) => f.situacao.receita || f.situacao.rotulo },
   { g: 'situacao', t: 'Situação especial', l: 20, v: (f) => campoF(f, 'situacao', 'Situação especial') },
@@ -5725,8 +5725,10 @@ function abrirFicha() {
   if (d.querySelector('.tabs')) window.dispatchEvent(new Event('resize')); // o indicador das abas das demonstrações
   if ((!f.extras || f.extras.diarios === undefined || f.extras.grupo === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 e da 0.13.0 não têm os diários e o grupo
 }
+// "Situação geral": a cor que junta as fontes. O botão "?" (popover do Grin) explica de onde vem; o campo guardado continua "Situação"
+const AJUDA_SITUACAO = (badge) => `<dt>Situação geral <button type="button" class="help-button" data-popover="ajuda-situacao" aria-expanded="false" aria-label="O que é a situação geral"><i data-icon="help-circle"></i></button></dt><dd>${badge}<div class="popover" id="ajuda-situacao" role="dialog" aria-label="Situação geral"><div class="popover-title">Situação geral</div><p>Junta a situação na Receita, a situação especial, o nome da empresa (como "em recuperação judicial" ou "massa falida") e a situação na CVM, e mostra a mais grave.</p><p>Verde: ativa. Amarelo: suspensa, inapta, recuperação judicial ou extrajudicial. Vermelho: baixada, nula, falência ou liquidação.</p></div></dd>`;
 function htmlFicha(f, fonte) {
-  const dl = (campos) => `<dl>${campos.map((x) => `<dt>${esc(x.rotulo)}</dt>${x.rotulo === 'Situação' ? `<dd>${badgeSituacao(f.situacao)}</dd>` : `<dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`}`).join('')}</dl>`;
+  const dl = (campos) => `<dl>${campos.map((x) => x.rotulo === 'Situação' ? AJUDA_SITUACAO(badgeSituacao(f.situacao)) : `<dt>${esc(x.rotulo)}</dt><dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`).join('')}</dl>`;
   // cada área diz de onde veio, com link: a Receita pela base consultada (a resposta da API) e, na situação, a CVM
   const F = FONTES_CNPJ.find((x) => x.nome === fonte);
   const receita = F ? `<a href="${esc(F.url(f.cnpj))}" target="_blank" rel="noopener">Receita Federal, via ${esc(fonte)}</a>` : 'Receita Federal';

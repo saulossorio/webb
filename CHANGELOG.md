@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.30.1] - 2026-12-09
+### Alterado
+- Ficha do CNPJ: "Situação" passa a "Situação geral", com o botão "?" que explica que ela junta a Receita, a situação especial, o nome e a CVM e mostra a mais grave, e o que quer dizer cada cor. Na lista e no Excel da lista, a coluna também se chama Situação geral.
+
 ## [0.30.0] - 2026-12-09
 ### Alterado
 - A ficha de uma empresa (CNPJ e outros países) abre numa janela grande no centro da tela (diálogo largo do Grin, 880 px, com a altura da tela), em vez da gaveta lateral.
