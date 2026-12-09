@@ -3855,6 +3855,12 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .ficha dt { color: var(--muted-foreground); font-size: var(--text-sm); }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
 .ficha .vazio { color: var(--muted-foreground); }
+/* glossário: janelinha do termo e destaque de quem chega de um termo do texto */
+.pop-termo { max-width: min(340px, calc(100vw - 16px)); }
+.pop-termo .popover-title small { margin-top: 2px; }
+.pop-termo .pop-nota { font-size: var(--text-sm); }
+.glossary .gl-site { font-size: var(--text-sm); }
+.glossary-item.gl-alvo { border-color: var(--primary); box-shadow: 0 0 0 3px var(--highlight); transition: box-shadow var(--dur-slow) var(--ease); }
 .ficha .card-body { overflow-x: auto; }
 .form-dorks { max-width: 760px; }
 .form-dorks .segmented { margin-top: var(--space-1); }
@@ -3950,6 +3956,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   <div class="popover appearance" id="painel-aparencia" data-appearance></div>
   <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
     <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
+    <a class="menu-item" href="#/ajuda/glossario"><i data-icon="book-open"></i><span class="menu-label">Glossário</span></a>
     <a class="menu-item" href="#/ajuda/extensao"><i data-icon="aranha"></i><span class="menu-label">Extensão do LinkedIn</span></a>
     <button type="button" class="menu-item" data-clear-cache><i data-icon="brush-cleaning"></i><span class="menu-label">Limpar cache<small>Apaga a cópia da página guardada pelo navegador e recarrega; os salvos ficam</small></span></button>
     <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
@@ -3969,7 +3976,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.30.3';
+const VERSAO_APP = '0.31.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4937,6 +4944,199 @@ function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y
 /* Rotas */
 // A barra segue a escada de busca: primeiro as APIs (dado estruturado e oficial); sem API, um scraper feito sob medida;
 // sem scraper, um crawler para achar onde está o dado; e, por último, o Dork Builder para a busca à mão.
+/* Glossário: siglas e termos, com a mesma definição na tela Ajuda > Glossário e na janelinha dos termos do texto (como no Vezen).
+   Fonte única. { id, t: termo, n: nome por extenso, c: categoria, d: definição, s: site oficial (só endereço já usado no Webb),
+   a: outras grafias que também abrem o termo, ci: ignora maiúsculas, auto: false para não virar link no texto }.
+   Sigla ou termo novo na interface: entra aqui. */
+const GL_CATS = [['org', 'Órgãos e fontes'], ['doc', 'Cadastros e documentos'], ['fin', 'Demonstrações e finanças'], ['sit', 'Situação e sanções'], ['busca', 'Busca']];
+const GLOSSARIO = [
+  /* órgãos e fontes */
+  { id: 'receita', t: 'Receita Federal', n: 'Secretaria Especial da Receita Federal do Brasil', c: 'org', d: 'Órgão de impostos do Brasil. Mantém o cadastro de CNPJ: razão social, situação, atividades, endereço e sócios.' },
+  { id: 'cvm', t: 'CVM', n: 'Comissão de Valores Mobiliários', c: 'org', s: 'https://dados.cvm.gov.br/dataset/cia_aberta-cad', d: 'Regula o mercado de capitais no Brasil. Publica o cadastro e as demonstrações das companhias abertas.' },
+  { id: 'ans', t: 'ANS', n: 'Agência Nacional de Saúde Suplementar', c: 'org', s: 'https://dadosabertos.ans.gov.br/FTP/PDA/demonstracoes_contabeis/', d: 'Regula os planos de saúde. Publica o cadastro e as demonstrações contábeis trimestrais das operadoras.' },
+  { id: 'susep', t: 'SUSEP', n: 'Superintendência de Seguros Privados', c: 'org', s: 'https://www2.susep.gov.br/menuestatistica/ses/principal.aspx', d: 'Regula seguradoras, resseguradoras, previdência aberta e capitalização. Publica o balanço mensal de cada entidade no SES.' },
+  { id: 'cgu', t: 'CGU', n: 'Controladoria-Geral da União', c: 'org', s: 'https://portaldatransparencia.gov.br/sancoes', d: 'Órgão de controle do governo federal. Mantém os cadastros de sanções (CEIS, CNEP, CEPIM) no Portal da Transparência.' },
+  { id: 'bcb', t: 'Banco Central', n: 'Banco Central do Brasil', c: 'org', a: ['BCB'], s: 'https://www3.bcb.gov.br/ifdata/', d: 'Autoridade monetária do Brasil. Publica no IF.data os dados contábeis dos bancos e instituições financeiras.' },
+  { id: 'ifdata', t: 'IF.data', c: 'org', s: 'https://www3.bcb.gov.br/ifdata/', d: 'Base do Banco Central com balanço e resultado das instituições financeiras, por trimestre.' },
+  { id: 'gleif', t: 'GLEIF', n: 'Global Legal Entity Identifier Foundation', c: 'org', s: 'https://search.gleif.org/', d: 'Fundação que mantém o registro mundial de códigos LEI e as relações entre empresas e suas controladoras.' },
+  { id: 'querido-diario', t: 'Querido Diário', c: 'org', s: 'https://queridodiario.ok.org.br/pesquisa', d: 'Projeto da Open Knowledge Brasil que reúne e deixa pesquisar os diários oficiais de municípios.' },
+  { id: 'registro-br', t: 'Registro.br', c: 'org', s: 'https://registro.br', d: 'Registro dos domínios .br. Diz a quem pertence um site terminado em .br.' },
+  { id: 'bcra', t: 'BCRA', n: 'Banco Central de la República Argentina', c: 'org', s: 'https://www.bcra.gob.ar/BCRAyVos/Situacion_Crediticia.asp', d: 'Banco central da Argentina. Mantém a Central de Deudores, com a dívida de cada empresa em cada banco.' },
+  { id: 'central-deudores', t: 'Central de Deudores', c: 'org', s: 'https://www.bcra.gob.ar/BCRAyVos/Situacion_Crediticia.asp', d: 'Cadastro do BCRA com as dívidas de pessoas e empresas no sistema financeiro argentino, a situação de cada uma (1 normal a 5 irrecuperável) e os cheques recusados.' },
+  { id: 'sii', t: 'SII', n: 'Servicio de Impuestos Internos', c: 'org', s: 'https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html', d: 'Órgão de impostos do Chile. Publica a nómina de empresas com porte por vendas, trabalhadores e atividade.' },
+  { id: 'rues', t: 'RUES', n: 'Registro Único Empresarial y Social', c: 'org', s: 'https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k', d: 'Registro mercantil da Colômbia, mantido pelas câmaras de comércio: matrícula, estado e atividade das empresas.' },
+  { id: 'supersociedades', t: 'Supersociedades', n: 'Superintendencia de Sociedades', c: 'org', d: 'Órgão que fiscaliza as sociedades comerciais da Colômbia e publica as demonstrações financeiras que elas entregam.' },
+  { id: 'secop', t: 'SECOP II', n: 'Sistema Electrónico de Contratación Pública', c: 'org', a: ['SECOP'], s: 'https://www.datos.gov.co/Estad-sticas-Nacionales/SECOP-II-Contratos-Electr-nicos/jbjy-vk9h', d: 'Sistema de compras públicas da Colômbia. Mostra os contratos de cada empresa com o Estado.' },
+  { id: 'sat', t: 'SAT', n: 'Servicio de Administración Tributaria', c: 'org', s: 'http://omawww.sat.gob.mx/cifras_sat/Paginas/inicio.html', d: 'Órgão de impostos do México. Publica as listas 69 e 69-B de contribuintes com problemas.' },
+  { id: 'sunat', t: 'SUNAT', n: 'Superintendencia Nacional de Aduanas y de Administración Tributaria', c: 'org', s: 'https://www.sunat.gob.pe/descargaPRR/mrc137_padron_reducido.html', d: 'Órgão de impostos e aduanas do Peru. Publica todo dia o padrón reducido de RUC.' },
+  /* cadastros e documentos */
+  { id: 'cnpj', t: 'CNPJ', n: 'Cadastro Nacional da Pessoa Jurídica', c: 'doc', d: 'Número de 14 dígitos de cada estabelecimento de empresa no Brasil. Os 8 primeiros identificam a empresa; os 4 seguintes, a matriz (0001) ou a filial; os 2 últimos conferem o número.' },
+  { id: 'cnae', t: 'CNAE', n: 'Classificação Nacional de Atividades Econômicas', c: 'doc', d: 'Código da atividade da empresa no Brasil. Cada CNPJ tem uma atividade principal e pode ter secundárias.' },
+  { id: 'natureza', t: 'Natureza jurídica', c: 'doc', ci: true, d: 'Forma legal da empresa na Receita: sociedade limitada, sociedade anônima, empresário individual, associação e outras.' },
+  { id: 'mei', t: 'MEI', n: 'Microempreendedor individual', c: 'doc', d: 'Empresário com receita anual de até R$ 81 mil, com imposto fixo por mês.' },
+  { id: 'simples', t: 'Simples Nacional', c: 'doc', d: 'Regime de impostos para micro e pequenas empresas (receita anual de até R$ 4,8 milhões), com uma guia única.' },
+  { id: 'qsa', t: 'QSA', n: 'Quadro de sócios e administradores', c: 'doc', d: 'Lista de sócios e administradores da empresa registrada na Receita, com a qualificação e a data de entrada.' },
+  { id: 'ie', t: 'Inscrição estadual', c: 'doc', a: ['Inscrições estaduais'], ci: true, d: 'Registro da empresa no cadastro de ICMS de cada estado em que opera. Uma empresa pode ter várias.' },
+  { id: 'matriz', t: 'Matriz', c: 'doc', auto: false, d: 'O estabelecimento principal da empresa (CNPJ terminado em 0001). As filiais têm o mesmo início de 8 dígitos.' },
+  { id: 'lei', t: 'LEI', n: 'Legal Entity Identifier', c: 'doc', d: 'Código mundial de 20 caracteres que identifica uma empresa em operações financeiras. Liga a empresa à controladora direta e à final.' },
+  { id: 'cuit', t: 'CUIT', n: 'Clave Única de Identificación Tributaria', c: 'doc', d: 'Número de 11 dígitos de cada contribuinte na Argentina. Empresas começam com 30, 33 ou 34.' },
+  { id: 'rut', t: 'RUT', n: 'Rol Único Tributario', c: 'doc', d: 'Número de contribuinte do Chile, com um dígito verificador que pode ser K.' },
+  { id: 'nit', t: 'NIT', n: 'Número de Identificación Tributaria', c: 'doc', d: 'Número de contribuinte da Colômbia, com um dígito verificador.' },
+  { id: 'rfc', t: 'RFC', n: 'Registro Federal de Contribuyentes', c: 'doc', d: 'Código de contribuinte do México. Empresas têm 12 caracteres: 3 letras do nome, a data de constituição e 3 de controle.' },
+  { id: 'ruc', t: 'RUC', n: 'Registro Único de Contribuyentes', c: 'doc', d: 'Número de 11 dígitos de cada contribuinte no Peru. Empresas começam com 20.' },
+  { id: 'padron', t: 'Padrón reducido', n: 'Padrón reducido de RUC', c: 'doc', a: ['padrón'], ci: true, d: 'Arquivo da SUNAT com todos os RUC do Peru: razão social, estado, condição do domicílio e endereço. O Webb guarda só as empresas sem baixa e atualiza todo mês.' },
+  { id: 'ciiu', t: 'CIIU', n: 'Clasificación Industrial Internacional Uniforme', c: 'doc', d: 'Código de atividade econômica da ONU, usado na Colômbia, no Chile e no Peru (como o CNAE no Brasil).' },
+  /* demonstrações e finanças */
+  { id: 'dre', t: 'DRE', n: 'Demonstração do resultado do exercício', c: 'fin', d: 'Receitas, custos, despesas e lucro ou prejuízo de um período, de janeiro até a data.' },
+  { id: 'bp', t: 'Balanço patrimonial', c: 'fin', ci: true, d: 'O que a empresa tem (ativo), o que deve (passivo) e o patrimônio líquido, numa data.' },
+  { id: 'dfc', t: 'DFC', n: 'Demonstração dos fluxos de caixa', c: 'fin', d: 'Entradas e saídas de dinheiro do período, separadas em operações, investimentos e financiamentos.' },
+  { id: 'dfp', t: 'DFP', n: 'Demonstrações financeiras padronizadas', c: 'fin', d: 'Demonstrações anuais que as companhias abertas entregam à CVM.' },
+  { id: 'itr', t: 'ITR', n: 'Informações trimestrais', c: 'fin', d: 'Demonstrações dos três primeiros trimestres que as companhias abertas entregam à CVM.' },
+  { id: 'fre', t: 'Formulário de Referência', c: 'fin', a: ['FRE'], d: 'Documento anual das companhias abertas na CVM sobre negócio, riscos, administração e empregados.' },
+  { id: 'consolidado', t: 'Consolidado', c: 'fin', a: ['consolidadas', 'consolidada'], ci: true, d: 'Demonstração que soma a empresa e as controladas como se fossem uma só. A individual mostra só a empresa.' },
+  { id: 'receita-liquida', t: 'Receita líquida', c: 'fin', ci: true, d: 'Vendas e serviços do período menos impostos sobre vendas, devoluções e descontos.' },
+  { id: 'ses', t: 'SES', n: 'Sistema de Estatísticas da SUSEP', c: 'fin', d: 'Base da SUSEP com o balanço e o resultado mensal de cada seguradora, resseguradora e entidade de previdência e capitalização.' },
+  { id: 'fip', t: 'Código FIP', c: 'fin', d: 'Número da entidade no Formulário de Informações Periódicas da SUSEP. Liga o balanço do SES ao CNPJ.' },
+  /* situação e sanções */
+  { id: 'situacao-geral', t: 'Situação geral', c: 'sit', ci: true, d: 'A mais grave entre a situação na Receita, a situação especial, o nome da empresa e a situação na CVM. Verde: ativa. Amarelo: suspensa, inapta ou em recuperação. Vermelho: baixada, nula, falência ou liquidação.' },
+  { id: 'situacao-especial', t: 'Situação especial', c: 'sit', ci: true, d: 'Registro à parte da Receita para casos como falência, liquidação ou recuperação judicial, que não mudam a situação cadastral.' },
+  { id: 'inapta', t: 'Inapta', c: 'sit', auto: false, d: 'CNPJ que deixou de entregar declarações à Receita ou não foi achado no endereço. Pode voltar a ativo regularizando.' },
+  { id: 'baixada', t: 'Baixada', c: 'sit', auto: false, d: 'CNPJ encerrado na Receita, a pedido ou de ofício.' },
+  { id: 'recuperacao', t: 'Recuperação judicial', c: 'sit', a: ['recuperação extrajudicial'], ci: true, d: 'Processo em que a empresa em crise renegocia as dívidas com os credores sob controle da Justiça, para evitar a falência.' },
+  { id: 'ceis', t: 'CEIS', n: 'Cadastro de Empresas Inidôneas e Suspensas', c: 'sit', s: 'https://portaldatransparencia.gov.br/sancoes', d: 'Empresas proibidas de contratar com o governo ou suspensas de licitar, por decisão de qualquer esfera.' },
+  { id: 'cnep', t: 'CNEP', n: 'Cadastro Nacional de Empresas Punidas', c: 'sit', s: 'https://portaldatransparencia.gov.br/sancoes', d: 'Empresas punidas pela Lei Anticorrupção (12.846/2013), com multa ou outra sanção.' },
+  { id: 'cepim', t: 'CEPIM', n: 'Cadastro de Entidades Privadas Sem Fins Lucrativos Impedidas', c: 'sit', s: 'https://portaldatransparencia.gov.br/sancoes', d: 'Entidades sem fins lucrativos impedidas de receber recursos federais por convênio.' },
+  { id: 'leniencia', t: 'Acordo de leniência', c: 'sit', a: ['acordos de leniência', 'leniência'], ci: true, d: 'Acordo em que a empresa admite atos contra a administração pública, colabora com a investigação e paga, em troca de pena menor.' },
+  { id: 'habido', t: 'Habido', c: 'sit', a: ['Não habido', 'No habido'], ci: true, d: 'Condição do domicílio fiscal no Peru: habido quando a SUNAT achou a empresa no endereço declarado; não habido quando não achou.' },
+  { id: 'lista-69b', t: 'Lista 69-B', c: 'sit', a: ['69-B'], d: 'Lista do SAT de empresas que emitiram notas fiscais de operações que não existiram. Presunto: em análise; definitivo: confirmado.' },
+  { id: 'lista-69', t: 'Lista 69', c: 'sit', d: 'Lista do SAT de contribuintes com créditos fiscais não pagos, cancelados ou com sentença.' },
+  /* busca */
+  { id: 'dork', t: 'Dork', c: 'busca', a: ['dorks'], ci: true, d: 'Busca no Google com operadores (site:, filetype:, aspas) para achar páginas e arquivos específicos, como relatórios de uma empresa.' },
+  { id: 'grupo', t: 'Grupo econômico', c: 'busca', ci: true, d: 'A empresa, a controladora e as controladas. O Webb usa o LEI da GLEIF para achar as ligações.' },
+  { id: 'diario', t: 'Diário oficial', c: 'busca', a: ['diários oficiais'], ci: true, d: 'Publicação oficial de atos do governo: contratos, licitações, nomeações e editais. Os municipais estão no Querido Diário.' },
+];
+const GL_POR_ID = new Map(GLOSSARIO.map((g) => [g.id, g]));
+const glNomeCat = (c) => (GL_CATS.find((x) => x[0] === c) || [0, ''])[1];
+const glNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const glLetra = (g) => { const c = glNorm(g.t).charAt(0).toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+const glHost = (u) => { try { const x = new URL(u), h = x.hostname.replace(/^www\d?\./, ''), c = x.pathname.replace(/\/$/, ''); return !c ? h : (h + c).length <= 36 ? h + c : h + '/…'; } catch (e) { return u; } };
+
+/* Ajuda > Glossário: lista em ordem alfabética (glossário do Grin), com busca e letras */
+UI.gl = { q: '', letra: '' };
+function telaGlossario() {
+  const grupos = new Map();
+  for (const g of [...GLOSSARIO].sort((a, b) => a.t.localeCompare(b.t, 'pt-BR', { sensitivity: 'base' }))) { const l = glLetra(g); if (!grupos.has(l)) grupos.set(l, []); grupos.get(l).push(g); }
+  const item = (g) => `<article class="glossary-item" id="gl-${g.id}" data-l="${glLetra(g)}" data-q="${esc(glNorm([g.t, g.n, ...(g.a || []), g.d, glNomeCat(g.c)].join(' ')))}" data-termo-proprio="${g.id}">
+      <div class="glossary-head"><h3>${esc(g.t)}</h3>${g.n ? `<span class="glossary-aka">${esc(g.n)}</span>` : ''}<span class="badge">${esc(glNomeCat(g.c))}</span></div>
+      <p>${esc(g.d)}</p>${g.s ? `<p class="gl-site"><a href="${esc(g.s)}" target="_blank" rel="noopener">${esc(glHost(g.s))}</a></p>` : ''}</article>`;
+  return cabecalho({ titulo: 'Glossário', desc: 'Siglas e termos usados no Webb. No texto, os termos sublinhados abrem a definição.' }) + `
+  <main class="page-content"><div class="glossary">
+    <div class="search"><i data-icon="search"></i><input class="input" type="search" placeholder="Buscar termo" aria-label="Buscar termo" data-gl-busca value="${esc(UI.gl.q)}" autocomplete="off"></div>
+    <div class="letter-index" aria-label="Filtrar por letra"><button type="button" data-gl-letra="" aria-pressed="${!UI.gl.letra}">Todas</button>${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-gl-letra="${l}" aria-pressed="${UI.gl.letra === l}">${l}</button>`).join('')}</div>
+    <p class="text-secondary" id="gl-conta" role="status"></p>
+    ${[...grupos].map(([l, itens]) => `<section class="glossary-group" data-letter="${l}"><h2 class="glossary-letter">${l}</h2>${itens.map(item).join('')}</section>`).join('')}
+    <p class="vazio" id="gl-vazio" hidden>Nenhum termo encontrado.</p>
+  </div></main>`;
+}
+// mostra só os termos da busca e da letra; as letras sem termo nessa busca ficam apagadas
+function glFiltrar() {
+  const q = glNorm(UI.gl.q), comTermo = new Set(); let n = 0;
+  document.querySelectorAll('.glossary-item[data-l]').forEach((el) => {
+    const base = !q || el.dataset.q.includes(q), ok = base && (!UI.gl.letra || el.dataset.l === UI.gl.letra);
+    if (base) comTermo.add(el.dataset.l);
+    el.hidden = !ok; if (ok) n++;
+  });
+  document.querySelectorAll('.glossary-group').forEach((s) => { s.hidden = !s.querySelector('.glossary-item:not([hidden])'); });
+  document.querySelectorAll('[data-gl-letra]').forEach((b) => { const l = b.dataset.glLetra; b.disabled = !!l && !comTermo.has(l); b.setAttribute('aria-pressed', String(l === UI.gl.letra)); });
+  const c = $('#gl-conta'), v = $('#gl-vazio');
+  if (c) c.textContent = n === GLOSSARIO.length ? `${n} termos` : `${n} de ${GLOSSARIO.length} termos`;
+  if (v) v.hidden = n > 0;
+}
+// chegando de um termo do texto (#/ajuda/glossario/<id>): rola até ele e o destaca
+function glIrPara(id) {
+  const el = document.getElementById('gl-' + id); if (!el) return;
+  if (el.hidden) { UI.gl = { q: '', letra: '' }; const b = $('[data-gl-busca]'); if (b) b.value = ''; glFiltrar(); }
+  el.scrollIntoView({ block: 'center' });
+  el.classList.add('gl-alvo'); setTimeout(() => el.classList.remove('gl-alvo'), 2000);
+}
+document.addEventListener('input', (e) => { if (e.target.matches?.('[data-gl-busca]')) { UI.gl.q = e.target.value; glFiltrar(); } });
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-gl-letra]'); if (b) { const l = b.dataset.glLetra; UI.gl.letra = l && l !== UI.gl.letra ? l : ''; glFiltrar(); } });
+
+/* Termos do texto: o primeiro de cada termo em cada bloco (cartão, seção) vira um botão .term do Grin que abre a definição.
+   Fora ficam títulos, rótulos, botões, links, campos, selos, os valores da ficha (dd) e o que a pessoa digitou. */
+const GL_EXCLUI = 'a, button, label, input, textarea, select, option, code, pre, svg, script, style, h1, h2, h3, h4, th, dd, .badge, .term, .mono, .tabs, .menu-item, .nav, .sidebar, .breadcrumb, .glossary-head, .popover, .ajuda-cmd, [data-sem-termos]';
+const GL_UNIDADE = 'article, section, .card, li';
+let glRe = null, glExato = null, glLivre = null;
+function glMontar() {
+  glExato = new Map(); glLivre = new Map(); const formas = [];
+  for (const g of GLOSSARIO) {
+    if (g.auto === false) continue;
+    for (const f of [g.t, ...(g.a || [])]) { (g.ci ? glLivre : glExato).set(g.ci ? f.toLowerCase() : f, g); formas.push(f); }
+  }
+  formas.sort((a, b) => b.length - a.length);
+  const seguro = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+  glRe = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${[...new Set(formas)].map(seguro).join('|')})(?![\\p{L}\\p{N}_])`, 'giu');
+}
+const glAcha = (txt) => glExato.get(txt) || glLivre.get(txt.toLowerCase().replace(/\s+/g, ' ')) || null;
+function linkarTermos(raiz) {
+  if (!raiz) return;
+  if (!glRe) glMontar();
+  const alvos = [], w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) {
+    const p = n.parentElement;
+    if (!p || n.nodeValue.length < 2 || p.closest(GL_EXCLUI)) continue;
+    glRe.lastIndex = 0; if (glRe.test(n.nodeValue)) alvos.push(n);
+  }
+  const vistos = new Map();
+  const doBloco = (u) => { let s = vistos.get(u); if (!s) { s = new Set([...u.querySelectorAll('.term[data-gl]')].filter((t) => (t.closest(GL_UNIDADE) || raiz) === u).map((t) => t.dataset.gl)); vistos.set(u, s); } return s; };
+  for (const n of alvos) {
+    const txt = n.nodeValue, p = n.parentElement, proprio = p.closest('[data-termo-proprio]')?.dataset.termoProprio, s = doBloco(p.closest(GL_UNIDADE) || raiz);
+    let ultimo = 0, frag = null;
+    glRe.lastIndex = 0;
+    for (const m of txt.matchAll(glRe)) {
+      const g = glAcha(m[0]);
+      if (!g || g.id === proprio || s.has(g.id)) continue;
+      s.add(g.id);
+      frag = frag || document.createDocumentFragment();
+      if (m.index > ultimo) frag.append(txt.slice(ultimo, m.index));
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'term'; b.dataset.gl = g.id; b.dataset.popover = 'pop-termo';
+      b.setAttribute('aria-haspopup', 'dialog'); b.setAttribute('aria-expanded', 'false'); b.textContent = m[0];
+      frag.append(b);
+      ultimo = m.index + m[0].length;
+    }
+    if (frag) { if (ultimo < txt.length) frag.append(txt.slice(ultimo)); n.replaceWith(frag); }
+  }
+}
+// o que entra na tela (telas novas, a ficha, partes redesenhadas) ganha os termos na hora
+const glObs = new MutationObserver((recs) => {
+  const novos = new Set();
+  for (const r of recs) for (const n of r.addedNodes) { const el = n.nodeType === 1 ? n : n.parentElement; if (el && el.isConnected && !el.closest('.term, svg')) novos.add(el); }
+  if (!novos.size) return;
+  glObs.disconnect();
+  for (const el of novos) if (![...novos].some((o) => o !== el && o.contains(el))) linkarTermos(el);
+  glObservar();
+});
+const glObservar = () => ['#app', '#gaveta-ficha'].forEach((s) => { const el = $(s); if (el) glObs.observe(el, { childList: true, subtree: true }); });
+// a janelinha do termo é o popover do Grin (popover.js abre e posiciona); antes, ganha o texto e vai para dentro da ficha
+// quando o termo está nela (o diálogo aberto fica por cima de tudo o que está fora dele)
+document.addEventListener('click', (e) => {
+  const t = e.target.closest?.('.term[data-gl]');
+  if (t) {
+    const g = GL_POR_ID.get(t.dataset.gl); if (!g) return;
+    let pop = $('#pop-termo');
+    if (!pop) { pop = document.createElement('div'); pop.className = 'popover pop-termo'; pop.id = 'pop-termo'; pop.setAttribute('role', 'dialog'); }
+    pop.setAttribute('aria-label', g.t);
+    pop.innerHTML = `<div class="popover-title"><span>${esc(g.t)}${g.n ? `<small>${esc(g.n)}</small>` : ''}</span></div><p>${esc(g.d)}</p><p class="pop-nota"><a href="#/ajuda/glossario/${g.id}" data-close>Ver no glossário</a></p>`;
+    const casa = t.closest('dialog[open]') || document.body;
+    if (pop.parentElement !== casa) casa.append(pop);
+    return;
+  }
+  // o link para o glossário fecha a janelinha (e a ficha, pelo data-close do Grin)
+  if (e.target.closest?.('#pop-termo a')) setTimeout(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })), 0);
+}, true);
+glObservar();
+
 // O Crawler ainda não existe: fica na barra como "Em breve", para lembrar a ordem (pedido do dono do produto).
 const NAV = [
   { rota: '#/apis', icone: 'database', rotulo: 'APIs' },
@@ -4962,11 +5162,13 @@ const TELAS = {
   '#/dorks': telaDorks,
   '#/ajuda/dados': telaAjudaDados,
   '#/ajuda/extensao': telaAjudaExtensao,
+  '#/ajuda/glossario': telaGlossario,
 };
 // endereços antigos: #/salvos (até a 0.4.2) e #/scraper... (até a 0.18.1, quando a seção se chamava Scraper)
 function rotaAtual() {
   let h = location.hash;
   if (TELAS[h]) return h;
+  if (h.startsWith('#/ajuda/glossario/')) return '#/ajuda/glossario'; // termo do texto: a tela rola até ele
   if (h === '#/salvos') h = '#/salvos/empresas';
   else if (/^#\/scraper\/(empresas|listas)$/.test(h)) h = h.replace('#/scraper', '#/salvos');
   else if (h.startsWith('#/scraper')) h = h.replace('#/scraper', '#/apis/empresas');
@@ -4992,6 +5194,7 @@ function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
   renderNav();
   $('#app').innerHTML = TELAS[rotaAtual()]();
+  if (rotaAtual() === '#/ajuda/glossario') { glFiltrar(); const id = location.hash.split('/')[3]; if (id) setTimeout(() => glIrPara(id), 60); }
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('.app'));
   // o indicador das abas do Grin é posto no resize (placeAll); a aba nova desenhada precisa dele
   if (document.querySelector('.tabs')) window.dispatchEvent(new Event('resize'));

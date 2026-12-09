@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.31.0] - 2026-12-09
+### Adicionado
+- Ajuda > Glossário: siglas e termos do Webb (órgãos e fontes, cadastros, demonstrações, situação e sanções, busca), com busca e índice de letras do Grin.
+- No texto das telas e da ficha, o primeiro termo do glossário em cada bloco fica sublinhado e abre a definição, com o link Ver no glossário.
+
 ## [0.30.3] - 2026-12-09
 ### Alterado
 - Ficha do CNPJ: sai a nota embaixo de Situação geral; fica só o rótulo.
