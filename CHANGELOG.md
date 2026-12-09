@@ -2,6 +2,13 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.31.2] - 2026-12-09
+### Alterado
+- Janelinha do termo do glossário: borde mais marcado, sombra maior e uma seta que aponta para o termo, para separar do cartão embaixo (continua o popover do Grin).
+### Corrigido
+- A janelinha do termo sumia quando a ficha terminava de carregar o grupo ou os diários; agora reabre no mesmo termo.
+- Esc com a janelinha do termo aberta na ficha fecha só a janelinha, não a ficha.
+
 ## [0.31.1] - 2026-12-09
 ### Corrigido
 - Glossário: o termo fica sublinhado uma vez por cartão, não em cada linha de uma lista (o CNPJ se repetia no grupo econômico).

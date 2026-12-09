@@ -3856,7 +3856,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
 .ficha .vazio { color: var(--muted-foreground); }
 /* glossário: janelinha do termo e destaque de quem chega de um termo do texto */
-.pop-termo { max-width: min(340px, calc(100vw - 16px)); }
+.pop-termo { max-width: min(320px, calc(100vw - 16px)); overflow: visible; border-color: var(--border-strong); box-shadow: var(--shadow-lg); } /* separa do cartão branco embaixo (revisão de UX de 09/12/2026) */
+.pop-termo::before { content: ""; position: absolute; top: -6px; left: calc(var(--seta, 24px) - 5px); width: 10px; height: 10px; background: var(--popover); border-left: 1px solid var(--border-strong); border-top: 1px solid var(--border-strong); transform: rotate(45deg); }
+.pop-termo.acima::before { top: auto; bottom: -6px; transform: rotate(225deg); }
 .pop-termo .popover-title small { margin-top: 2px; }
 .pop-termo .pop-nota { font-size: var(--text-sm); }
 .glossary .gl-site { font-size: var(--text-sm); }
@@ -3976,7 +3978,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.31.1';
+const VERSAO_APP = '0.31.2';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5108,28 +5110,46 @@ function linkarTermos(raiz) {
     if (frag) { if (ultimo < txt.length) frag.append(txt.slice(ultimo)); n.replaceWith(frag); }
   }
 }
-// o que entra na tela (telas novas, a ficha, partes redesenhadas) ganha os termos na hora
+// o que entra na tela (telas novas, a ficha, partes redesenhadas) ganha os termos na hora. Se a ficha se redesenha com a
+// janelinha aberta (chegaram o grupo ou os diários), a janelinha sai junto: reabre no mesmo termo da ficha nova.
+let glPop = null, glTermo = null;
 const glObs = new MutationObserver((recs) => {
+  let reabrir = null;
+  if (glPop && glPop.classList.contains('open') && !glPop.isConnected) { reabrir = glPop.dataset.gl; glPop.classList.remove('open'); }
   const novos = new Set();
-  for (const r of recs) for (const n of r.addedNodes) { const el = n.nodeType === 1 ? n : n.parentElement; if (el && el.isConnected && !el.closest('.term, svg')) novos.add(el); }
-  if (!novos.size) return;
+  for (const r of recs) for (const n of r.addedNodes) { const el = n.nodeType === 1 ? n : n.parentElement; if (el && el.isConnected && !el.closest('.term, svg, #pop-termo')) novos.add(el); }
   glObs.disconnect();
   for (const el of novos) if (![...novos].some((o) => o !== el && o.contains(el))) linkarTermos(el);
   glObservar();
+  const t = reabrir && document.querySelector(`dialog[open] .term[data-gl="${reabrir}"]`);
+  if (t) t.click();
 });
 const glObservar = () => ['#app', '#gaveta-ficha'].forEach((s) => { const el = $(s); if (el) glObs.observe(el, { childList: true, subtree: true }); });
+// a seta aponta para o meio do termo, em cima da janelinha (ou embaixo, quando ela abre acima do termo)
+function glSeta() {
+  if (!glPop || !glTermo || !glPop.classList.contains('open')) return;
+  const a = glTermo.getBoundingClientRect(), r = glPop.getBoundingClientRect();
+  glPop.classList.toggle('acima', r.top < a.top);
+  glPop.style.setProperty('--seta', `${Math.round(Math.min(Math.max(a.left + a.width / 2 - r.left, 16), r.width - 16))}px`);
+}
+addEventListener('scroll', () => requestAnimationFrame(glSeta), true);
+// Esc com a janelinha aberta na ficha fecha só a janelinha (o navegador também mandaria fechar o diálogo)
+let glEsc = false;
+addEventListener('keydown', (e) => { glEsc = e.key === 'Escape' && !!glPop?.classList.contains('open') && !!glPop.closest('dialog[open]'); }, true);
+addEventListener('cancel', (e) => { if (glEsc) { glEsc = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('resize', () => requestAnimationFrame(glSeta));
 // a janelinha do termo é o popover do Grin (popover.js abre e posiciona); antes, ganha o texto e vai para dentro da ficha
 // quando o termo está nela (o diálogo aberto fica por cima de tudo o que está fora dele)
 document.addEventListener('click', (e) => {
   const t = e.target.closest?.('.term[data-gl]');
   if (t) {
     const g = GL_POR_ID.get(t.dataset.gl); if (!g) return;
-    let pop = $('#pop-termo');
-    if (!pop) { pop = document.createElement('div'); pop.className = 'popover pop-termo'; pop.id = 'pop-termo'; pop.setAttribute('role', 'dialog'); }
-    pop.setAttribute('aria-label', g.t);
-    pop.innerHTML = `<div class="popover-title"><span>${esc(g.t)}${g.n ? `<small>${esc(g.n)}</small>` : ''}</span></div><p>${esc(g.d)}</p><p class="pop-nota"><a href="#/ajuda/glossario/${g.id}" data-close>Ver no glossário</a></p>`;
+    if (!glPop) { glPop = document.createElement('div'); glPop.className = 'popover pop-termo'; glPop.id = 'pop-termo'; glPop.setAttribute('role', 'dialog'); }
+    glPop.dataset.gl = g.id; glPop.setAttribute('aria-label', g.t); glTermo = t;
+    glPop.innerHTML = `<div class="popover-title"><span>${esc(g.t)}${g.n ? `<small>${esc(g.n)}</small>` : ''}</span></div><p>${esc(g.d)}</p><p class="pop-nota"><a href="#/ajuda/glossario/${g.id}" data-close>Ver no glossário</a></p>`;
     const casa = t.closest('dialog[open]') || document.body;
-    if (pop.parentElement !== casa) casa.append(pop);
+    if (glPop.parentElement !== casa) casa.append(glPop);
+    requestAnimationFrame(glSeta);
     return;
   }
   // o link para o glossário fecha a janelinha (e a ficha, pelo data-close do Grin)
