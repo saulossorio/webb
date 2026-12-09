@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.30.3] - 2026-12-09
+### Alterado
+- Ficha do CNPJ: sai a nota embaixo de Situação geral; fica só o rótulo.
+
 ## [0.30.2] - 2026-12-09
 ### Alterado
 - Ficha do CNPJ: sai o botão "?" da Situação geral; no lugar, uma nota curta embaixo do rótulo: "A mais grave entre Receita, nome e CVM".
