@@ -3853,6 +3853,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .ficha { gap: var(--space-4); }
 .ficha dl { display: grid; grid-template-columns: minmax(120px, 38%) 1fr; gap: var(--space-2) var(--space-4); margin: 0; }
 .ficha dt { color: var(--muted-foreground); font-size: var(--text-sm); }
+.ficha .dt-nota { display: block; margin-top: 2px; font-size: var(--text-xs); }
 .ficha dd { margin: 0; overflow-wrap: anywhere; }
 .ficha .vazio { color: var(--muted-foreground); }
 .ficha .card-body { overflow-x: auto; }
@@ -3969,7 +3970,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.30.1';
+const VERSAO_APP = '0.30.2';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5725,8 +5726,8 @@ function abrirFicha() {
   if (d.querySelector('.tabs')) window.dispatchEvent(new Event('resize')); // o indicador das abas das demonstrações
   if ((!f.extras || f.extras.diarios === undefined || f.extras.grupo === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 e da 0.13.0 não têm os diários e o grupo
 }
-// "Situação geral": a cor que junta as fontes. O botão "?" (popover do Grin) explica de onde vem; o campo guardado continua "Situação"
-const AJUDA_SITUACAO = (badge) => `<dt>Situação geral <button type="button" class="help-button" data-popover="ajuda-situacao" aria-expanded="false" aria-label="O que é a situação geral"><i data-icon="help-circle"></i></button></dt><dd>${badge}<div class="popover" id="ajuda-situacao" role="dialog" aria-label="Situação geral"><div class="popover-title">Situação geral</div><p>Junta a situação na Receita, a situação especial, o nome da empresa (como "em recuperação judicial" ou "massa falida") e a situação na CVM, e mostra a mais grave.</p><p>Verde: ativa. Amarelo: suspensa, inapta, recuperação judicial ou extrajudicial. Vermelho: baixada, nula, falência ou liquidação.</p></div></dd>`;
+// "Situação geral": a cor que junta as fontes; a nota curta embaixo do rótulo diz de onde vem (o campo guardado continua "Situação")
+const AJUDA_SITUACAO = (badge) => `<dt>Situação geral<small class="dt-nota">A mais grave entre Receita, nome e CVM</small></dt><dd>${badge}</dd>`;
 function htmlFicha(f, fonte) {
   const dl = (campos) => `<dl>${campos.map((x) => x.rotulo === 'Situação' ? AJUDA_SITUACAO(badgeSituacao(f.situacao)) : `<dt>${esc(x.rotulo)}</dt><dd${x.valor ? '' : ' class="vazio"'}>${x.valor ? esc(x.valor) : 'Sem dado'}</dd>`).join('')}</dl>`;
   // cada área diz de onde veio, com link: a Receita pela base consultada (a resposta da API) e, na situação, a CVM
