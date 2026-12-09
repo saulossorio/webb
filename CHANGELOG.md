@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.31.1] - 2026-12-09
+### Corrigido
+- Glossário: o termo fica sublinhado uma vez por cartão, não em cada linha de uma lista (o CNPJ se repetia no grupo econômico).
+
 ## [0.31.0] - 2026-12-09
 ### Adicionado
 - Ajuda > Glossário: siglas e termos do Webb (órgãos e fontes, cadastros, demonstrações, situação e sanções, busca), com busca e índice de letras do Grin.

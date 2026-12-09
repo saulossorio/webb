@@ -3976,7 +3976,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.31.0';
+const VERSAO_APP = '0.31.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5065,7 +5065,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-
 /* Termos do texto: o primeiro de cada termo em cada bloco (cartão, seção) vira um botão .term do Grin que abre a definição.
    Fora ficam títulos, rótulos, botões, links, campos, selos, os valores da ficha (dd) e o que a pessoa digitou. */
 const GL_EXCLUI = 'a, button, label, input, textarea, select, option, code, pre, svg, script, style, h1, h2, h3, h4, th, dd, .badge, .term, .mono, .tabs, .menu-item, .nav, .sidebar, .breadcrumb, .glossary-head, .popover, .ajuda-cmd, [data-sem-termos]';
-const GL_UNIDADE = 'article, section, .card, li';
+const GL_UNIDADE = 'article, section, .card';
 let glRe = null, glExato = null, glLivre = null;
 function glMontar() {
   glExato = new Map(); glLivre = new Map(); const formas = [];
