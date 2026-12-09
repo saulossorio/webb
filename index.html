@@ -3836,7 +3836,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .li-aberto .field-hint { margin: var(--space-1) 0 0; }
 .li-sobre { white-space: pre-line; margin: 0; }
 .ficha .alert { margin-bottom: var(--space-3); }
-.gaveta-ficha { width: min(640px, calc(100vw - 24px)); } /* a ficha tem tabelas: a gaveta do Grin (480 px) fica mais larga só aqui */
+.gaveta-ficha { height: calc(100vh - 48px); } /* a ficha abre no diálogo largo do Grin (880 px) com a altura toda: tem tabelas e muitos cartões */
+.gaveta-ficha .drawer-footer { flex-wrap: wrap; } /* como o rodapé do diálogo do Grin: no celular os botões quebram linha e dividem a largura */
+@media (max-width: 520px) { .gaveta-ficha .drawer-footer > .btn { flex: 1 1 auto; } }
 .aviso-padrao { max-width: 640px; margin-bottom: var(--space-5); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .aviso-padrao p { margin: 0 0 var(--space-2); }
 .aviso-padrao p:last-child { margin-bottom: 0; }
@@ -3956,7 +3958,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   <div class="app-main" id="app"></div>
 </div>
 <div class="popover painel-dados" id="painel-dados" role="dialog" aria-label="Dados buscados"></div>
-<dialog class="drawer gaveta-ficha" id="gaveta-ficha" aria-labelledby="ficha-titulo"></dialog>
+<dialog class="dialog wide gaveta-ficha" id="gaveta-ficha" aria-labelledby="ficha-titulo"></dialog>
 <dialog class="dialog" id="dlg-confirmar" aria-labelledby="dlg-titulo">
   <form method="dialog">
     <div class="dialog-header"><h2 id="dlg-titulo"></h2></div>
@@ -3967,7 +3969,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.29.1';
+const VERSAO_APP = '0.30.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5529,7 +5531,7 @@ function htmlUm() {
     </form>`;
 }
 
-/* A ficha abre na gaveta do Grin (<dialog class="drawer">, que entra deslizando), por cima da tela: da busca,
+/* A ficha abre no diálogo largo do Grin (<dialog class="dialog wide">, centrado, que cresce ao entrar), por cima da tela: da busca,
    de uma linha da lista ou de uma empresa salva. Nada se acumula embaixo do buscador. */
 // Cartão Sanções: CEIS, CNEP, CEPIM e acordos de leniência da CGU, com o órgão, as datas e se ainda vale
 function htmlSancoes(f) {

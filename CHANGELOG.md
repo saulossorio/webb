@@ -2,6 +2,10 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.30.0] - 2026-12-09
+### Alterado
+- A ficha de uma empresa (CNPJ e outros países) abre numa janela grande no centro da tela (diálogo largo do Grin, 880 px, com a altura da tela), em vez da gaveta lateral.
+
 ## [0.29.1] - 2026-12-08
 ### Alterado
 - Peru: o padrón sai da branch main e vai para a branch `padron-pe`, comprimido (de 104 MB para 31 MB) e sem histórico: cada atualização substitui a anterior, e o repositório não cresce. O Webb lê os blocos de lá e descompacta no navegador.
