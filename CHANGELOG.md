@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.32.0] - 2026-12-10
+### Adicionado
+- Scraper > LinkedIn: PDF do perfil. No LinkedIn, Mais > Salvar em PDF; o arquivo solto na área nova abre a mesma ficha, com contato, cargos com datas e local, formação com curso, principais aptidões, idiomas e certificações. Funciona sem a extensão e lê o arquivo neste navegador, sem enviar.
+- Prêmios da coluna Honors-Awards do PDF em Outros dados.
+
 ## [0.31.3] - 2026-12-09
 ### Alterado
 - README: a tabela de dados públicos inclui Chile (`dados/cl/`) e México (`dados/mx/`), os comandos à mão incluem os dois e a lista de documentos inclui o RUC; a tarefa semanal não diz mais "três fontes".

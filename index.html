@@ -3834,6 +3834,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .ext-estado { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-4); }
 .li-aberto { max-width: 560px; margin-top: var(--space-5); }
 .li-aberto .field-hint { margin: var(--space-1) 0 0; }
+.li-pdf { margin-top: var(--space-3); }
 .li-sobre { white-space: pre-line; margin: 0; }
 .ficha .alert { margin-bottom: var(--space-3); }
 .gaveta-ficha { height: calc(100vh - 48px); } /* a ficha abre no diálogo largo do Grin (880 px) com a altura toda: tem tabelas e muitos cartões */
@@ -3978,7 +3979,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.31.3';
+const VERSAO_APP = '0.32.0';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4612,6 +4613,7 @@ function perfilPagina(pg) {
     nome: liTexto(pg.nome), headline: liTexto(pg.headline), sobre: liTexto(pg.sobre), local: liTexto(pg.local), setor: '',
     experiencia, formacao, habilidades: primeira(pg.habilidades), idiomas: primeira(pg.idiomas),
     certificacoes: (pg.certificacoes || []).map((it) => ({ nome: it.linhas[0] || '', emissor: it.linhas[1] && !ehPeriodo(it.linhas[1]) ? it.linhas[1] : '' })).filter((c) => c.nome),
+    premios: primeira(pg.premios),
     contato, janelaContato: !!(pg.contato && pg.contato.length),
   };
 }
@@ -4628,21 +4630,179 @@ function organizarPerfil(r) {
   const experiencia = S.experiencia && S.experiencia.length ? S.experiencia : P.experiencia || [];
   const posts = P.posts || [];
   return {
-    id: r.id, url: `https://www.linkedin.com/in/${r.id}/`,
+    id: r.id, url: r.id ? `https://www.linkedin.com/in/${r.id}/` : '',
     nome: S.nome || P.nome || r.id, headline: S.headline || P.headline || '', local: S.local || P.local || '', sobre: S.sobre || P.sobre || '',
     foto: P.foto || '', seguidores: P.seguidores ?? null, setor: S.setor || '',
-    idiomas: unicos([...(S.idiomas || []), ...(P.idiomas || [])]), premios: P.premios || [],
+    idiomas: unicos([...(S.idiomas || []), ...(P.idiomas || [])]), premios: unicos([...(S.premios || []), ...(P.premios || [])]),
     experiencia, atual: experiencia.filter((x) => x.atual),
     formacao: S.formacao && S.formacao.length ? S.formacao : P.formacao || [],
     habilidades: S.habilidades || [], certificacoes: S.certificacoes || [],
     posts, ultimoPost: posts.find((p) => p.tipo === 'Post') || posts[0] || null,
     contato: pgUtil ? S.contato : null,
-    fontes: { publico: !!pub, pagina: !!pgUtil, janelaContato: !!S.janelaContato, erroPublico: (r.publico && r.publico.erro) || '' },
-    situacao: { tom: 'ok', rotulo: pgUtil ? 'Perfil aberto no LinkedIn' : 'Perfil público' },
+    fontes: { publico: !!pub, pagina: !!pgUtil, pdf: !!r.pdf, janelaContato: !!S.janelaContato, erroPublico: (r.publico && r.publico.erro) || '' },
+    situacao: { tom: 'ok', rotulo: r.pdf ? 'PDF do perfil' : pgUtil ? 'Perfil aberto no LinkedIn' : 'Perfil público' },
     buscado: r.buscado || '',
   };
 }
-if (typeof module !== 'undefined') module.exports = { dvRUC, validarRUC, organizarRUC, demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+/* PDF do perfil do LinkedIn (Mais > Salvar em PDF). O LinkedIn gera o PDF com o Apache FOP: PDF 1.4, sem object streams,
+   uma fonte Type0 com ToUnicode e o conteúdo marcado. Leitura sem biblioteca, em três passos:
+   objetosPDF (objetos e streams ainda comprimidos), itensPDF (texto com página, posição, tamanho e cor) e perfilDoPDF
+   (as linhas viram o mesmo formato da página aberta, que organizarPerfil já conhece). */
+function binPDF(u8) { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; }
+function objetosPDF(u8) {
+  const s = binPDF(u8), objs = {};
+  if (!s.startsWith('%PDF')) throw new Error('O arquivo não é um PDF.');
+  const re = /(\d+) 0 obj\b/g; let m;
+  while ((m = re.exec(s))) {
+    const ini = m.index + m[0].length, fim = s.indexOf('endobj', ini); if (fim < 0) break;
+    const corpo = s.slice(ini, fim), si = corpo.search(/\bstream\r?\n/);
+    const o = { dict: si >= 0 ? corpo.slice(0, si) : corpo, bruto: null, flate: false };
+    if (si >= 0) {
+      const st = ini + si + corpo.slice(si).match(/^stream\r?\n/)[0].length;
+      const lm = o.dict.match(/\/Length (\d+)( 0 R)?/);
+      let len = lm && !lm[2] ? +lm[1] : NaN;
+      if (lm && lm[2]) { const ref = s.match(new RegExp(`(?:^|\\s)${lm[1]} 0 obj\\s*(\\d+)`)); if (ref) len = +ref[1]; }
+      if (!(len >= 0)) len = s.indexOf('endstream', st) - st;
+      o.bruto = u8.subarray(st, st + len); o.flate = /\/FlateDecode/.test(o.dict);
+    }
+    objs[m[1]] = o; re.lastIndex = fim;
+  }
+  return objs;
+}
+function cmapPDF(txt) {
+  const map = {}, h16 = (h) => { let r = ''; for (let i = 0; i < h.length; i += 4) r += String.fromCharCode(parseInt(h.slice(i, i + 4), 16)); return r; };
+  for (const bl of txt.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const m of bl[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) map[parseInt(m[1], 16)] = h16(m[2]);
+  for (const bl of txt.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) for (const m of bl[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<[0-9A-Fa-f]+>|\[[^\]]*\])/g)) {
+    const a = parseInt(m[1], 16), z = parseInt(m[2], 16);
+    if (m[3][0] === '<') { const b = parseInt(m[3].slice(1, -1), 16); for (let i = a; i <= z; i++) map[i] = String.fromCodePoint(b + i - a); }
+    else { const l = [...m[3].matchAll(/<([0-9A-Fa-f]+)>/g)]; for (let i = a; i <= z && l[i - a]; i++) map[i] = h16(l[i - a][1]); }
+  }
+  return map;
+}
+// texto(n): o stream do objeto n já descomprimido, como texto latin1
+function itensPDF(objs, texto) {
+  const fontes = {};
+  for (const [n, o] of Object.entries(objs)) { const t = o.dict.match(/\/ToUnicode (\d+) 0 R/); if (t && /\/Type \/Font/.test(o.dict)) fontes[n] = cmapPDF(texto(t[1])); }
+  const raiz = Object.values(objs).find((o) => /\/Type \/Pages\b/.test(o.dict) && !/\/Parent\b/.test(o.dict));
+  if (!raiz || !Object.keys(fontes).length) throw new Error('Este PDF não tem o formato do PDF de perfil do LinkedIn.');
+  const folhas = (o) => [...((o.dict.match(/\/Kids \[([^\]]*)\]/) || [])[1] || '').matchAll(/(\d+) 0 R/g)].flatMap((k) => (/\/Type \/Pages\b/.test(objs[k[1]].dict) ? folhas(objs[k[1]]) : [objs[k[1]]]));
+  const mul = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  const itens = [];
+  folhas(raiz).forEach((pg, p) => {
+    // nomes das fontes da página (/F15) para o objeto da fonte
+    const res = (pg.dict.match(/\/Resources (\d+) 0 R/) || [])[1], dRes = res ? objs[res].dict : pg.dict;
+    const nomes = {}; for (const m of ((dRes.match(/\/Font\s*<<([^>]*)>>/) || [])[1] || '').matchAll(/\/(\S+) (\d+) 0 R/g)) nomes[m[1]] = fontes[m[2]];
+    const conts = [...((pg.dict.match(/\/Contents\s*(\[[^\]]*\]|\d+ 0 R)/) || [])[1] || '').matchAll(/(\d+) 0 R/g)].map((m) => texto(m[1])).join('\n');
+    const tok = conts.match(/<[0-9A-Fa-f\s]*>|\(([^()\\]|\\.)*\)|\[|\]|<<|>>|\/[^\s/[\]<>()]+|-?\d*\.?\d+|[A-Za-z'"*]+/g) || [];
+    let ctm = [1, 0, 0, 1, 0, 0], tm = [1, 0, 0, 1, 0, 0], pilha = [], tags = [], ops = [], arr = null, cor = '0', tam = 0, fonte = null;
+    for (const t of tok) {
+      if (t === '[') { arr = []; continue; }
+      if (t === ']') { ops.push(arr); arr = null; continue; }
+      if (arr) { arr.push(t); continue; }
+      if (!/^[A-Za-z'"*]+$/.test(t)) { ops.push(t); continue; }
+      const n = ops.map(Number), u = ops[ops.length - 1];
+      if (t === 'q') pilha.push(ctm); else if (t === 'Q') ctm = pilha.pop() || [1, 0, 0, 1, 0, 0];
+      else if (t === 'cm') ctm = mul(n.slice(-6), ctm);
+      else if (t === 'BT') tm = [1, 0, 0, 1, 0, 0];
+      else if (t === 'Tf') { tam = n[n.length - 1]; fonte = nomes[String(ops[ops.length - 2]).slice(1)] || Object.values(fontes)[0]; }
+      else if (t === 'Tm') tm = n.slice(-6);
+      else if (t === 'Td' || t === 'TD') tm = mul([1, 0, 0, 1, n[n.length - 2], n[n.length - 1]], tm);
+      else if (t === 'rg' || t === 'g') cor = ops.slice(t === 'rg' ? -3 : -1).map((x) => (+x).toFixed(2)).join(' ');
+      else if (t === 'BDC' || t === 'BMC') tags.push(ops.find((x) => typeof x === 'string' && x[0] === '/') || '');
+      else if (t === 'EMC') tags.pop();
+      else if ((t === 'TJ' || t === 'Tj') && fonte) {
+        let s = '';
+        for (const h of Array.isArray(u) ? u : [u]) if (typeof h === 'string' && h[0] === '<') { const x = h.replace(/[<>\s]/g, ''); for (let i = 0; i < x.length; i += 4) s += fonte[parseInt(x.slice(i, i + 4), 16)] ?? ''; }
+        const pos = mul(tm, ctm);
+        if (!tags.includes('/Artifact') && s) itens.push({ p, x: +pos[4].toFixed(1), y: +pos[5].toFixed(1), tam, cor, s });
+      }
+      ops = [];
+    }
+  });
+  return itens;
+}
+// Linhas do PDF (mesma página, coluna e altura) para o formato da página aberta (perfilPagina)
+function perfilDoPDF(itens) {
+  const linhas = [];
+  for (const it of [...itens].sort((a, b) => a.p - b.p || b.y - a.y || a.x - b.x)) {
+    const col = it.x < 200 ? 'e' : 'd', l = linhas.find((x) => x.p === it.p && x.col === col && Math.abs(x.y - it.y) < 1);
+    const cinza = +it.cor.split(' ')[0] > 0.5 && +it.cor.split(' ')[0] < 0.8;
+    if (l) { l.s += it.s; l.partes.push({ s: it.s, cinza }); } else linhas.push({ p: it.p, col, y: it.y, tam: it.tam, cinza, s: it.s, partes: [{ s: it.s, cinza }] });
+  }
+  linhas.forEach((l) => { l.s = l.s.replace(/\s+/g, ' ').trim(); });
+  const lat = linhas.filter((l) => l.col === 'e'), main = linhas.filter((l) => l.col === 'd');
+  const pg = { nome: '', headline: '', local: '', sobre: '', experiencia: [], formacao: [], habilidades: [], idiomas: [], certificacoes: [], premios: [], contato: [] };
+  // coluna da esquerda: títulos (13 pt) e itens; um item continua na linha seguinte quando o espaço é pequeno
+  const SECAO_E = [[/^(contact|contato|contacto)$/i, 'contato'], [/skills|competências|aptidões|aptitudes/i, 'habilidades'], [/^(languages|idiomas)$/i, 'idiomas'],
+    [/^(certifications|certificações|certificaciones)$/i, 'certificacoes'], [/^(honors|honours|prêmios|premios|reconocimientos)/i, 'premios']];
+  let sec = null, ant = null;
+  const blocos = {};
+  for (const l of lat) {
+    if (l.tam >= 12.5) { sec = (SECAO_E.find(([r]) => r.test(l.s)) || [])[1] || 'outro'; blocos[sec] = blocos[sec] || []; ant = null; continue; }
+    if (!sec) continue;
+    const junto = ant && ant.p === l.p && ant.y - l.y < 15;
+    if (junto) blocos[sec][blocos[sec].length - 1].push(l); else blocos[sec].push([l]);
+    ant = l;
+  }
+  const textoItem = (ls) => ls.map((l) => l.s).join(' ').replace(/\s+/g, ' ').trim();
+  ['habilidades', 'idiomas', 'premios'].forEach((k) => { pg[k] = (blocos[k] || []).map((ls) => ({ linhas: [textoItem(ls)] })); });
+  pg.certificacoes = (blocos.certificacoes || []).map((ls) => ({ linhas: [textoItem(ls)] }));
+  // contato: cada entrada termina num rótulo cinza "(LinkedIn)", "(Mobile)"; um endereço longo quebra sem espaço
+  const entradas = [];
+  let atual = null;
+  for (const l of (blocos.contato || []).flat()) {
+    for (const pt of l.partes) {
+      const s = pt.s.trim(); if (!s) continue;
+      if (pt.cinza && /^\(.*\)$/.test(s)) { if (atual) { atual.rot = s.slice(1, -1); entradas.push(atual); atual = null; } continue; }
+      if (atual && (/@/.test(atual.v) || /\s/.test(s) || /@/.test(s))) { entradas.push(atual); atual = null; }
+      atual = atual ? { v: atual.v + s } : { v: s };
+    }
+  }
+  if (atual) entradas.push(atual);
+  const emails = [], tels = [], sites = [];
+  let id = '';
+  for (const { v, rot = '' } of entradas) {
+    const li = v.match(/linkedin\.com\/in\/([^/?#\s]+)/i);
+    if (li) id = decodeURIComponent(li[1]);
+    else if (/^\S+@\S+\.\S+$/.test(v)) emails.push(v);
+    else if (/^\+?[\d\s().-]{8,}$/.test(v)) tels.push(rot ? `${v} (${rot})` : v);
+    else if (/\./.test(v)) sites.push(/^https?:/i.test(v) ? v : `https://${v}`);
+  }
+  if (emails.length) pg.contato.push({ tipo: 'E-mail', valores: emails });
+  if (tels.length) pg.contato.push({ tipo: 'Telefone', valores: tels });
+  if (sites.length) pg.contato.push({ tipo: 'Site', valores: sites });
+  // coluna da direita: nome (o maior), título e local até a primeira seção (15,75 pt); depois Resumo, Experiência e Formação
+  const T = (l) => (l.tam >= 20 ? 'nome' : l.tam >= 14 ? 'secao' : l.tam >= 11.75 ? 'g' : l.tam >= 11.25 ? 'm' : 'p');
+  const SECAO_D = [[/^(summary|resumo|resumen|extracto|sobre|about)$/i, 'sobre'], [/^(experience|experiência|experiencia)$/i, 'exp'], [/^(education|formação acadêmica|formação|educación|formación)$/i, 'form']];
+  let s2 = 'topo', emp = null, cargo = null, inst = null, sobre = [], antY = null, antP = null;
+  const head = [];
+  for (const l of main) {
+    const t = T(l);
+    if (t === 'nome') { pg.nome = l.s; continue; }
+    if (t === 'secao') { s2 = (SECAO_D.find(([r]) => r.test(l.s)) || [])[1] || 'outro'; emp = cargo = inst = null; continue; }
+    if (s2 === 'topo') { if (l.cinza) pg.local = l.s; else if (pg.nome) head.push(l.s); }
+    else if (s2 === 'sobre') { sobre.push((antP === l.p && antY - l.y > 24 ? '\n\n' : sobre.length ? ' ' : '') + l.s); }
+    else if (s2 === 'exp') {
+      if (t === 'g') { emp = { linhas: [l.s], sub: [] }; pg.experiencia.push(emp); cargo = null; }
+      else if (t === 'm' && emp) { cargo = [l.s]; cargo.periodo = false; emp.sub.push(cargo); }
+      else if (cargo && !cargo.periodo && /\b(19|20)\d{2}\b/.test(l.s)) { cargo.push(l.s.replace(/\s*\([^)]*\)\s*$/, '')); cargo.periodo = true; }
+      else if (cargo && cargo.periodo && cargo.length === 2 && l.cinza) cargo.push(l.s);
+    } else if (s2 === 'form') {
+      if (t === 'g') { inst = { linhas: [l.s], curso: [] }; pg.formacao.push(inst); }
+      else if (inst) inst.curso.push(l.s);
+    }
+    antY = l.y; antP = l.p;
+  }
+  pg.headline = head.join(' ');
+  pg.sobre = sobre.join('').trim();
+  pg.formacao = pg.formacao.map((f) => {
+    const txt = f.curso.join(' ').replace(/\s+/g, ' ').trim(), m = txt.match(/^(.*?)\s*·?\s*\(([^)]*)\)\s*$/);
+    return { linhas: m ? [f.linhas[0], m[1].replace(/\s*·\s*$/, ''), m[2]] : [f.linhas[0], txt] };
+  });
+  if (!pg.nome || !(pg.experiencia.length || pg.formacao.length || pg.headline)) throw new Error('Este PDF não tem o formato do PDF de perfil do LinkedIn (Mais > Salvar em PDF, no perfil).');
+  return { id, pagina: pg };
+}
+if (typeof module !== 'undefined') module.exports = { objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -5599,6 +5759,11 @@ function telaLinkedIn() {
       <h2 class="ajuda-sub">Com o perfil aberto no LinkedIn</h2>
       <p class="field-hint">O endereço traz a página pública: sem contato e sem o cargo das experiências anteriores. Para ter também os cargos com datas, aptidões, certificações e o contato: abrir o perfil no LinkedIn, com a sua conta, e clicar no ícone do Webb na barra do navegador. A ficha abre aqui. Para o contato, abrir antes a janela Informações de contato do perfil. A pessoa vê a visita em "Quem viu seu perfil", como em qualquer visita.</p>
     </div>
+    <div class="li-aberto">
+      <h2 class="ajuda-sub">Com o PDF do perfil</h2>
+      <p class="field-hint">Sem a extensão, ou quando ela não lê o perfil: no LinkedIn, abrir o perfil, Mais > Salvar em PDF, e trazer o arquivo aqui. O PDF traz o contato que a sua conta vê, os cargos com datas e local, a formação com o curso, as principais aptidões, os idiomas e as certificações; não traz foto, posts nem seguidores. O arquivo é lido neste navegador e não sai do computador.</p>
+      <label class="dropzone li-pdf" data-drop="pdf"><i data-icon="upload"></i><b>PDF do perfil do LinkedIn</b><small>Arrastar o arquivo para cá ou escolher.</small><span class="dropzone-actions"><span class="btn">Escolher arquivo</span></span><input type="file" accept=".pdf,application/pdf" data-arquivo="pdf"></label>
+    </div>
   </main>`;
 }
 async function buscarLinkedIn() {
@@ -5615,9 +5780,27 @@ async function buscarLinkedIn() {
   if (c.ficha) abrirFichaDoc('li');
 }
 
+// PDF do perfil (Mais > Salvar em PDF no LinkedIn): lido aqui, sem enviar o arquivo; abre a mesma ficha
+async function lerPDFPerfil(arq) {
+  if (!arq) return;
+  const c = estadoDoc('li');
+  try {
+    if (!/\.pdf$/i.test(arq.name) && arq.type !== 'application/pdf') throw new Error('Escolher o PDF do perfil (arquivo .pdf).');
+    const objs = objetosPDF(new Uint8Array(await arq.arrayBuffer())), txt = {};
+    await Promise.all(Object.entries(objs).filter(([, o]) => o.bruto).map(async ([n, o]) => {
+      const b = o.flate ? new Uint8Array(await new Response(new Blob([o.bruto]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()) : o.bruto;
+      txt[n] = binPDF(b);
+    }).map((p) => p.catch(() => {})));
+    const r = { ...perfilDoPDF(itensPDF(objs, (n) => txt[n] || '')), pdf: true, arquivo: arq.name, buscado: new Date().toISOString() };
+    Object.assign(c, { entrada: r.id ? `https://www.linkedin.com/in/${r.id}/` : c.entrada, ficha: organizarPerfil(r), bruto: r, carregando: false, erro: '', salvoId: null });
+  } catch (e) { aviso(e.message || 'Não foi possível ler o PDF.', 'warn'); return; }
+  renderAqui();
+  abrirFichaDoc('li');
+}
+
 const fmtNum = (n) => Number(n).toLocaleString('pt-BR');
 function htmlFichaLI(f) {
-  const fon = fonteP(esc(f.url), f.fontes.pagina ? 'LinkedIn, perfil aberto com a sua conta e página pública' : 'LinkedIn, página pública do perfil');
+  const fon = f.fontes.pdf ? (f.url ? fonteP(esc(f.url), 'LinkedIn, PDF do perfil') : '<p class="card-description fonte"><i data-icon="database"></i>Fonte: LinkedIn, PDF do perfil</p>') : fonteP(esc(f.url), f.fontes.pagina ? 'LinkedIn, perfil aberto com a sua conta e página pública' : 'LinkedIn, página pública do perfil');
   const dl = (cs) => `<dl>${cs.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v || 'Sem dado'}</dd>`).join('')}</dl>`;
   const lnk = (href, txt) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(txt)}</a>` : esc(txt));
   const atual = f.atual.length
@@ -5628,6 +5811,7 @@ function htmlFichaLI(f) {
   const contato = ct && (ct.emails.length || ct.telefones.length || ct.sites.length || ct.twitter.length)
     ? dl([['E-mail', ct.emails.map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join('<br>')], ['Telefone', ct.telefones.map((t) => esc(t.numero + (t.tipo ? ` (${t.tipo.toLowerCase()})` : ''))).join('<br>')],
       ['Site', ct.sites.map((s) => lnk(s.url, s.url)).join('<br>')], ['X (Twitter)', ct.twitter.map((t) => lnk(`https://x.com/${t}`, '@' + t)).join('<br>')]])
+    : f.fontes.pdf ? '<p>O PDF não trouxe contato: traz só o que a sua conta vê em Informações de contato.</p>'
     : f.fontes.janelaContato ? '<p>O LinkedIn não mostra o contato desta pessoa para a sua conta: aparece para as conexões ou quando a pessoa o deixa público.</p>'
       : f.fontes.pagina ? '<p>A janela Informações de contato não estava aberta. Abrir no perfil, no LinkedIn, e clicar de novo no ícone do Webb.</p>'
         : '<p>A página pública não traz o contato. Abrir o perfil no LinkedIn, abrir Informações de contato e clicar no ícone do Webb na barra do navegador.</p>';
@@ -5643,7 +5827,7 @@ function htmlFichaLI(f) {
       ${aviso}
       ${cartaoP('Cargo atual', atual, '', fon)}
       ${cartaoP('Contato', contato, '', fon)}
-      ${cartaoP('Atividade', posts, `${ult}A página pública mostra os posts e artigos mais recentes, não todos.`, fon)}
+      ${f.fontes.pdf ? '' : cartaoP('Atividade', posts, `${ult}A página pública mostra os posts e artigos mais recentes, não todos.`, fon)}
       ${cartaoP('Experiência', exp, f.fontes.pagina ? '' : 'A página pública não traz o cargo das experiências anteriores, só a empresa e o período.', fon)}
       ${cartaoP('Formação', form, f.fontes.pagina ? '' : 'A página pública não traz o curso.', fon)}
       ${f.sobre ? cartaoP('Sobre', `<p class="li-sobre">${esc(f.sobre)}</p>`, '', fon) : ''}
@@ -6423,7 +6607,8 @@ document.addEventListener('submit', (ev) => {
   if (f.dataset.form === 'linkedin') buscarLinkedIn();
 });
 document.addEventListener('change', (ev) => {
-  if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]);
+  if (ev.target.matches('[data-arquivo="pdf"]')) { lerPDFPerfil(ev.target.files[0]); ev.target.value = ''; }
+  else if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]);
   if (ev.target.matches('[data-grupo], [data-grupo-todos]')) {
     // marcar ou desmarcar muda na hora a tabela da lista e a ficha aberta, sem redesenhar a tela (a janelinha continua presa ao botão)
     if (ev.target.matches('[data-grupo-todos]')) UI.grupos = new Set(ev.target.checked ? GRUPOS.map((g) => g.id) : []);
@@ -6436,7 +6621,7 @@ document.addEventListener('change', (ev) => {
 });
 document.addEventListener('dragover', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('dragleave', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) z.classList.remove('over'); });
-document.addEventListener('drop', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.remove('over'); lerArquivo(ev.dataTransfer.files[0]); } });
+document.addEventListener('drop', (ev) => { const z = ev.target.closest && ev.target.closest('[data-drop]'); if (z) { ev.preventDefault(); z.classList.remove('over'); if (z.dataset.drop === 'pdf') lerPDFPerfil(ev.dataTransfer.files[0]); else lerArquivo(ev.dataTransfer.files[0]); } });
 document.addEventListener('input', (ev) => {
   if (ev.target.id === 'cnpj') { UI.cnpj.entrada = ev.target.value; return; }
   if (ev.target.id === 'doc') { estadoDoc(ev.target.dataset.tipo).entrada = ev.target.value; return; }

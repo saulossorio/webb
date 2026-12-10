@@ -322,4 +322,71 @@ t('LinkedIn: perfil aberto no LinkedIn e falhas', () => {
   assert.throws(() => M.organizarPerfil({ id: 'x', publico: { erro: 'O LinkedIn pediu login.', bloqueado: true }, pagina: null }), /ícone do Webb/);
 });
 
+// PDF fictício no formato do "Salvar em PDF" do LinkedIn (Apache FOP): coluna da esquerda com contato, aptidões, idiomas
+// e certificações; à direita nome, título, local, resumo, experiência e formação. Fonte Type0 com ToUnicode, conteúdo comprimido.
+function pdfFicticio(paginas) {
+  const zlib = require('zlib'), chars = [...new Set(paginas.flat().map((l) => l[4]).join(''))], cid = (ch) => chars.indexOf(ch) + 1;
+  const hex = (n) => n.toString(16).padStart(4, '0');
+  const cmap = `begincmap\n${chars.length} beginbfchar\n${chars.map((ch) => `<${hex(cid(ch))}> <${hex(ch.charCodeAt(0))}>`).join('\n')}\nendbfchar\nendcmap`;
+  const conteudo = (linhas) => linhas.map(([x, y, tam, cor, txt, artefato]) => `${artefato ? '/Artifact BMC' : '/P <</MCID 0>> BDC'}\n${cor} rg\nBT\n/F15 ${tam} Tf\n1 0 0 1 ${x} ${y} Tm [<${[...txt].map((ch) => hex(cid(ch))).join('')}>] TJ\nET\nEMC`).join('\n');
+  const objs = [], add = (dict, stream) => { objs.push({ dict, stream }); return objs.length; };
+  const tu = add('<< /Filter /FlateDecode', zlib.deflateSync(Buffer.from(cmap, 'latin1')));
+  const fonte = add(`<< /Type /Font /Subtype /Type0 /BaseFont /ArialUnicodeMS /Encoding /Identity-H /ToUnicode ${tu} 0 R >>`);
+  const res = add(`<< /Font << /F15 ${fonte} 0 R >> >>`);
+  const pags = paginas.map((ls) => add(`<< /Type /Page /Resources ${res} 0 R /Parent PAI /Contents ${add('<< /Filter /FlateDecode', zlib.deflateSync(Buffer.from(conteudo(ls), 'latin1')))} 0 R >>`));
+  const pai = add(`<< /Type /Pages /Kids [${pags.map((n) => `${n} 0 R`).join(' ')}] /Count ${pags.length} >>`);
+  let out = '%PDF-1.4\n';
+  const partes = [Buffer.from(out, 'latin1')];
+  objs.forEach((o, i) => {
+    const d = o.dict.replace('PAI', `${pai} 0 R`);
+    if (o.stream) partes.push(Buffer.from(`${i + 1} 0 obj\n${d} /Length ${o.stream.length} >>\nstream\n`, 'latin1'), o.stream, Buffer.from('\nendstream\nendobj\n', 'latin1'));
+    else partes.push(Buffer.from(`${i + 1} 0 obj\n${d}\nendobj\n`, 'latin1'));
+  });
+  return new Uint8Array(Buffer.concat(partes));
+}
+t('LinkedIn: PDF do perfil', () => {
+  const zlib = require('zlib');
+  const B = '1 1 1', C = '0.66 0.69 0.71', H = '0.88 0.91 0.93', E = '0.098 0.098 0.098', G = '0.69 0.69 0.69';
+  const u8 = pdfFicticio([[
+    [21.6, 737, 13, H, 'Contact'], [21.6, 718, 10.5, B, 'ana.teste@exemplo.com'], [21.6, 694, 11, B, 'www.linkedin.com/in/ana-teste-'],
+    [21.6, 680, 11, B, '0000'], [80, 680, 11, C, ' (LinkedIn)'], [21.6, 666, 11, B, '+55 41 90000-0000'], [120, 666, 11, C, ' (Mobile)'],
+    [21.6, 631, 13, H, 'Top Skills'], [21.6, 611, 10.5, B, 'Análise de dados'], [21.6, 594, 10.5, B, 'SQL'],
+    [21.6, 541, 13, H, 'Languages'], [21.6, 522, 10.5, B, 'Português'], [70, 522, 10.5, C, ' (Native or Bilingual)'],
+    [21.6, 417, 13, H, 'Certifications'], [21.6, 397, 10.5, B, 'Curso Fictício de'], [21.6, 385, 10.5, B, 'Planilhas'], [21.6, 367, 10.5, B, 'Outro Certificado'],
+    [223.6, 726, 26, E, 'Ana Teste'], [223.6, 705, 12, E, 'Analista de Dados | Pesquisa'], [223.6, 690, 12, G, 'Curitiba, Paraná, Brazil'],
+    [223.6, 652, 15.75, E, 'Summary'], [223.6, 627, 12, E, 'Primeira linha do resumo'], [223.6, 609, 12, E, 'e a segunda.'],
+    [223.6, 411, 15.75, E, 'Experience'], [223.6, 380, 12, E, 'Empresa Exemplo'], [223.6, 364, 11.5, E, 'Analista'],
+    [223.6, 350, 10.5, E, 'September 2025 - Present '], [349, 350, 10.5, E, '(1 year)'], [223.6, 335, 10.5, G, 'Curitiba'],
+    [223.6, 314, 10.5, E, 'Descrição do cargo em 2025.'], [300, 20, 9, G, 'Page 1 of 2', true],
+  ], [
+    [223.6, 428, 12, E, 'Outra Empresa'], [223.6, 412, 10.5, E, '2 years'], [223.6, 391, 11.5, E, 'Consultora'],
+    [223.6, 376, 10.5, E, 'January 2024 - August 2025 '], [374, 376, 10.5, E, '(1 year 8 months)'], [223.6, 361, 10.5, E, 'Texto sem local.'],
+    [223.6, 340, 11.5, E, 'Estagiária'], [223.6, 326, 10.5, E, 'March 2023 - December 2023 '],
+    [223.6, 74, 15.75, E, 'Education'], [223.6, 48, 12, E, 'Universidade Fictícia'], [223.6, 31, 10.5, E, 'Bachelor\'s degree, Engineering'], [400, 31, 10.5, E, ' · (March 2018 - December 2022)'],
+  ]]);
+  const objs = M.objetosPDF(u8);
+  const txt = (n) => { const o = objs[n]; return Buffer.from(o.flate ? zlib.inflateSync(o.bruto) : o.bruto).toString('latin1'); };
+  const r = M.perfilDoPDF(M.itensPDF(objs, txt));
+  assert.strictEqual(r.id, 'ana-teste-0000', 'endereço do perfil quebrado em duas linhas');
+  const f = M.organizarPerfil({ ...r, pdf: true });
+  assert.strictEqual(f.nome, 'Ana Teste');
+  assert.strictEqual(f.headline, 'Analista de Dados | Pesquisa');
+  assert.strictEqual(f.local, 'Curitiba, Paraná, Brazil');
+  assert.strictEqual(f.sobre, 'Primeira linha do resumo e a segunda.');
+  assert.deepStrictEqual(Array.from(f.habilidades), ['Análise de dados', 'SQL']);
+  assert.deepStrictEqual(Array.from(f.idiomas), ['Português (Native or Bilingual)']);
+  assert.deepStrictEqual(Array.from(f.certificacoes.map((c) => c.nome)), ['Curso Fictício de Planilhas', 'Outro Certificado']);
+  assert.deepStrictEqual(Array.from(f.contato.emails), ['ana.teste@exemplo.com']);
+  assert.deepStrictEqual(Array.from(f.contato.telefones.map((x) => [x.numero, x.tipo]).map((y) => Array.from(y))), [['+55 41 90000-0000', 'Mobile']]);
+  assert.deepStrictEqual(Array.from(f.experiencia.map((x) => [x.cargo, x.empresa, x.local, x.inicio, x.fim, x.atual]).map((y) => Array.from(y))), [
+    ['Analista', 'Empresa Exemplo', 'Curitiba', '09/2025', '', true],
+    ['Consultora', 'Outra Empresa', '', '01/2024', '08/2025', false],
+    ['Estagiária', 'Outra Empresa', '', '03/2023', '12/2023', false]]);
+  assert.deepStrictEqual(Array.from(f.formacao.map((x) => [x.instituicao, x.curso, x.inicio, x.fim]).map((y) => Array.from(y))), [['Universidade Fictícia', "Bachelor's degree, Engineering", '03/2018', '12/2022']]);
+  assert.strictEqual(f.situacao.rotulo, 'PDF do perfil');
+  assert.ok(f.fontes.pdf);
+  // outro PDF: erro claro
+  assert.throws(() => M.objetosPDF(new Uint8Array(Buffer.from('não é pdf'))), /não é um PDF/);
+});
+
 console.log(`motor: ${n} testes ok`);

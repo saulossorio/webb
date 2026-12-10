@@ -3,7 +3,7 @@
 Ferramentas para levantar dados de empresas, num único arquivo HTML: https://saulossorio.github.io/webb/
 
 - **APIs > Empresas.** Ficha de uma empresa por país e documento (CNPJ, CUIT, NIT, RUT, RFC, RUC), com cadastro, situação, receita, dívidas, sanções e grupo econômico, de APIs e bases públicas; lista de CNPJs; salva no navegador e exportável em Excel ou JSON.
-- **Scraper.** Perfis do LinkedIn pela extensão Webb · LinkedIn (`extensao/`; instalação em Ajuda > Extensão do LinkedIn).
+- **Scraper.** Perfis do LinkedIn pela extensão Webb · LinkedIn (`extensao/`; instalação em Ajuda > Extensão do LinkedIn) ou pelo PDF do perfil (Mais > Salvar em PDF), lido no navegador.
 - **Crawler.** Em breve.
 - **Dork Builder.** Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link pronto.
 
