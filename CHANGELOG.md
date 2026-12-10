@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.31.3] - 2026-12-09
+### Alterado
+- README: a tabela de dados públicos inclui Chile (`dados/cl/`) e México (`dados/mx/`), os comandos à mão incluem os dois e a lista de documentos inclui o RUC; a tarefa semanal não diz mais "três fontes".
+- `docs/fontes-de-dados.md`: a extensão de navegador aparece como permitida e o botão nos favoritos como recusado, como decidido em 05/12/2026.
+
 ## [0.31.2] - 2026-12-09
 ### Alterado
 - Janelinha do termo do glossário: borde mais marcado, sombra maior e uma seta que aponta para o termo, para separar do cartão embaixo (continua o popover do Grin).
