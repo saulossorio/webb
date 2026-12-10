@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.32.1] - 2026-12-10
+### Adicionado
+- PDF do perfil: a descrição de cada cargo, fechada embaixo do cargo na Experiência (abre ao clicar) e na coluna Descrição do Excel.
+### Corrigido
+- Excel do perfil lido do PDF: a fonte diz PDF do perfil.
+
 ## [0.32.0] - 2026-12-10
 ### Adicionado
 - Scraper > LinkedIn: PDF do perfil. No LinkedIn, Mais > Salvar em PDF; o arquivo solto na área nova abre a mesma ficha, com contato, cargos com datas e local, formação com curso, principais aptidões, idiomas e certificações. Funciona sem a extensão e lê o arquivo neste navegador, sem enviar.

@@ -383,6 +383,9 @@ t('LinkedIn: PDF do perfil', () => {
     ['Consultora', 'Outra Empresa', '', '01/2024', '08/2025', false],
     ['Estagiária', 'Outra Empresa', '', '03/2023', '12/2023', false]]);
   assert.deepStrictEqual(Array.from(f.formacao.map((x) => [x.instituicao, x.curso, x.inicio, x.fim]).map((y) => Array.from(y))), [['Universidade Fictícia', "Bachelor's degree, Engineering", '03/2018', '12/2022']]);
+  assert.strictEqual(f.experiencia[0].descricao, 'Descrição do cargo em 2025.');
+  assert.strictEqual(f.experiencia[1].descricao, 'Texto sem local.', 'linha de texto não vira local');
+  assert.strictEqual(f.experiencia[2].descricao, undefined);
   assert.strictEqual(f.situacao.rotulo, 'PDF do perfil');
   assert.ok(f.fontes.pdf);
   // outro PDF: erro claro

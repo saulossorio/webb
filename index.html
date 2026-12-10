@@ -3835,6 +3835,13 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .li-aberto { max-width: 560px; margin-top: var(--space-5); }
 .li-aberto .field-hint { margin: var(--space-1) 0 0; }
 .li-pdf { margin-top: var(--space-3); }
+/* descrição do cargo (PDF do perfil): fechada por padrão, abre na própria linha */
+.li-desc { margin-top: var(--space-1); }
+.li-desc summary { cursor: pointer; color: var(--muted-foreground); font-size: var(--text-sm); width: fit-content; }
+.li-desc summary:hover { color: var(--foreground); }
+.li-desc p { margin: var(--space-2) 0 0; white-space: pre-line; color: var(--muted-foreground); font-size: var(--text-sm); }
+.li-desc[open] p { animation: grin-fade var(--dur) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .li-desc[open] p { animation: none; } }
 .li-sobre { white-space: pre-line; margin: 0; }
 .ficha .alert { margin-bottom: var(--space-3); }
 .gaveta-ficha { height: calc(100vh - 48px); } /* a ficha abre no diálogo largo do Grin (880 px) com a altura toda: tem tabelas e muitos cartões */
@@ -3979,7 +3986,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.32.0';
+const VERSAO_APP = '0.32.1';
 const VERSAO_GRIN = '3.15';
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4588,7 +4595,7 @@ function perfilPagina(pg) {
   if (!experiencia.length) {
     experiencia = [];
     (pg.experiencia || []).forEach((it) => {
-      if (it.sub && it.sub.length) it.sub.forEach((s) => experiencia.push(cargoDasLinhas(s, (it.linhas[0] || '').split(' · ')[0], it.url)));
+      if (it.sub && it.sub.length) it.sub.forEach((s) => experiencia.push({ ...cargoDasLinhas(s, (it.linhas[0] || '').split(' · ')[0], it.url), ...(s.descricao ? { descricao: s.descricao } : {}) }));
       else experiencia.push(cargoDasLinhas(it.linhas, '', it.url));
     });
   }
@@ -4786,7 +4793,12 @@ function perfilDoPDF(itens) {
       if (t === 'g') { emp = { linhas: [l.s], sub: [] }; pg.experiencia.push(emp); cargo = null; }
       else if (t === 'm' && emp) { cargo = [l.s]; cargo.periodo = false; emp.sub.push(cargo); }
       else if (cargo && !cargo.periodo && /\b(19|20)\d{2}\b/.test(l.s)) { cargo.push(l.s.replace(/\s*\([^)]*\)\s*$/, '')); cargo.periodo = true; }
-      else if (cargo && cargo.periodo && cargo.length === 2 && l.cinza) cargo.push(l.s);
+      else if (cargo && cargo.periodo && cargo.length === 2 && l.cinza && !cargo.descricao) cargo.push(l.s);
+      else if (cargo && cargo.periodo) {
+        // descrição: linhas quebradas se juntam; parágrafo novo com espaço maior ou item que começa com - ou •
+        const novo = !cargo.descricao || antP !== l.p || antY - l.y > 24 || /^[-•·]\s/.test(l.s);
+        cargo.descricao = (cargo.descricao || '') + (cargo.descricao ? (novo ? '\n' : ' ') : '') + l.s;
+      }
     } else if (s2 === 'form') {
       if (t === 'g') { inst = { linhas: [l.s], curso: [] }; pg.formacao.push(inst); }
       else if (inst) inst.curso.push(l.s);
@@ -5817,7 +5829,7 @@ function htmlFichaLI(f) {
         : '<p>A página pública não traz o contato. Abrir o perfil no LinkedIn, abrir Informações de contato e clicar no ícone do Webb na barra do navegador.</p>';
   const posts = f.posts.length ? `<table class="table"><thead><tr><th scope="col">Data</th><th scope="col">Texto</th><th scope="col">Curtidas</th></tr></thead><tbody>${f.posts.map((x) => `<tr><td>${esc(fmtData(x.data))}<br><small class="text-secondary">${x.tipo}</small></td><td class="quebra">${esc(x.texto.slice(0, 180))}${x.texto.length > 180 ? '…' : ''}${x.url ? `<br>${lnk(x.url, 'Abrir no LinkedIn')}` : ''}</td><td>${x.curtidas == null ? '—' : fmtNum(x.curtidas)}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum post ou artigo na página pública do perfil.</p>';
   const ult = f.ultimoPost ? `Último ${f.ultimoPost.tipo === 'Post' ? 'post' : 'artigo'}: ${esc(fmtData(f.ultimoPost.data))}. ` : '';
-  const exp = f.experiencia.length ? `<table class="table"><thead><tr><th scope="col">Cargo</th><th scope="col">Empresa</th><th scope="col">Período</th></tr></thead><tbody>${f.experiencia.map((x) => `<tr><td class="quebra">${x.cargo ? esc(x.cargo) : '<span class="text-secondary">—</span>'}</td><td class="quebra">${lnk(x.url, x.empresa)}${x.local ? `<br><small class="text-secondary">${esc(x.local)}</small>` : ''}</td><td>${esc(liPeriodoTexto(x))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Sem experiência no perfil.</p>';
+  const exp = f.experiencia.length ? `<table class="table"><thead><tr><th scope="col">Cargo</th><th scope="col">Empresa</th><th scope="col">Período</th></tr></thead><tbody>${f.experiencia.map((x) => `<tr><td class="quebra">${x.cargo ? esc(x.cargo) : '<span class="text-secondary">—</span>'}${x.descricao ? `<details class="li-desc"><summary>Descrição</summary><p>${esc(x.descricao)}</p></details>` : ''}</td><td class="quebra">${lnk(x.url, x.empresa)}${x.local ? `<br><small class="text-secondary">${esc(x.local)}</small>` : ''}</td><td>${esc(liPeriodoTexto(x))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Sem experiência no perfil.</p>';
   const form = f.formacao.length ? `<table class="table"><thead><tr><th scope="col">Instituição</th><th scope="col">Curso</th><th scope="col">Período</th></tr></thead><tbody>${f.formacao.map((x) => `<tr><td class="quebra">${lnk(x.url, x.instituicao)}</td><td class="quebra">${x.curso ? esc(x.curso) : '<span class="text-secondary">—</span>'}</td><td>${esc(liPeriodoTexto(x))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Sem formação no perfil.</p>';
   const outros = dl([['Seguidores', f.seguidores == null ? '' : fmtNum(f.seguidores)], ['Setor', esc(f.setor)], ['Idiomas', esc(f.idiomas.join(', '))],
     ['Aptidões', esc(f.habilidades.join(', '))], ['Certificações', f.certificacoes.map((c) => esc(c.nome + (c.emissor ? ` (${c.emissor})` : ''))).join('<br>')], ['Prêmios', esc(f.premios.join(', '))]]);
@@ -5842,9 +5854,9 @@ function abasExcelLI(f) {
       ['Nome', f.nome], ['Título', f.headline], ['Local', f.local], ['Cargo atual', f.atual[0] ? f.atual[0].cargo : ''], ['Empresa atual', f.atual[0] ? f.atual[0].empresa : ''], ['Desde', f.atual[0] ? f.atual[0].inicio : ''],
       ['E-mail', ct.emails.join(', ')], ['Telefone', ct.telefones.map((t) => t.numero).join(', ')], ['Site', ct.sites.map((s) => s.url).join(', ')], ['X (Twitter)', ct.twitter.join(', ')],
       ['Último post', f.ultimoPost ? fmtData(f.ultimoPost.data) : ''], ['Seguidores', f.seguidores == null ? '' : String(f.seguidores)], ['Setor', f.setor], ['Idiomas', f.idiomas.join(', ')],
-      ['Sobre', f.sobre], ['Endereço do perfil', f.url], ['Fonte', f.fontes.pagina ? 'LinkedIn, perfil aberto e página pública' : 'LinkedIn, página pública'], ['Buscado em', fmtData(f.buscado)]] },
-    { nome: 'Experiência', colunas: [{ t: 'Cargo', l: 36 }, { t: 'Empresa', l: 32 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }, { t: 'Atual', l: 7 }, { t: 'Local', l: 26 }],
-      linhas: f.experiencia.map((x) => [x.cargo, x.empresa, x.inicio, x.fim, x.atual ? 'Sim' : 'Não', x.local]) },
+      ['Sobre', f.sobre], ['Endereço do perfil', f.url], ['Fonte', f.fontes.pdf ? 'LinkedIn, PDF do perfil' : f.fontes.pagina ? 'LinkedIn, perfil aberto e página pública' : 'LinkedIn, página pública'], ['Buscado em', fmtData(f.buscado)]] },
+    { nome: 'Experiência', colunas: [{ t: 'Cargo', l: 36 }, { t: 'Empresa', l: 32 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }, { t: 'Atual', l: 7 }, { t: 'Local', l: 26 }, { t: 'Descrição', l: 80 }],
+      linhas: f.experiencia.map((x) => [x.cargo, x.empresa, x.inicio, x.fim, x.atual ? 'Sim' : 'Não', x.local, x.descricao || '']) },
     { nome: 'Formação', colunas: [{ t: 'Instituição', l: 40 }, { t: 'Curso', l: 36 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }], linhas: f.formacao.map((x) => [x.instituicao, x.curso, x.inicio, x.fim]) },
     { nome: 'Atividade', colunas: [{ t: 'Data', l: 12 }, { t: 'Tipo', l: 8 }, { t: 'Texto', l: 70 }, { t: 'Curtidas', tipo: 'int', l: 10 }, { t: 'Link', l: 50 }], linhas: f.posts.map((x) => [fmtData(x.data), x.tipo, x.texto, x.curtidas ?? '', x.url]) },
     { nome: 'Aptidões', colunas: [{ t: 'Aptidão', l: 40 }], linhas: f.habilidades.map((h) => [h]) },
