@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.33.0] - 2026-12-13
+
+### Alterado
+- **Limpar cache apaga tudo** o que o Webb guardou neste navegador, inclusive as empresas e listas salvas, com confirmação quando há salvos. Grin 3.24, a mesma versão do Vezen e do Laika.
+
 ## [0.32.1] - 2026-12-10
 ### Adicionado
 - PDF do perfil: a descrição de cada cargo, fechada embaixo do cargo na Experiência (abre ao clicar) e na coluna Descrição do Excel.
