@@ -2,6 +2,24 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.34.0] - 2026-12-14
+
+### Alterado
+- **Grin 3.25**, a mesma versão do Vezen e do Laika. A trilha acima do título não muda mais a posição do título.
+- **Troca de tela pelo Grin** (`Grin.swapView` e `.view-swap`): sai a transição própria de 450 ms; o conteúdo entra em `--dur-slow` (320 ms) e o cabeçalho fica no lugar. Trocar país entra pela esquerda.
+- **Campo de documento** (CNPJ, CUIT, NIT, RUT, RFC, RUC e perfil do LinkedIn) como no Vezen e no Grin: o botão de busca é um ícone dentro do campo, com spinner durante a busca; o campo deixa a fonte mono.
+- **Ajuda:** Código e documentação antes de Limpar cache; Limpar cache sem a segunda linha.
+- **Barra lateral:** o grupo dos salvos se chama Salvo, como no Vezen.
+- **Textos:** descrições de tela sem explicar a fonte nem o método (APIs, CNPJ, CUIT, NIT, RUT, RFC, RUC, LinkedIn, Glossário); "Buscas do Google"; mensagens de campo sem imperativo ("CNPJ com 14 dígitos."); "Sem CNPJs.", "Sem arquivo", "Sem dorks", "Padrón do Peru não gerado.", "Atualização manual"; sem "sua conta"; Salvo mostra só a contagem.
+- **Scraper > LinkedIn:** a tela fica com o endereço, uma linha sobre o ícone do Webb e a área do PDF; a explicação do perfil aberto e do PDF passa para Ajuda > Extensão do LinkedIn.
+
+### Corrigido
+- O aviso ao salvar apontava para "APIs > Listas salvas", que não existe; agora diz só "Lista salva." ou "Empresa salva.".
+- `npm test` quebrava desde a 0.33.0 (o motor lia `Grin.version` no Node).
+
+### Adicionado
+- `tools/check-tone.cjs`, o verificador de tom do Grin 3.25, no `npm test`.
+
 ## [0.33.0] - 2026-12-13
 
 ### Alterado
