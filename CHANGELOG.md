@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.34.1] - 2026-12-14
+
+### Alterado
+- **Grin 3.26**: botões e campos `.sm` com a altura padrão da densidade (32 px na compacta), tabela com `position: relative` na área de rolagem, gaveta da barra lateral fechada sem a faixa na borda no celular, título da página sem reticências e contorno de foco só no botão dentro do campo.
+- **Lista:** o estado da busca (Buscando, Concluído) muda com o movimento de valor do Grin (`Grin.updateValue`).
+
 ## [0.34.0] - 2026-12-14
 
 ### Alterado
