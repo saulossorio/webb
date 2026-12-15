@@ -6,6 +6,7 @@
    Uso: node tools/sancoes-cgu.cjs      (precisa do comando unzip) */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
+const { buscar } = require('./rede.cjs');
 const saida = path.join(__dirname, '..', 'dados', 'sancoes.json');
 const LISTAS = [
   { id: 'ceis', nome: 'CEIS' }, { id: 'cnep', nome: 'CNEP' }, { id: 'cepim', nome: 'CEPIM' }, { id: 'acordos-leniencia', nome: 'Leniência' },
@@ -33,7 +34,7 @@ const ymd = (d) => d.toISOString().slice(0, 10).replace(/-/g, '');
 async function baixar(lista, dir) {
   for (let i = 0; i < 10; i++) {
     const dia = ymd(new Date(Date.now() - i * 864e5));
-    const r = await fetch(`https://portaldatransparencia.gov.br/download-de-dados/${lista}/${dia}`, { headers: { 'User-Agent': 'Mozilla/5.0 webb-dados' } }).catch(() => null);
+    const r = await buscar(`https://portaldatransparencia.gov.br/download-de-dados/${lista}/${dia}`, { headers: { 'User-Agent': 'Mozilla/5.0 webb-dados' } }).catch(() => null);
     if (!r || !r.ok || !/zip/.test(r.headers.get('content-type') || '')) continue;
     const zip = path.join(dir, `${lista}.zip`);
     fs.writeFileSync(zip, Buffer.from(await r.arrayBuffer()));

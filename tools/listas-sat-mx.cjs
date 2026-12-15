@@ -6,6 +6,7 @@
    Roda na tarefa do GitHub (.github/workflows/dados.yml) e também à mão: node tools/listas-sat-mx.cjs */
 'use strict';
 const fs = require('fs'), path = require('path');
+const { buscar } = require('./rede.cjs');
 const saida = path.join(__dirname, '..', 'dados', 'mx');
 const BASE = 'http://omawww.sat.gob.mx/cifras_sat/Documents/';
 const LISTAS = [
@@ -33,7 +34,7 @@ const iso = (l) => l.flatMap((v) => [...String(v || '').matchAll(/(\d{2})\/(\d{2
 (async () => {
   const empresas = {}, fontes = {}; let falhas = 0;
   for (const L of LISTAS) {
-    const r = await fetch(BASE + L.arq, { headers: { 'User-Agent': 'Mozilla/5.0 webb-dados' } }).catch(() => null);
+    const r = await buscar(BASE + L.arq, { headers: { 'User-Agent': 'Mozilla/5.0 webb-dados' } }).catch(() => null);
     if (!r || !r.ok) { console.error(L.arq, ': não baixou'); falhas++; continue; }
     const linhas = csv(new TextDecoder('latin1').decode(await r.arrayBuffer()));
     const i0 = linhas.findIndex((l) => l.map((x) => x.trim().toUpperCase()).includes('RFC'));

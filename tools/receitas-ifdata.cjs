@@ -6,6 +6,7 @@
 // Formato: inst[raiz do CNPJ] = { n: nome, r: { ano: receita em reais }, c: 1 se é do conglomerado }
 // Uso: node tools/receitas-ifdata.cjs [anos]      ex.: node tools/receitas-ifdata.cjs 3   (padrão: os 3 últimos anos fechados)
 const fs = require('fs'), path = require('path');
+const { buscar } = require('./rede.cjs');
 const BASE = 'https://olinda.bcb.gov.br/olinda/servico/IFDATA/versao/v1/odata/';
 const nAnos = +process.argv[2] || 3, hoje = new Date();
 const saida = path.join(__dirname, '..', 'dados', 'receitas-ifdata.json');
@@ -25,7 +26,7 @@ const nomeCol = s => String(s || '').split('\n')[0].trim();
 // Se desistir, o script termina com erro e o arquivo antigo fica como está.
 async function pedir(recurso, q) {
   for (let t = 1; ; t++) {
-    const r = await fetch(BASE + recurso + '?' + q + '&$format=json').catch(() => null);
+    const r = await buscar(BASE + recurso + '?' + q + '&$format=json').catch(() => null);
     if (r && r.ok) return (await r.json()).value || [];
     if (t >= 4) throw new Error(recurso + ': ' + (r ? 'http ' + r.status : 'sem conexão'));
     await new Promise((ok) => setTimeout(ok, 15000 * t));

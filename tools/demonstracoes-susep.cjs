@@ -6,6 +6,7 @@
 // Saída em blocos pelos dois primeiros dígitos do CNPJ (dados/susep/<00..99>.json) e dados/susep/info.json para a Ajuda.
 // Uso: node tools/demonstracoes-susep.cjs [anos]   (padrão: 3 anos fechados). Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process'), os = require('os'), readline = require('readline');
+const { buscar } = require('./rede.cjs');
 const SES = 'https://www2.susep.gov.br/download/estatisticas/BaseCompleta.zip';
 const CADASTRO = 'https://dados.susep.gov.br/olinda/servico/empresas/versao/v1/odata/DadosCadastrais?$format=json';
 const MERCADOS = { 1: 'Previdência', 2: 'Seguros', 3: 'Resseguradora local', 4: 'Resseguradora admitida', 5: 'Autorreguladora', 6: 'Capitalização', 7: 'Resseguradora eventual', 8: 'Corretora de resseguro', 99: 'Sandbox' };
@@ -30,14 +31,14 @@ function nivelDe(t) {
 const limpa = (t) => { const x = t.replace(/\*+/g, '').replace(/\s+/g, ' ').trim().toLowerCase().replace(/\b(ibnr|ibner|psl|ppng|rvne|vgbl|vrgp|pgbl|cdb|ir|csll|pis|cofins)\b/g, (m) => m.toUpperCase()); const i = x.search(/\p{L}/u); return i < 0 ? x : x.slice(0, i) + x[i].toUpperCase() + x.slice(i + 1); };
 
 async function baixar(url, dest) {
-  const r = await fetch(url);
+  const r = await buscar(url);
   if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`);
   const { Readable } = require('stream'), { pipeline } = require('stream/promises');
   await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(dest));
 }
 
 (async () => {
-  const r = await fetch(CADASTRO);
+  const r = await buscar(CADASTRO);
   if (!r.ok) throw new Error('cadastro da SUSEP: HTTP ' + r.status);
   const ents = {};
   for (const x of (await r.json()).value) {

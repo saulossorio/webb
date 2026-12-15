@@ -4,6 +4,7 @@
 // Uso: node tools/receitas-cvm.cjs [anos]      ex.: node tools/receitas-cvm.cjs 3   (padrão: os 3 últimos anos fechados)
 // Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
+const { buscar } = require('./rede.cjs');
 const BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/';
 const nAnos = +process.argv[2] || 3, hoje = new Date(), ultimo = hoje.getFullYear() - 1;
 const saida = path.join(__dirname, '..', 'dados', 'receitas-cvm.json');
@@ -39,7 +40,7 @@ function receitaDaDRE(c) {
 }
 
 async function baixar(url, dest) {
-  const r = await fetch(url);
+  const r = await buscar(url);
   if (!r.ok) return false;
   fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
   return true;

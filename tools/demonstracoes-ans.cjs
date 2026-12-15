@@ -5,6 +5,7 @@
 // Saída em blocos pelos dois primeiros dígitos do CNPJ (dados/ans/<00..99>.json) e dados/ans/info.json para a Ajuda.
 // Uso: node tools/demonstracoes-ans.cjs [anos]   (padrão: 3 anos fechados). Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
+const { buscar } = require('./rede.cjs');
 const PDA = 'https://dadosabertos.ans.gov.br/FTP/PDA/';
 const nAnos = +process.argv[2] || 3, hoje = new Date(), anoAtual = hoje.getFullYear(), ultimo = anoAtual - 1;
 const pasta = path.join(__dirname, '..', 'dados', 'ans');
@@ -18,13 +19,6 @@ function csv(texto) {
   return t.slice(1).map((l) => { const c = campos(l), o = {}; cab.forEach((k, i) => { o[k] = c[i]; }); return o; });
 }
 const num = (s) => +String(s || '0').replace(/\./g, '').replace(',', '.');
-// o servidor da ANS às vezes fecha a conexão no meio: até 4 tentativas, com espera crescente
-async function buscar(url) {
-  for (let i = 1; ; i++) {
-    try { return await fetch(url); }
-    catch (e) { if (i >= 4) throw e; console.log(`${url}: ${e.cause ? e.cause.message : e.message}; nova tentativa ${i + 1} de 4`); await new Promise((ok) => setTimeout(ok, 15000 * i)); }
-  }
-}
 async function baixar(url, dest) {
   const r = await buscar(url);
   if (!r.ok) return false;

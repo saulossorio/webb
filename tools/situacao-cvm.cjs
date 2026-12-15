@@ -7,11 +7,12 @@
    Uso: node tools/situacao-cvm.cjs   (roda toda segunda em .github/workflows/dados.yml; também à mão, depois commit e push) */
 'use strict';
 const fs = require('fs'), path = require('path');
+const { buscar } = require('./rede.cjs');
 const URL_CVM = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/CAD/DADOS/cad_cia_aberta.csv';
 const NORMAL = ['FASE OPERACIONAL', 'FASE PRÉ-OPERACIONAL', ''];
 
 (async () => {
-  const r = await fetch(URL_CVM);
+  const r = await buscar(URL_CVM);
   if (!r.ok) throw new Error(`CVM respondeu ${r.status}`);
   const texto = new TextDecoder('latin1').decode(await r.arrayBuffer());
   const linhas = texto.split(/\r?\n/).filter(Boolean);

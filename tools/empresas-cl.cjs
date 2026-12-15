@@ -8,12 +8,13 @@
    Uso: node tools/empresas-cl.cjs [arquivo.zip]   (sem argumento: baixa o ano comercial mais recente do SII). Precisa do unzip. */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline'), { spawn } = require('child_process');
+const { buscar } = require('./rede.cjs');
 const saida = path.join(__dirname, '..', 'dados', 'cl');
 const url = (ano) => `https://www.sii.cl/estadisticas/nominas/PUB_EMPRESAS_PJ_${ano}.zip`;
 
 async function baixar(dest) {
   for (let ano = new Date().getFullYear(); ano >= new Date().getFullYear() - 2; ano--) {
-    const r = await fetch(url(ano)).catch(() => null);
+    const r = await buscar(url(ano)).catch(() => null);
     if (!r || !r.ok) { console.log(ano, ': sem arquivo no SII'); continue; }
     fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
     return ano;

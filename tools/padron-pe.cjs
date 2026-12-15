@@ -11,12 +11,13 @@
    Uso: node tools/padron-pe.cjs <pasta de saída> [arquivo.zip]   (sem o zip: baixa o padrón do dia). Precisa do unzip. */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), readline = require('readline'), { spawn } = require('child_process');
+const { buscar } = require('./rede.cjs');
 const URL_PADRON = 'http://www2.sunat.gob.pe/padron_reducido_ruc.zip';
 const zlib = require('zlib');
 const saida = path.resolve(process.argv[2] || 'padron-pe');
 
 async function baixar(dest) {
-  const r = await fetch(URL_PADRON);
+  const r = await buscar(URL_PADRON);
   if (!r.ok) throw new Error('SUNAT: HTTP ' + r.status);
   const { Readable } = require('stream'), { pipeline } = require('stream/promises');
   await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(dest));

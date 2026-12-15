@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.34.3] - 2026-12-15
+
+### Corrigido
+- Todos os downloads da atualização dos dados públicos (CVM, ANS, SUSEP, Banco Central, CGU, Chile, México, Peru) tentam de novo até 4 vezes quando o servidor fecha a conexão ou não responde (`tools/rede.cjs`).
+
 ## [0.34.2] - 2026-12-15
 
 ### Corrigido

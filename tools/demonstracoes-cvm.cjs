@@ -6,6 +6,7 @@
 // dados/cvm/info.json traz a data e a contagem, para a Ajuda.
 // Uso: node tools/demonstracoes-cvm.cjs [anos]   (padrão: 3 anos fechados). Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
+const { buscar } = require('./rede.cjs');
 const CVM = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/';
 const nAnos = +process.argv[2] || 3, hoje = new Date(), anoAtual = hoje.getFullYear(), ultimo = anoAtual - 1;
 const pasta = path.join(__dirname, '..', 'dados', 'cvm');
@@ -19,7 +20,7 @@ function linhas(buf) {
 }
 const lerDoZip = (zip, nome) => { try { return execFileSync('unzip', ['-p', zip, nome], { maxBuffer: 1 << 30 }); } catch (e) { return null; } };
 async function baixar(url, dest) {
-  const r = await fetch(url);
+  const r = await buscar(url);
   if (!r.ok) return false;
   fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
   return true;
