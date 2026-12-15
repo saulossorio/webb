@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.34.2] - 2026-12-15
+
+### Corrigido
+- Atualização semanal dos dados públicos: o download das demonstrações da ANS tenta de novo até 4 vezes quando o servidor fecha a conexão.
+
 ## [0.34.1] - 2026-12-14
 
 ### Alterado

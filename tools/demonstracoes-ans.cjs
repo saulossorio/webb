@@ -18,15 +18,22 @@ function csv(texto) {
   return t.slice(1).map((l) => { const c = campos(l), o = {}; cab.forEach((k, i) => { o[k] = c[i]; }); return o; });
 }
 const num = (s) => +String(s || '0').replace(/\./g, '').replace(',', '.');
+// o servidor da ANS às vezes fecha a conexão no meio: até 4 tentativas, com espera crescente
+async function buscar(url) {
+  for (let i = 1; ; i++) {
+    try { return await fetch(url); }
+    catch (e) { if (i >= 4) throw e; console.log(`${url}: ${e.cause ? e.cause.message : e.message}; nova tentativa ${i + 1} de 4`); await new Promise((ok) => setTimeout(ok, 15000 * i)); }
+  }
+}
 async function baixar(url, dest) {
-  const r = await fetch(url);
+  const r = await buscar(url);
   if (!r.ok) return false;
   fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
   return true;
 }
 // a ANS escreve as contas em maiúsculas: só a primeira letra fica maiúscula (e as siglas)
 const frase = (t) => { const x = String(t || '').trim().toLowerCase().replace(/\b(sus|pis|cofins|ir|csll|iss)\b/g, (m) => m.toUpperCase()); const i = x.search(/\p{L}/u); return i < 0 ? x : x.slice(0, i) + x[i].toUpperCase() + x.slice(i + 1); };
-async function texto(url) { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.text(); }
+async function texto(url) { const r = await buscar(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.text(); }
 
 // um trimestre: { registro: { conta: [descrição, saldo final] } }, só contas de até 3 dígitos, sem as de compensação
 function lerTrimestre(zip) {
