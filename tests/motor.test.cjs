@@ -272,6 +272,28 @@ t('ficha organizada', () => {
   assert.strictEqual(f.regime[0].ano, 2023);
   assert.strictEqual(f.regime[0].forma, 'Lucro Presumido');
   assert.ok(M.fichaTexto(f).includes('QUADRO DE SÓCIOS'));
+  assert.strictEqual(campo('identificacao', 'Segmento'), 'Cultura e Artes', 'CNAE 8230-0/01');
+  assert.strictEqual(campo('identificacao', 'Subsegmento'), 'Serviços para Eventos');
+});
+
+t('segmento e subsegmento pela atividade', () => {
+  assert.strictEqual(M.SEGMENTOS.length, 20);
+  const seg = (o) => { const r = M.segmentoCNPJ(o); return r ? `${r.segmento} | ${r.subsegmento}` : null; };
+  assert.strictEqual(seg({ cnae_fiscal: 600001, codigo_natureza_juridica: 2038, razao_social: 'ESTATAL FICTICIA' }), 'Óleo, Gás e Mineração | Extração de recursos não-renováveis', 'estatal fica pela CNAE');
+  assert.strictEqual(seg({ cnae_fiscal: 6422100, codigo_natureza_juridica: 2046 }), 'Finanças | Bancos Tradicionais');
+  assert.strictEqual(seg({ cnae_fiscal: 6462000 }), 'Administrativo | Holdings', 'prefixo mais longo vence');
+  assert.strictEqual(seg({ cnae_fiscal: 5250802 }), 'Administrativo | Serviços Funerários / Despachantes Aduaneiros / Loterias', 'código de 7 dígitos');
+  assert.strictEqual(seg({ cnae_fiscal: 8411600, codigo_natureza_juridica: 1244, razao_social: 'MUNICIPIO DE EXEMPLO' }), 'Administrativo | Gestão Administrativo');
+  assert.strictEqual(seg({ cnae_fiscal: 8411600, codigo_natureza_juridica: 1066, razao_social: 'CAMARA MUNICIPAL DE EXEMPLO' }), 'Atividade Legislativa | Câmaras Municipais');
+  assert.strictEqual(seg({ cnae_fiscal: 8411600, codigo_natureza_juridica: 1104, razao_social: 'TRIBUNAL DE CONTAS DO ESTADO FICTICIO' }), 'Atividade Legislativa | Tribunais de Contas', 'pelo nome');
+  assert.strictEqual(seg({ cnae_fiscal: 8423000, codigo_natureza_juridica: 1074, razao_social: 'TRIBUNAL FICTICIO' }), 'Jurídico / Funções Essenciais à Justiça / Advocacias | Poder Judiciário');
+  assert.strictEqual(seg({ cnae_fiscal: 8412400, codigo_natureza_juridica: 1104, razao_social: 'ORGAO FICTICIO' }), null, 'CNAE 84 sem regra: sem segmento');
+  assert.strictEqual(seg({ cnae_fiscal: 9430800, codigo_natureza_juridica: 3999 }), null, 'terceiro setor sem segmento');
+  assert.strictEqual(seg({ cnae_fiscal: null }), null);
+  const co = M.segmentoCIIU('6201');
+  assert.strictEqual(co.segmento, 'Tecnologia');
+  assert.strictEqual(M.segmentoCIIU(''), null);
+  assert.strictEqual(M.organizarNIT('890900050', [{ razon_social: 'X SAS', estado_matricula: 'ACTIVA', cod_ciiu_act_econ_pri: '4711' }], [], null).registro.find((r) => r[0] === 'Segmento')[1], 'Comércio');
 });
 
 t('LinkedIn: página pública', () => {

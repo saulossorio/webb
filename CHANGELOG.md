@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.35.0] - 2026-12-17
+
+### Adicionado
+- **Segmento e subsegmento** da empresa, nos 20 segmentos oficiais da família do Canis, numa cópia própria do Webb: pela CNAE principal (o prefixo mais longo da tabela); nos órgãos públicos, também pela natureza jurídica e pelo nome do órgão. Na Identificação da ficha do CNPJ, nas colunas da lista, no Excel e no JSON. A tabela de CNAEs da ficha não muda.
+- Colômbia: segmento e subsegmento pela CIIU da atividade principal do RUES, no registro mercantil e no Excel.
+- Glossário: Segmento.
+- Empresas e listas salvas antes desta versão ganham o segmento ao abrir, pela resposta guardada da Receita.
+
 ## [0.34.3] - 2026-12-15
 
 ### Corrigido
