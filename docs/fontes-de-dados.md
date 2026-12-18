@@ -148,6 +148,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 | 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
 | 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
 | 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile (`tools/padron-pe.cjs`), só empresas sem baixa | Feito na 0.29.0; desde a 0.29.1, na branch `padron-pe` (gzip, ~30 MB, sem histórico), atualizada no dia 1 de cada mês |
+| 17. Uruguai: RUT no seletor de país, GLEIF pelo RUT, RUPE e DEI em arquivo no repositório, compras da ARCE (proposta na seção Uruguai do Plano) | Uruguai | Pesquisa de 18/12/2026; antes, aprofundar a pesquisa (lista na mesma seção) | Pendente |
 
 **Secundário, para depois** (decisão do dono do produto em 05/12/2026: dívidas e riscos não são prioridade agora):
 
@@ -210,7 +211,9 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
 16. **Feito na 0.29.0. Peru:** padrón de RUC da SUNAT, compilado em blocos gzip numa branch própria sem histórico, atualizada uma vez por mês.
 
-### Uruguai (pesquisa de 18/12/2026, a decidir com o dono do produto)
+### Uruguai (pesquisa de 18/12/2026): pendente
+
+**Situação:** pendente, por decisão do dono do produto em 18/12/2026. Nada foi implementado; a proposta abaixo fica registrada e a pesquisa precisa ser aprofundada antes de decidir.
 
 Não há API aberta de cadastro por RUT com leitura no navegador. Proposta, na ordem:
 
@@ -218,6 +221,16 @@ Não há API aberta de cadastro por RUT com leitura no navegador. Proposta, na o
 2. **Arquivo no repositório (tarefa mensal, como o Chile):** RUPE compilado em blocos pelo RUT (cadastro básico, endereço e estado) e o DEI junto (atividade pela CIIU, que dá o segmento, e contato).
 3. **Arquivo maior:** compras estatais por RUT a partir dos ZIP anuais da ARCE.
 4. **Para depois:** fichas do BCU (acionistas e estados contábeis das supervisionadas), que precisam de servidor.
+
+**Pendente: pesquisa mais profunda.** A primeira pesquisa achou só o que está na tabela da América Latina. Falta conferir, chamando cada fonte:
+- DGI: se a consulta de dados registrais (por RUT ou por nome) e a consulta do certificado único abrem sem usuário, o que devolvem e se têm CAPTCHA.
+- AIN, Registro de Estados Contables: se há consulta online dos estados contábeis de uma sociedade e em que formato.
+- BCU: onde ficam os arquivos dos estados contábeis das supervisionadas (bancos, seguradoras, emissores), em que formato e com que frequência; se há série com a receita.
+- Bolsa de Valores de Montevideo e BEVSA: estados contábeis dos emissores.
+- Diário Oficial (IMPO) e Dirección General de Registros (Registro Nacional de Comercio): constituição de sociedades, administradores e alterações, por nome ou RUT.
+- Outras bases do catálogo de dados abertos (catalogodatos.gub.uy) e das intendências com RUT: habilitações, licitações próprias, sanções de outros reguladores (URSEA e outros).
+- RUPE: se os arquivos mensais trazem empresas com estado diferente de Activo e o que cada estado quer dizer (dicionário de dados).
+- Validação do RUT: conferir o dígito verificador com RUTs reais antes de usar.
 
 ### Para depois (não descartadas)
 
