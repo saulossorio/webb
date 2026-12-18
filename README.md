@@ -11,6 +11,12 @@ Abra o `index.html` no navegador; não precisa instalar nada. Testes: `npm test`
 
 Desenho: [Grin](https://saulossorio.github.io/grin/). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (`assets/OFL.txt`).
 
+## Segmentos
+
+Os segmentos e subsegmentos, a relação atividade (CNAE) → subsegmento e a equivalência das categorias antigas ficam num lugar só: o bloco `<script id="segmentos">` do `index.html` (procurar por `SEGMENTOS`). O começo do bloco explica como mudar um nome, acrescentar ou tirar um segmento e mudar a tabela da CNAE. Depois de mudar, rodar `npm test`, que confere se toda linha aponta para um segmento que existe.
+
+O mesmo bloco existe no Laika e no Canis, cada um com a sua cópia: para mudar em todas, mudar num e colar o bloco inteiro nas outras.
+
 ## Dados públicos (pasta `dados/`)
 
 O Webb usa arquivos gerados a partir de dados abertos:

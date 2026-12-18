@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.35.1] - 2026-12-18
+
+### Mudado
+- Os segmentos ficam num bloco próprio do `index.html` (`<script id="segmentos">`), só com dados e com as instruções de como mudar no começo, igual ao do Laika e do Canis. README: seção Segmentos. Os testes conferem que toda linha das tabelas aponta para um segmento que existe.
+
 ## [0.35.0] - 2026-12-17
 
 ### Adicionado

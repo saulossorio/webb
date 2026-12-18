@@ -1,14 +1,27 @@
-/* Testes do motor do Webb: roda o bloco <script id="motor"> do index.html no Node. Uso: node tests/motor.test.cjs */
+/* Testes do motor do Webb: roda os blocos <script id="segmentos"> e <script id="motor"> do index.html no Node. Uso: node tests/motor.test.cjs */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm'), assert = require('assert');
 
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codigo = html.match(/<script id="motor">([\s\S]*?)<\/script>/)[1];
-const ctx = { module: { exports: {} } };
-vm.runInNewContext(codigo, ctx);
+const segmentos = html.match(/<script id="segmentos">([\s\S]*?)<\/script>/)[1];
+const ctx = vm.createContext({ module: { exports: {} } });
+vm.runInContext(segmentos, ctx);
+vm.runInContext(codigo, ctx);
 const M = ctx.module.exports;
 let n = 0;
 const t = (nome, fn) => { fn(); n++; };
+
+t('bloco de segmentos: toda linha das tabelas aponta para um segmento e subsegmento que existem', () => {
+  const T = vm.runInContext('({ SEGMENTOS, SEG_ATIVIDADE, SEG_NATUREZA, SEG_NOME_ORGAO, SEG_ANTIGOS })', ctx);
+  const existe = (a) => { const [s, b] = a.split('/'), g = T.SEGMENTOS.find((x) => x.id === s); return !!g && (b === undefined || g.subs.some((x) => x[0] === b)); };
+  const ruins = [...Object.values(T.SEG_ATIVIDADE).flatMap((v) => v.split(' ').filter((p) => p[0] !== '@')), ...Object.values(T.SEG_NATUREZA),
+    ...T.SEG_NOME_ORGAO.map((x) => x[1]), ...Object.values(T.SEG_ANTIGOS).filter(Boolean)].filter((a) => !existe(a));
+  assert.deepStrictEqual(ruins, []);
+  const ids = T.SEGMENTOS.map((x) => x.id);
+  assert.strictEqual(new Set(ids).size, ids.length, 'id de segmento repetido');
+  for (const g of T.SEGMENTOS) assert.strictEqual(new Set(g.subs.map((x) => x[0])).size, g.subs.length, 'id de subsegmento repetido em ' + g.id);
+});
 
 t('todos os scripts da página sem erro de sintaxe', () => {
   // a página publicada quebra inteira com um erro de sintaxe em qualquer bloco (aconteceu na 0.12.0)
