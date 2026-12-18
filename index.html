@@ -10,7 +10,7 @@
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.26, copiado de https://github.com/saulossorio/grin/releases/tag/v3.26 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.28, copiado de https://github.com/saulossorio/grin/releases/tag/v3.28 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -107,7 +107,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.26 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.28 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1802,6 +1802,8 @@ a.tab { text-decoration: none; }
 /* Grin table of contents: the index of a long page (tutorial, method, help), beside the text. It stays visible
    while the page scrolls and marks the section being read (toc.js). Below 1000 px it becomes a row of links on top. */
 .with-toc { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 48px; align-items: start; }
+/* Índice à esquerda (.toc-start), como na página de Ajuda: o .toc vem antes do texto no HTML */
+@media (min-width: 1001px) { .with-toc.toc-start { grid-template-columns: 220px minmax(0, 1fr); } } /* abaixo disso, o índice vira a linha de links no topo */
 .toc { position: sticky; top: 24px; display: flex; flex-direction: column; gap: 2px; max-height: calc(100vh - 48px); overflow: auto; font-size: var(--text-sm); }
 .toc-title { margin-bottom: 6px; padding-left: 14px; font-weight: var(--weight-semibold); color: var(--foreground); }
 .toc a { display: block; padding: 6px 12px; border-left: 2px solid var(--border); color: var(--muted-foreground); text-decoration: none; transition: color var(--dur-fast), border-color var(--dur) var(--ease); }
@@ -2168,6 +2170,7 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 /* Help panel: the Ajuda button in the sidebar footer opens a popover with the help items (.menu-item: tour, documentation)
    and, at the end, the "Sobre" block with the name, version and author of the tool and the Grin version it uses.
    A tool shows its signature only here. Choosing an item closes the panel (popover.js). */
+/* .help-menu e .help-about: painel Ajuda antigo, trocado pela página de Ajuda na 3.27; ficam para ferramentas em versões anteriores */
 .help-menu { min-width: 248px; gap: 2px; padding: 6px; }
 .help-menu .menu-item { width: 100%; }
 .help-about { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding: 10px 10px 6px; border-top: 1px solid var(--border-soft); color: var(--muted-foreground); font-size: var(--text-sm); }
@@ -2286,11 +2289,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.26 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.28 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.26';
+Grin.version = '3.28';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3038,7 +3041,7 @@ Object.assign(Grin, { toast });
 // Antes de apagar, o evento 'grin:clear-cache-check' pede à ferramenta o que há de salvo: ela acrescenta textos em
 // e.detail.saved (por exemplo, '3 empresas'). Com algum texto, um diálogo pede confirmação. Depois, o evento
 // 'grin:clear-cache' avisa a ferramenta, que pode apagar o que a declaração não cobre.
-// Markup: um .menu-item com [data-clear-cache] dentro do .help-menu. Depois de recarregar, o ?r= sai do endereço e um toast confirma.
+// Markup: um botão com [data-clear-cache], na seção Sobre da página de Ajuda. Depois de recarregar, o ?r= sai do endereço e um toast confirma.
 const { toast } = Grin;
 const { closeDialog } = Grin;
 const { paintIcons } = Grin;
@@ -4171,21 +4174,13 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
     <div id="nav"></div>
     <div class="sidebar-footer">
       <div>
-        <button type="button" class="nav-item small" aria-expanded="false" data-popover="painel-ajuda"><i data-icon="help-circle"></i><span class="label">Ajuda</span></button>
         <button type="button" class="nav-item small" data-theme-toggle><i data-icon="moon"></i><span class="label">Tema escuro</span></button>
         <button type="button" class="nav-item small" aria-expanded="false" data-popover="painel-aparencia"><i data-icon="sliders"></i><span class="label">Aparência</span></button>
+        <a class="nav-item small" href="#/ajuda" id="nav-ajuda"><i data-icon="help-circle"></i><span class="label">Ajuda</span></a>
       </div>
     </div>
   </nav>
   <div class="popover appearance" id="painel-aparencia" data-appearance></div>
-  <div class="popover help-menu" id="painel-ajuda" role="dialog" aria-label="Ajuda">
-    <a class="menu-item" href="#/ajuda/dados"><i data-icon="database"></i><span class="menu-label">Dados públicos e atualização</span></a>
-    <a class="menu-item" href="#/ajuda/glossario"><i data-icon="book-open"></i><span class="menu-label">Glossário</span></a>
-    <a class="menu-item" href="#/ajuda/extensao"><i data-icon="aranha"></i><span class="menu-label">Extensão do LinkedIn</span></a>
-    <a class="menu-item" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i><span class="menu-label">Código e documentação</span></a>
-    <button type="button" class="menu-item" data-clear-cache><i data-icon="brush-cleaning"></i><span class="menu-label">Limpar cache</span></button>
-    <div class="help-about" id="assinatura"></div>
-  </div>
   <div class="app-main view-swap" id="app"></div>
 </div>
 <div class="popover painel-dados" id="painel-dados" role="dialog" aria-label="Dados buscados"></div>
@@ -4285,7 +4280,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.35.2';
+const VERSAO_APP = '0.36.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5538,7 +5533,7 @@ function telaGlossario() {
   const item = (g) => `<article class="glossary-item" id="gl-${g.id}" data-l="${glLetra(g)}" data-q="${esc(glNorm([g.t, g.n, ...(g.a || []), g.d, glNomeCat(g.c)].join(' ')))}" data-termo-proprio="${g.id}">
       <div class="glossary-head"><h3>${esc(g.t)}</h3>${g.n ? `<span class="glossary-aka">${esc(g.n)}</span>` : ''}<span class="badge">${esc(glNomeCat(g.c))}</span></div>
       <p>${esc(g.d)}</p>${g.s ? `<p class="gl-site"><a href="${esc(g.s)}" target="_blank" rel="noopener">${esc(glHost(g.s))}</a></p>` : ''}</article>`;
-  return cabecalho({ titulo: 'Glossário', desc: 'Siglas e termos usados no Webb.' }) + `
+  return cabecalho({ trilha: '<a href="#/ajuda">Ajuda</a><i data-icon="chevron-right"></i><span aria-current="page">Glossário</span>', titulo: 'Glossário', desc: 'Siglas e termos usados no Webb.' }) + `
   <main class="page-content"><div class="glossary">
     <div class="search"><i data-icon="search"></i><input class="input" type="search" placeholder="Buscar termo" aria-label="Buscar termo" data-gl-busca value="${esc(UI.gl.q)}" autocomplete="off"></div>
     <div class="letter-index" aria-label="Filtrar por letra"><button type="button" data-gl-letra="" aria-pressed="${!UI.gl.letra}">Todas</button>${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-gl-letra="${l}" aria-pressed="${UI.gl.letra === l}">${l}</button>`).join('')}</div>
@@ -5687,6 +5682,7 @@ const TELAS = {
   '#/scraper/linkedin': telaLinkedIn,
   '#/salvos/perfis': () => telaSalvas('li'),
   '#/dorks': telaDorks,
+  '#/ajuda': telaAjuda,
   '#/ajuda/dados': telaAjudaDados,
   '#/ajuda/extensao': telaAjudaExtensao,
   '#/ajuda/glossario': telaGlossario,
@@ -5715,12 +5711,14 @@ function renderNav() {
   const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve"><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
   const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos')))).join('')
     + `<span class="nav-heading">Salvo</span>${NAV_SALVOS.map((x) => item(x, r === x.rota)).join('')}`;
+  const aj = $('#nav-ajuda'); if (aj) { if (r.startsWith('#/ajuda')) aj.setAttribute('aria-current', 'page'); else aj.removeAttribute('aria-current'); } // Ajuda: último item do rodapé (Grin 3.27)
   if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#nav')); }
 }
 function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
   renderNav();
   $('#app').innerHTML = TELAS[rotaAtual()]();
+  if (rotaAtual() === '#/ajuda') marcarIndice();
   if (rotaAtual() === '#/ajuda/glossario') { glFiltrar(); const id = location.hash.split('/')[3]; if (id) setTimeout(() => glIrPara(id), 60); }
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('.app'));
   // o indicador das abas do Grin é posto no resize (placeAll); a aba nova desenhada precisa dele
@@ -6200,7 +6198,7 @@ DOCS.li = {
 };
 
 function telaAjudaExtensao() {
-  return cabecalho({ titulo: 'Extensão do LinkedIn', desc: 'O que a extensão Webb · LinkedIn faz, como instalar e o que ela acessa.' }) + `
+  return cabecalho({ trilha: '<a href="#/ajuda">Ajuda</a><i data-icon="chevron-right"></i><span aria-current="page">Extensão do LinkedIn</span>', titulo: 'Extensão do LinkedIn', desc: 'O que a extensão Webb · LinkedIn faz, como instalar e o que ela acessa.' }) + `
   <main class="page-content ajuda">
     <section aria-labelledby="t-ext-o"><h2 class="secao-titulo" id="t-ext-o">Para que serve</h2>
       <p>O navegador não deixa uma página, como o Webb, ler outro site que não autoriza, e o LinkedIn não autoriza. A extensão faz essa leitura de dois jeitos:</p>
@@ -6747,6 +6745,38 @@ const ARQUIVOS_DADOS = [
   { nome: 'situacao-cvm', titulo: 'Situação das companhias na CVM', fonte: '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-cad" target="_blank" rel="noopener">CVM, cadastro de companhias abertas</a>', conta: (d) => plural(Object.keys(d.empresas || {}).length, 'companhia fora da fase operacional normal', 'companhias fora da fase operacional normal'), quando: 'Muda a qualquer momento (recuperação judicial, falência, liquidação).' },
 ];
 const URL_TAREFA = 'https://github.com/saulossorio/webb/actions/workflows/dados.yml';
+/* Ajuda (Grin 3.27): página de documentação, último item do rodapé da barra lateral, com o índice à esquerda. As páginas
+   Dados públicos, Extensão do LinkedIn e Glossário continuam próprias e são abertas daqui. Cada fato precisa existir no código */
+function telaAjuda() {
+  const secs = [['visao', 'Visão geral'], ['empresas', 'APIs › Empresas'], ['scraper', 'Scraper'], ['dorks', 'Dork Builder'], ['salvos', 'Salvos'], ['dados', 'Dados públicos'], ['extensao', 'Extensão do LinkedIn'], ['glossario', 'Glossário'], ['sobre', 'Sobre']];
+  const h2 = (id) => `<h2 id="aj-${id}">${secs.find((x) => x[0] === id)[1]}</h2>`;
+  const abrir = (rota, rot) => `<p><a class="btn" href="${rota}">${rot}</a></p>`;
+  return cabecalho({ titulo: 'Ajuda' }) + `<div class="page-content"><div class="with-toc toc-start">
+    <nav class="toc" aria-label="Nesta página"><span class="toc-title">Nesta página</span>${secs.map(([id, t]) => `<a href="#/ajuda" data-aj="aj-${id}">${t}</a>`).join('')}</nav>
+    <article class="prose">
+      ${h2('visao')}<p>O Webb reúne ferramentas para levantar dados de empresas: consulta de cadastros públicos por documento, leitura de perfis do LinkedIn e buscas do Google para achar demonstrações financeiras. Os resultados ficam salvos no navegador e saem em Excel ou JSON.</p>
+      ${h2('empresas')}<p>Ficha de uma empresa pelo documento do país: CNPJ (Brasil), CUIT (Argentina), NIT (Colômbia), RUT (Chile), RFC (México) e RUC (Peru). A ficha junta o cadastro, o segmento e o subsegmento pela atividade principal, a situação, a receita, as dívidas, as sanções e o grupo econômico, de APIs e bases públicas. Aceita também uma lista de CNPJs.</p>
+      ${h2('scraper')}<p>Lê perfis do LinkedIn pela extensão Webb · LinkedIn ou pelo PDF do perfil (Mais › Salvar em PDF), lido no navegador.</p>
+      ${h2('dorks')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link da busca.</p>
+      ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. Os salvos ficam no armazenamento local do navegador.</p>
+      ${h2('dados')}<p>Arquivos gerados a partir de dados abertos (CVM, ANS, SUSEP, Banco Central, CGU, SII, SAT e SUNAT), com a data de atualização de cada um.</p>${abrir('#/ajuda/dados', 'Abrir Dados públicos')}
+      ${h2('extensao')}<p>O que a extensão faz, como instalar e o que ela acessa.</p>${abrir('#/ajuda/extensao', 'Abrir Extensão do LinkedIn')}
+      ${h2('glossario')}<p>Siglas e termos usados no Webb.</p>${abrir('#/ajuda/glossario', 'Abrir Glossário')}
+      ${h2('sobre')}<p>Webb ${VERSAO_APP}, por Saúl Ossorio. Feito com o <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a>.</p>
+      <p class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i>Código e documentação</a><button type="button" class="btn" data-clear-cache><i data-icon="brush-cleaning"></i>Limpar cache</button></p>
+    </article></div></div>`;
+}
+// índice da Ajuda: marca a seção lida, como o toc.js do Grin (que só age nos índices da carga da página); o clique rola sem mudar a rota
+let ioIndice = null, indiceFixo = 0;
+function marcarIndice() {
+  if (ioIndice) ioIndice.disconnect();
+  const toc = document.querySelector('#app .toc'); if (!toc) return;
+  const links = [...toc.querySelectorAll('a[data-aj]')], secs = links.map((a) => document.getElementById(a.dataset.aj)).filter(Boolean);
+  const marca = (id) => links.forEach((a) => a.setAttribute('aria-current', String(a.dataset.aj === id)));
+  ioIndice = new IntersectionObserver((es) => { if (Date.now() < indiceFixo) return; const v = es.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top); if (v[0]) marca(v[0].target.id); }, { rootMargin: '0px 0px -70% 0px' });
+  secs.forEach((x) => ioIndice.observe(x)); if (secs[0]) marca(secs[0].id);
+}
+document.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('#app .toc a[data-aj]'); if (!a) return; e.preventDefault(); a.closest('.toc').querySelectorAll('a').forEach((x) => x.setAttribute('aria-current', String(x === a))); indiceFixo = Date.now() + 900; const t = document.getElementById(a.dataset.aj); if (t) t.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
 function telaAjudaDados() {
   const linhas = ARQUIVOS_DADOS.map((a) => {
     const d = UI.dadosArq && UI.dadosArq[a.nome];
@@ -6758,7 +6788,7 @@ function telaAjudaDados() {
     UI.dadosArq = {};
     Promise.all(ARQUIVOS_DADOS.map((a) => lerDados(a.nome).then((d) => { UI.dadosArq[a.nome] = d; }))).then(() => { if (rotaAtual() === '#/ajuda/dados') renderAqui(); });
   }
-  return cabecalho({ titulo: 'Dados públicos', desc: 'Arquivos que o Webb gera a partir de dados abertos e como são atualizados.' }) + `
+  return cabecalho({ trilha: '<a href="#/ajuda">Ajuda</a><i data-icon="chevron-right"></i><span aria-current="page">Dados públicos</span>', titulo: 'Dados públicos', desc: 'Arquivos que o Webb gera a partir de dados abertos e como são atualizados.' }) + `
   <main class="page-content ajuda">
     <section aria-labelledby="t-arq"><h2 class="secao-titulo" id="t-arq">Arquivos</h2>
       <div class="lista-tabela"><div class="table-wrap"><table class="table">
@@ -7008,7 +7038,7 @@ function iniciar() {
   $('#lat-ver').textContent = VERSAO_APP;
   pintarGrupos();
   lerSalvos();
-  $('#assinatura').innerHTML = `<b>Webb ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a></span>`;
+  if ($('#assinatura')) $('#assinatura').innerHTML = `<b>Webb ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a></span>`;
   render();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true }); else iniciar();

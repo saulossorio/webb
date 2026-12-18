@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.36.0] - 2026-12-18
+
+### Mudado
+- **Grin 3.28.** Ajuda deixa de ser um painel e vira uma página (`#/ajuda`), último item do rodapé da barra lateral, depois de Aparência. Texto de documentação com o índice à esquerda: visão geral, APIs › Empresas, Scraper, Dork Builder, Salvos, Dados públicos, Extensão do LinkedIn, Glossário e Sobre (versão, autor, Grin, Código e documentação, Limpar cache). Dados públicos, Extensão do LinkedIn e Glossário continuam como páginas próprias, com a trilha de volta para Ajuda.
+
 ## [0.35.2] - 2026-12-18
 
 ### Mudado
