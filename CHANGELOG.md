@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.35.2] - 2026-12-18
+
+### Mudado
+- Bloco de segmentos igual, letra por letra, ao do Laika e ao `codigo/src/lib/segmentos.js` do Canis (ganha a equivalência das categorias antigas e a linha que entrega as tabelas no Node), para que mudar num e colar nos outros funcione.
+
 ## [0.35.1] - 2026-12-18
 
 ### Mudado

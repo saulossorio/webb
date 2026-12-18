@@ -4278,11 +4278,14 @@ const SEG_ANTIGOS = {
   'Hospitalidade': 'turismo/alojamentos', 'Logística': 'transito', 'Manufatura': '', 'Mídia': 'infocom', 'Outros': '', 'Setor Público': '', 'Imóveis': 'administrativo/controladoria',
   'Varejo': 'comercio/varejo', 'Serviços': '', 'Esportes': 'esportes', 'Tecnologia': 'tecnologia', 'Telecomunicações': 'infocom/telecom', 'Viagens': 'turismo/agencias', 'Governo': '',
 };
+
+/* No navegador, module não existe e nada acontece; no Node e no Canis, require e import devolvem as tabelas. */
+if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTOS, SEG_ATIVIDADE, SEG_NATUREZA, SEG_NOME_ORGAO, SEG_ANTIGOS };
 </script>
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.35.1';
+const VERSAO_APP = '0.35.2';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
