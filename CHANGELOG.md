@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.37.0] - 2026-12-20
+
+### Adicionado
+- **Células marcadas como numa planilha** na tabela da lista de CNPJs e nas demonstrações financeiras da ficha (CVM, ANS e SUSEP): um clique marca uma célula, arrastar ou Shift+clique marca um retângulo e o título marca a coluna inteira. Ctrl+C copia para o Excel, com os valores em reais, sem arredondar. Numa coluna de números, aparecem a soma e a média. O botão direito abre um menu com a cópia e, na lista, Abrir ficha; o clique duplo e Enter também abrem a ficha.
+
+### Mudado
+- Grin 3.35. Com a ficha aberta, os avisos aparecem por cima dela; antes, ficavam atrás.
+- Na lista, as colunas de valores e contagens ficam alinhadas à direita.
+
+### Corrigido
+- Com a GLEIF fora do ar, a ficha aberta repetia sem parar a busca do site, das inscrições, dos diários e do grupo. Agora o cartão mostra o erro e o botão Tentar de novo.
+
 ## [0.36.0] - 2026-12-18
 
 ### Mudado

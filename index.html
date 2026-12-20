@@ -10,7 +10,7 @@
 <meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.28, copiado de https://github.com/saulossorio/grin/releases/tag/v3.28 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.35, copiado de https://github.com/saulossorio/grin/releases/tag/v3.35 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -107,7 +107,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.28 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.35 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -1510,6 +1510,43 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 .table tr.skeleton td { pointer-events: none; }
 /* Search match inside a cell: <mark> (global style) */
 
+/* Cells marked as in a spreadsheet (table[data-cells]): tinted background and a 2 px line around the rectangle;
+   after copying, the line is dashed and runs clockwise around the rectangle, as in Excel. --cell-x and --cell-y
+   (cells.js) are the cell's place in the rectangle, so the dashes continue from one cell to the next. The marked header shows the whole column. */
+.table[data-cells] td { user-select: none; -webkit-user-select: none; }
+.table[data-cells] td:not(.sticky-col) { position: relative; }
+.table[data-cells] thead th[data-key] { cursor: default; user-select: none; -webkit-user-select: none; }
+.table[data-cells] tbody td.cell-selected, .table[data-cells] tbody tr:hover td.cell-selected, .table[data-cells] th.cell-selected { background: color-mix(in oklch, var(--primary) 16%, var(--surface)); }
+/* The row of the right-click menu, lightly marked while it is open; the menu opens at once, like those of the system */
+.table[data-cells] tbody tr.row-menu td:not(.cell-selected) { background: color-mix(in oklch, var(--primary) 9%, var(--surface)); }
+.cells-menu { position: fixed; animation: none; outline: none; }
+.table[data-cells] th.cell-selected { color: var(--foreground); }
+.table[data-cells] td.cell-selected .input { background: transparent; }
+.table[data-cells] .cell-selected::after { content: ''; position: absolute; inset: 0; pointer-events: none; border: 0 solid var(--primary); }
+.table[data-cells] .cell-top::after { border-top-width: 2px; }
+.table[data-cells] .cell-bottom::after { border-bottom-width: 2px; }
+.table[data-cells] .cell-left::after { border-left-width: 2px; }
+.table[data-cells] .cell-right::after { border-right-width: 2px; }
+.table[data-cells] .cell-copied::after {
+  --dash-x: linear-gradient(90deg, var(--primary) 60%, transparent 60%); --dash-y: linear-gradient(var(--primary) 60%, transparent 60%);
+  border-width: 0; background: var(--dash-x) repeat-x, var(--dash-y) repeat-y, var(--dash-x) repeat-x, var(--dash-y) repeat-y;
+  background-size: 10px var(--dash-top, 0), var(--dash-right, 0) 10px, 10px var(--dash-bottom, 0), var(--dash-left, 0) 10px;
+  background-position: var(--cell-x, 0px) 0, 100% var(--cell-y, 0px), var(--cell-x, 0px) 100%, 0 var(--cell-y, 0px);
+  animation: grin-cells-copied 500ms linear infinite;
+}
+.table[data-cells] .cell-copied.cell-top::after { --dash-top: 2px; }
+.table[data-cells] .cell-copied.cell-right::after { --dash-right: 2px; }
+.table[data-cells] .cell-copied.cell-bottom::after { --dash-bottom: 2px; }
+.table[data-cells] .cell-copied.cell-left::after { --dash-left: 2px; }
+@keyframes grin-cells-copied { to { background-position: calc(var(--cell-x, 0px) + 10px) 0, 100% calc(var(--cell-y, 0px) + 10px), calc(var(--cell-x, 0px) - 10px) 100%, 0 calc(var(--cell-y, 0px) - 10px); } }
+.table-status { margin-left: auto; color: var(--muted-foreground); font-size: var(--text-sm); text-align: right; font-variant-numeric: tabular-nums; }
+.table-status b { color: var(--foreground); font-weight: var(--weight-semibold); }
+.table th .th-label { overflow: hidden; text-overflow: ellipsis; }
+.table th .th-sort { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 2px; vertical-align: middle; border-radius: var(--radius-sm); }
+.table th .th-sort svg { opacity: 0.45; }
+.table th[aria-sort] .th-sort svg, .table th .th-sort:hover svg { opacity: 1; }
+.table th[aria-sort="descending"] .th-sort svg { transform: none; }
+
 /* ---------- components/tabs/tabs.css ---------- */
 /* Grin tabs: switch between views of the same object. A white piece slides to the chosen tab on a soft track
    (tabs.js moves it). Keyboard with arrow keys. On phones the tabs wrap instead of scrolling sideways. */
@@ -1620,13 +1657,14 @@ a.tab { text-decoration: none; }
 /* Grin toast: confirms something that already happened and offers undo. It goes away on its own;
    anything that needs a decision goes in a dialog. Tones: ok, crit, warn, info. Created by toast.js. */
 .toasts { position: fixed; right: 24px; bottom: 24px; z-index: 99; display: flex; flex-direction: column; gap: 10px; width: min(420px, calc(100vw - 32px)); pointer-events: none; }
+.toasts[popover] { inset: auto 24px 24px auto; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible; }
 .toast { display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: var(--radius-lg); background: var(--popover); border: 1px solid var(--border); box-shadow: var(--shadow-md); font-size: var(--text-base); color: var(--foreground); pointer-events: auto; animation: grin-pop var(--dur-slow) var(--ease-spring); }
 .toast > svg { box-sizing: content-box; width: 18px; height: 18px; padding: 7px; border-radius: var(--radius-sm); background: var(--muted); }
 .toast-text { flex: 1 1 auto; min-width: 0; }
 .toast.ok > svg { color: var(--ok-fg); background: var(--ok-bg); } .toast.crit > svg { color: var(--crit-fg); background: var(--crit-bg); }
 .toast.warn > svg { color: var(--warn-fg); background: var(--warn-bg); } .toast.info > svg { color: var(--info-fg); background: var(--info-bg); }
 .toast.leaving { animation: grin-fade var(--dur) var(--ease) reverse forwards; }
-@media (max-width: 520px) { .toasts { right: 16px; left: 16px; bottom: 16px; width: auto; } }
+@media (max-width: 520px) { .toasts, .toasts[popover] { right: 16px; left: 16px; bottom: 16px; width: auto; } }
 
 /* ---------- components/empty-state/empty-state.css ---------- */
 /* Grin empty state: says what will show up here and the next step. */
@@ -2260,6 +2298,8 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
    The button opens a popover (popover.js) with the list of problems; each problem has its action. No problem: nothing is shown. */
 .health { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: var(--radius-sm); background: transparent; font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; transition: background-color var(--dur-fast); }
 .health:hover, .health[aria-expanded="true"] { background: var(--hover); }
+/* In a table with marked cells (data-cells) the level is text of the cell (span.health), so a click marks the cell */
+span.health, span.health:hover { background: transparent; cursor: inherit; }
 .health svg { width: 16px; height: 16px; flex-shrink: 0; }
 .health.crit { color: var(--crit-fg); } .health.warn { color: var(--warn-fg); } .health.info { color: var(--info-fg); }
 .health-list { width: min(360px, calc(100vw - 24px)); padding: 8px; gap: 0; }
@@ -2289,11 +2329,11 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 .field-filter-add { flex-shrink: 0; }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.28 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.35 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.28';
+Grin.version = '3.35';
 
 // ---------- scripts/utils.js ----------
 {
@@ -3009,6 +3049,8 @@ function toast(text, { type = 'ok', action, onAction, duration = 5000 } = {}) {
     region.setAttribute('role', 'status');
     document.body.append(region);
   }
+  // with a modal dialog or drawer open, the region goes to the top layer, above it
+  if (region.showPopover && document.querySelector('dialog:modal')) { region.popover = 'manual'; if (region.matches(':popover-open')) region.hidePopover(); region.showPopover(); }
   const el = document.createElement('div');
   el.className = `toast ${type}`;
   el.innerHTML = `${icon(ICON[type] ?? 'info')}<div class="toast-text"></div>${action ? '<button type="button" class="link"></button>' : ''}<button type="button" class="btn icon xs ghost" aria-label="Fechar aviso">${icon('x', 14)}</button>`;
@@ -3674,6 +3716,275 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 Object.assign(Grin, { setupTables });
 }
 
+// ---------- components/table/cells.js ----------
+{
+// Grin table: cells marked as in a spreadsheet, only in tables with data-cells. Markup: table.table[data-cells="name"]
+// > thead th[data-key] (the columns that take part; the selection column and the action column have no data-key).
+// Mouse: a click marks a cell; dragging or Shift+click marks a rectangle; a click on the header (outside its buttons)
+// marks the whole column. Keys while a cell is marked and the focus is not in a field: arrows move, Shift+arrows grow
+// the rectangle, Shift+Space marks the rows, Ctrl+Space the columns, Ctrl+A everything, Esc clears.
+// Ctrl+C (⌘C) copies the rectangle as tab-separated text, with the header row when whole columns are marked.
+// Each cell copies td[data-value] when present (the raw number), otherwise the value of its field or its text.
+// Paginated tables: tr[data-row] is the position of the row in all the data and table[data-rows] the number of rows,
+// so a column covers every row; the page fills e.detail.text in grin:cellcopy for the rows that are not on the page.
+// Events: grin:cellselect (detail = { r0, r1, c0, c1, keys, column, cells }) after each change, null when cleared;
+// grin:cellcopy (detail = { ...range, text }) before writing the clipboard, with text that the page may replace;
+// grin:cellrow (detail = { row }) when the keyboard reaches a row that is not on the page;
+// grin:cellopen (detail = { row, key }) on a double click or Enter on a cell, for the page to open the record.
+// Right click (or Ctrl+click on a Mac, or the menu key) on a cell: a menu with the actions of the row and the copy of the
+// marked cells. Inside the marked rectangle the marking stays; outside it, that cell is marked first. grin:cellmenu
+// (detail = { row, key, items }) comes before the menu opens: the page adds { label, icon, onSelect } to items, only
+// things such as open and edit, never archiving or deleting. preventDefault() keeps the browser's own menu.
+// The keys and the copy work with the focus on the page or in the table; a field or another control keeps its own keys.
+// The status goes to [data-cells-status] inside the same .table-wrap (or the element named by data-cells-status on the
+// table): number of cells and size, or count, sum and average for one numeric column. preventDefault() on
+// grin:cellselect leaves the status to the page. The selection survives a redraw with the same data-cells name.
+const { toast } = Grin;
+const { icon } = Grin;
+const state = new Map(); // data-cells name -> { a: [row, col], b: [row, col], column, copied }
+let active = null, drag = null;
+
+const nameOf = (t) => t.dataset.cells || t.id || 'table';
+const heads = (t) => [...t.querySelectorAll('thead th[data-key]')];
+const colOf = (t, cell) => { const th = t.tHead && t.tHead.rows[0] && t.tHead.rows[0].cells[cell.cellIndex]; return th && th.hasAttribute('data-key') ? heads(t).indexOf(th) : -1; };
+const bodyRows = (t) => (t.tBodies[0] ? [...t.tBodies[0].rows].filter((r) => !r.classList.contains('skeleton')) : []);
+const rowOf = (t, tr) => (tr.dataset.row != null ? Number(tr.dataset.row) : bodyRows(t).indexOf(tr));
+const lastRow = (t) => (t.dataset.rows != null ? Number(t.dataset.rows) : bodyRows(t).length) - 1;
+const range = (s) => s && { r0: Math.min(s.a[0], s.b[0]), r1: Math.max(s.a[0], s.b[0]), c0: Math.min(s.a[1], s.b[1]), c1: Math.max(s.a[1], s.b[1]) };
+// the focus is on the page (the body or a container of the table, such as main[tabindex]) or in the table, outside its fields, and the table is not behind a modal layer (a table inside the open dialog or drawer keeps its keys)
+const hasKeys = (t) => { const f = document.activeElement; return !t.closest('[inert]') && [...document.querySelectorAll('dialog[open]')].every((d) => d.contains(t)) && !isField(f) && (!f || f.contains(t) || t.contains(f)); };
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform);
+const fmt = (n) => n.toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+const plural = (n, one, many) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+function cellValue(td) {
+  if (!td) return '';
+  if (td.dataset.value != null) return td.dataset.value;
+  const f = td.querySelector('input:not([type=checkbox]):not([type=radio]), select, textarea');
+  if (f) return f.tagName === 'SELECT' ? (f.selectedOptions[0] ? f.selectedOptions[0].textContent.trim() : '') : f.value;
+  return td.textContent.replace(/\s+/g, ' ').trim();
+}
+
+// the visible cells of a column, by row position
+function cellsByRow(t) {
+  const map = new Map(), hs = heads(t), col = hs.map((h) => h.cellIndex); // the columns are read once: a long table has thousands of cells
+  bodyRows(t).forEach((tr, i) => { const cells = tr.cells; map.set(tr.dataset.row != null ? Number(tr.dataset.row) : i, col.map((c) => cells[c])); });
+  return { map, hs };
+}
+
+function statusEl(t) {
+  const sel = t.dataset.cellsStatus;
+  if (sel) return document.querySelector(sel);
+  const wrap = t.closest('.table-wrap') || t.parentElement;
+  return wrap && wrap.querySelector('[data-cells-status]');
+}
+
+function statusText(t, R) {
+  const nr = R.r1 - R.r0 + 1, nc = R.c1 - R.c0 + 1, key = isMac() ? '⌘C' : 'Ctrl+C';
+  if (nc === 1 && nr > 1) {
+    const { map, hs } = cellsByRow(t), th = hs[R.c0];
+    if (th.classList.contains('numeric')) {
+      const vs = []; for (const [r, cols] of map) if (r >= R.r0 && r <= R.r1) { const td = cols[R.c0], raw = cellValue(td), v = td && td.dataset.value != null ? Number(raw) : Number(String(raw).replace(/\./g, '').replace(',', '.')); if (raw !== '' && Number.isFinite(v)) vs.push(v); }
+      if (vs.length) { const s = vs.reduce((a, v) => a + v, 0); return `<b>${th.textContent.trim()}</b> · ${plural(vs.length, 'valor', 'valores')} · Soma <b>${fmt(s)}</b> · Média <b>${fmt(s / vs.length)}</b>`; }
+    }
+  }
+  return `<b>${plural(nr * nc, 'célula', 'células')}</b>${nr * nc > 1 ? ` · ${plural(nr, 'linha', 'linhas')} × ${plural(nc, 'coluna', 'colunas')}` : ''} · ${key} copia`;
+}
+
+function paint(t) {
+  for (const el of t.querySelectorAll('.cell-selected')) el.classList.remove('cell-selected', 'cell-top', 'cell-bottom', 'cell-left', 'cell-right', 'cell-copied');
+  const s = state.get(nameOf(t)), R = range(s), st = statusEl(t);
+  if (!R) { if (st) st.innerHTML = ''; return; }
+  const { map, hs } = cellsByRow(t), mark = (el, r, c, top) => {
+    el.classList.add('cell-selected');
+    if (top) el.classList.add('cell-top'); if (r === R.r1) el.classList.add('cell-bottom'); if (c === R.c0) el.classList.add('cell-left'); if (c === R.c1) el.classList.add('cell-right');
+    if (s.copied) el.classList.add('cell-copied');
+  };
+  for (const [r, cols] of map) if (r >= R.r0 && r <= R.r1) for (let c = R.c0; c <= R.c1; c++) if (cols[c]) mark(cols[c], r, c, r === R.r0 && !s.column);
+  if (s.column) for (let c = R.c0; c <= R.c1; c++) { const th = hs[c]; if (th) { th.classList.add('cell-selected', 'cell-top'); if (c === R.c0) th.classList.add('cell-left'); if (c === R.c1) th.classList.add('cell-right'); if (s.copied) th.classList.add('cell-copied'); } }
+  if (!s.copied) return;
+  // the dashes of each cell continue those of the cell before it; all the reads come before the writes
+  const els = [...t.querySelectorAll('.cell-copied')], at = els.map((el) => el.getBoundingClientRect()); if (!els.length) return;
+  const x0 = Math.min(...at.map((r) => r.left)), y0 = Math.min(...at.map((r) => r.top)), shift = (v) => `${-Math.round((v % 10) * 10) / 10}px`;
+  els.forEach((el, i) => { el.style.setProperty('--cell-x', shift(at[i].left - x0)); el.style.setProperty('--cell-y', shift(at[i].top - y0)); });
+}
+
+// scrolls the active cell into view, below the sticky header and beside the sticky columns
+function reveal(t) {
+  const s = state.get(nameOf(t)), { map } = cellsByRow(t), td = s && map.get(s.b[0]) && map.get(s.b[0])[s.b[1]]; if (!td) return;
+  let box = t.parentElement; while (box && box !== document.body && !/auto|scroll/.test(getComputedStyle(box).overflowY + getComputedStyle(box).overflowX)) box = box.parentElement;
+  if (!box || box === document.body) { td.scrollIntoView({ block: 'nearest', inline: 'nearest' }); return; }
+  const c = td.getBoundingClientRect(), b = box.getBoundingClientRect(), top = b.top + box.clientTop + t.tHead.offsetHeight, bottom = b.top + box.clientTop + box.clientHeight;
+  if (c.top < top) box.scrollTop -= top - c.top; else if (c.bottom > bottom) box.scrollTop += c.bottom - bottom;
+  if (getComputedStyle(td).position === 'sticky') return;
+  let left = b.left + box.clientLeft; const right = left + box.clientWidth;
+  for (const x of td.parentElement.cells) if (getComputedStyle(x).position === 'sticky' && getComputedStyle(x).left !== 'auto') left = Math.max(left, x.getBoundingClientRect().right);
+  if (c.left < left) box.scrollLeft -= left - c.left; else if (c.right > right) box.scrollLeft += c.right - right;
+}
+
+function announce(t) {
+  const s = state.get(nameOf(t)), R = range(s);
+  const detail = R ? { ...R, keys: heads(t).slice(R.c0, R.c1 + 1).map((h) => h.dataset.key), column: !!s.column, cells: (R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1) } : null;
+  const ok = t.dispatchEvent(new CustomEvent('grin:cellselect', { bubbles: true, cancelable: true, detail }));
+  const st = statusEl(t); if (ok && st && R) st.innerHTML = statusText(t, R);
+}
+
+function selectCells(t, a, b, { column = false, scroll = false } = {}) {
+  if (active && active !== t && document.contains(active)) clearCells(active); // one marked table at a time
+  state.set(nameOf(t), { a, b, column, scroll }); active = t;
+  // the arrows reached a cell outside the page: the page changes the page and redraws. Marking a column or everything keeps the page
+  if (scroll && !bodyRows(t).some((tr) => rowOf(t, tr) === b[0])) t.dispatchEvent(new CustomEvent('grin:cellrow', { bubbles: true, detail: { row: b[0] } }));
+  const now = document.querySelector(`table.table[data-cells="${CSS.escape(nameOf(t))}"]`) || t;
+  paint(now); announce(now); if (scroll) { if (bodyRows(now).some((tr) => rowOf(now, tr) === b[0])) state.get(nameOf(now)).scroll = false; reveal(now); }
+}
+
+// for a page that copies the marked cells by itself, such as from a menu: shows the same line as Ctrl+C
+function markCopied(t) { const s = state.get(nameOf(t)); if (s) { s.copied = true; paint(t); } }
+
+function clearCells(t) { if (!state.has(nameOf(t))) return; state.delete(nameOf(t)); paint(t); announce(t); if (active === t) active = null; }
+
+function copyText(t) {
+  const s = state.get(nameOf(t)), R = range(s); if (!R) return '';
+  const { map, hs } = cellsByRow(t), clean = (v) => String(v ?? '').replace(/[\t\r\n]+/g, ' '), lines = [];
+  // a number in td[data-value] has a decimal point; the copy has a comma, which is what a spreadsheet in Portuguese reads
+  const value = (td, c) => { const v = cellValue(td); return td && td.dataset.value != null && hs[c].classList.contains('numeric') && /^-?\d+\.\d+$/.test(v) ? v.replace('.', ',') : v; };
+  if (s.column) lines.push(hs.slice(R.c0, R.c1 + 1).map((h) => clean(h.textContent.trim())).join('\t'));
+  for (const [r, cols] of [...map].sort((x, y) => x[0] - y[0])) if (r >= R.r0 && r <= R.r1) { const row = []; for (let c = R.c0; c <= R.c1; c++) row.push(clean(value(cols[c], c))); lines.push(row.join('\t')); }
+  return lines.join('\r\n');
+}
+
+const tableOf = (el) => el && el.closest && el.closest('table.table[data-cells]');
+const isField = (el) => el && el.matches && el.matches('input, select, textarea, [contenteditable="true"]');
+
+document.addEventListener('pointerdown', (e) => {
+  const t = tableOf(e.target);
+  if (!t) { if (active && !e.target.closest('[data-cells-status], .toasts, .cells-menu')) clearCells(active); return; }
+  if (e.button !== 0 || (e.ctrlKey && isMac()) || e.target.closest('input, select, textarea, label, .col-resize, thead button, thead a')) return;
+  const th = e.target.closest('thead th[data-key]'), td = e.target.closest('tbody td'), s = state.get(nameOf(t));
+  if (th) { const c = heads(t).indexOf(th); selectCells(t, e.shiftKey && s && s.column ? [0, s.a[1]] : [0, c], [lastRow(t), c], { column: true }); drag = { t, column: true }; return; }
+  if (!td) return;
+  const c = colOf(t, td), r = rowOf(t, td.parentElement); if (c < 0) return;
+  selectCells(t, e.shiftKey && s && !s.column ? s.a : [r, c], [r, c]); drag = { t, moved: false };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag || !(e.buttons & 1)) return;
+  const el = document.elementFromPoint(e.clientX, e.clientY), s = state.get(nameOf(drag.t)); if (!el || !s || tableOf(el) !== drag.t) return;
+  if (drag.column) { const th = el.closest('thead th[data-key]'); const c = th && heads(drag.t).indexOf(th); if (th && c !== s.b[1]) { s.b = [s.b[0], c]; paint(drag.t); announce(drag.t); } return; }
+  const td = el.closest('tbody td'); if (!td) return;
+  const c = colOf(drag.t, td), r = rowOf(drag.t, td.parentElement);
+  if (c >= 0 && (r !== s.b[0] || c !== s.b[1])) { s.b = [r, c]; drag.moved = true; paint(drag.t); announce(drag.t); }
+});
+document.addEventListener('pointerup', () => {
+  // after a drag, the click that ends it does not open the link or the row
+  if (drag && drag.moved) { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => document.removeEventListener('click', stop, true), 0); }
+  drag = null;
+});
+document.addEventListener('pointercancel', () => { drag = null; });
+const openCell = (t, row, col) => t.dispatchEvent(new CustomEvent('grin:cellopen', { bubbles: true, detail: { row, key: heads(t)[col].dataset.key } }));
+document.addEventListener('dblclick', (e) => {
+  const t = tableOf(e.target), td = t && e.target.closest('tbody td'); if (!td || e.target.closest('a, button, input, select, textarea, label')) return;
+  const c = colOf(t, td); if (c >= 0) openCell(t, rowOf(t, td.parentElement), c);
+});
+document.addEventListener('keydown', (e) => {
+  const t = active && document.contains(active) ? active : active && document.querySelector(`table.table[data-cells="${CSS.escape(nameOf(active))}"]`);
+  const s = t && state.get(nameOf(t)); if (!s || !hasKeys(t)) return;
+  const nr = lastRow(t), nc = heads(t).length - 1, mod = e.ctrlKey || e.metaKey;
+  const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  // after the arrows, a name button clicked before does not keep Enter for its own row
+  if (mv && !mod && !e.altKey) { e.preventDefault(); if (document.activeElement !== document.body) document.activeElement.blur(); const n = [Math.max(0, Math.min(nr, s.b[0] + mv[0])), Math.max(0, Math.min(nc, s.b[1] + mv[1]))]; selectCells(t, e.shiftKey ? s.a : n, n, { column: e.shiftKey && s.column && !mv[0], scroll: true }); return; }
+  if (e.key === 'Enter' && !mod && !e.altKey && !(document.activeElement.closest && document.activeElement.closest('a, button'))) { e.preventDefault(); openCell(t, s.b[0], s.b[1]); return; }
+  if (e.key === 'Escape') { e.preventDefault(); clearCells(t); return; } // in a drawer, the next Esc closes it
+  if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); selectCells(t, [0, 0], [nr, nc], { column: true }); return; }
+  if (e.key === ' ' && e.shiftKey && !mod) { e.preventDefault(); selectCells(t, [s.a[0], 0], [s.b[0], nc]); return; }
+  if (e.key === ' ' && mod) { e.preventDefault(); selectCells(t, [0, s.a[1]], [nr, s.b[1]], { column: true }); }
+});
+// the text to copy, after the page had the chance to replace it in grin:cellcopy
+function textOf(t) {
+  const s = state.get(nameOf(t)), R = range(s), detail = { ...R, keys: heads(t).slice(R.c0, R.c1 + 1).map((h) => h.dataset.key), column: !!s.column, text: copyText(t) };
+  t.dispatchEvent(new CustomEvent('grin:cellcopy', { bubbles: true, detail }));
+  return detail.text;
+}
+const count = (t) => { const R = range(state.get(nameOf(t))); return (R.r1 - R.r0 + 1) * (R.c1 - R.c0 + 1); };
+const copied = (t) => { markCopied(t); toast(plural(count(t), 'célula copiada', 'células copiadas')); };
+document.addEventListener('copy', (e) => {
+  const t = active && document.contains(active) ? active : null, s = t && state.get(nameOf(t));
+  if (!s || !hasKeys(t)) return;
+  const sel = getSelection(); if (sel && String(sel).trim()) return; // text marked with the mouse copies as text
+  const text = textOf(t); if (!text) return;
+  e.preventDefault(); e.clipboardData.setData('text/plain', text); copied(t);
+});
+
+// ---------- right-click menu ----------
+async function writeClipboard(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* no permission, or a page without https */ }
+  const ta = Object.assign(document.createElement('textarea'), { value: text }); ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* stays false */ } ta.remove(); return ok;
+}
+async function copyFromMenu(t) {
+  const text = textOf(t); if (!text) return;
+  if (await writeClipboard(text)) copied(document.contains(t) ? t : active || t); else toast('Não foi possível copiar.', { type: 'crit' });
+}
+let menu = null; // { el, tr, focus }
+function closeCellsMenu(returnFocus) {
+  if (!menu) return;
+  const { el, tr, focus } = menu; menu = null; el.remove(); tr.classList.remove('row-menu');
+  if (returnFocus && focus && focus !== document.body && document.contains(focus)) focus.focus({ preventScroll: true });
+}
+function openCellsMenu(t, tr, items, x, y) {
+  closeCellsMenu();
+  const el = Object.assign(document.createElement('div'), { className: 'menu cells-menu', tabIndex: -1 });
+  el.setAttribute('role', 'menu'); el.setAttribute('aria-label', 'Ações da linha');
+  for (const it of items) {
+    const b = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-item' }), label = Object.assign(document.createElement('span'), { className: 'menu-label', textContent: it.label });
+    b.setAttribute('role', 'menuitem'); b.innerHTML = it.icon ? icon(it.icon) : ''; b.append(label);
+    if (it.kbd) b.append(Object.assign(document.createElement('kbd'), { textContent: it.kbd }));
+    b.addEventListener('click', () => { closeCellsMenu(true); it.onSelect(); }); el.append(b);
+  }
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  (t.closest('dialog[open]') || document.body).append(el); // above an open drawer
+  const r = el.getBoundingClientRect(), vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+  el.style.left = `${Math.max(8, Math.min(x, vw - r.width - 8))}px`;
+  el.style.top = `${y + r.height + 8 <= vh ? y : Math.max(8, y - r.height)}px`;
+  tr.classList.add('row-menu'); menu = { el, tr, focus: document.activeElement }; el.focus({ preventScroll: true });
+}
+document.addEventListener('contextmenu', (e) => {
+  let t = tableOf(e.target), td = t && e.target.closest('tbody td'), x = e.clientX, y = e.clientY;
+  if (!t && active && e.button !== 2 && !e.ctrlKey && document.contains(active) && state.has(nameOf(active)) && hasKeys(active)) { // the menu key, with a cell marked
+    const s = state.get(nameOf(active)), cols = cellsByRow(active).map.get(s.b[0]); td = cols && cols[s.b[1]]; if (!td) return;
+    t = active; const r = td.getBoundingClientRect(); x = r.left + 12; y = r.bottom;
+  }
+  closeCellsMenu();
+  if (!td || isField(e.target) || e.target.closest('label')) return; // a field keeps the browser's menu, with paste and spelling
+  const c = colOf(t, td), tr = td.parentElement, row = rowOf(t, tr), items = []; if (c < 0) return;
+  if (!t.dispatchEvent(new CustomEvent('grin:cellmenu', { bubbles: true, cancelable: true, detail: { row, key: heads(t)[c].dataset.key, items } }))) return;
+  e.preventDefault();
+  if (!td.classList.contains('cell-selected')) selectCells(t, [row, c], [row, c]); else active = t;
+  const n = count(t), now = document.contains(t) ? t : active, line = document.contains(tr) ? tr : bodyRows(now).find((l) => rowOf(now, l) === row);
+  openCellsMenu(now, line, [...items, { label: n === 1 ? 'Copiar célula' : `Copiar ${fmt(n)} células`, icon: 'copy', kbd: isMac() ? '⌘C' : 'Ctrl+C', onSelect: () => copyFromMenu(now) }], x, y);
+});
+// while the menu is open, a click outside only closes it and the marking stays, as in the menus of the system
+document.addEventListener('pointerdown', (e) => {
+  if (!menu || menu.el.contains(e.target)) return;
+  closeCellsMenu(); if (e.button !== 0 || (e.ctrlKey && isMac())) return;
+  e.stopImmediatePropagation();
+  const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener('click', stop, { capture: true, once: true });
+  document.addEventListener('pointerup', () => setTimeout(() => document.removeEventListener('click', stop, true), 0), { capture: true, once: true });
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (!menu) return;
+  const els = [...menu.el.querySelectorAll('.menu-item')], i = els.indexOf(document.activeElement), n = els.length;
+  const to = { ArrowDown: (i + 1) % n, ArrowUp: i < 1 ? n - 1 : i - 1, Home: 0, End: n - 1 }[e.key];
+  if (to != null) els[to].focus(); else if (e.key === 'Escape' || e.key === 'Tab') closeCellsMenu(true); else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
+addEventListener('scroll', (e) => { if (menu && !menu.el.contains(e.target)) closeCellsMenu(); }, true);
+for (const ev of ['resize', 'blur', 'hashchange']) addEventListener(ev, () => closeCellsMenu());
+
+// setupCells() repaints the selection after the page redraws a table with the same data-cells name
+function setupCells(root = document) { root.querySelectorAll('table.table[data-cells]').forEach((t) => { if (state.has(nameOf(t))) { if (active && !document.contains(active) && nameOf(active) === nameOf(t)) active = t; paint(t); announce(t); const s = state.get(nameOf(t)); if (s.scroll) { s.scroll = false; reveal(t); } } }); }
+Object.assign(Grin, { selectCells, markCopied, clearCells, setupCells });
+}
+
 // ---------- components/datefield/datefield.js ----------
 {
 // Grin date field. Markup: .date-field > input.input[inputmode=numeric] + button (calendar). Typing keeps only digits
@@ -4075,7 +4386,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .table.dem th, .table.dem td { padding-inline: var(--space-2); }
 .table.dem th.num, .table.dem td.num { text-align: right; white-space: nowrap; }
 .table.dem .dem-n1 td { font-weight: 600; }
-.dem-unidade { margin: 0 0 var(--space-1); font-size: var(--text-xs); }
+.dem-unidade { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); margin: 0 0 var(--space-1); font-size: var(--text-xs); }
+.dem-unidade .table-status { font-size: inherit; }
+.cel-pe { display: flex; min-height: 20px; margin: var(--space-2) 0 0; }
 .table.dem .dem-n3 td:first-child { padding-left: var(--space-5); color: var(--muted-foreground); }
 .gaveta-ficha .drawer-heading > span:last-child { margin-top: var(--space-1); }
 .ficha { gap: var(--space-4); }
@@ -4280,7 +4593,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.36.0';
+const VERSAO_APP = '0.37.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5721,6 +6034,7 @@ function render() {
   if (rotaAtual() === '#/ajuda') marcarIndice();
   if (rotaAtual() === '#/ajuda/glossario') { glFiltrar(); const id = location.hash.split('/')[3]; if (id) setTimeout(() => glIrPara(id), 60); }
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('.app'));
+  prepararCelulas();
   // o indicador das abas do Grin é posto no resize (placeAll); a aba nova desenhada precisa dele
   if (document.querySelector('.tabs')) window.dispatchEvent(new Event('resize'));
 }
@@ -6330,13 +6644,13 @@ function htmlDemonstracoes(dem, id) {
   const ps = dem.periodos, tem = DEMONSTRACOES[id].filter(([k]) => dem[k].length);
   if (!ps.length || !tem.length) return emp;
   const sel = tem.some(([k]) => k === UI.demAba[id]) ? UI.demAba[id] : tem[0][0]; // a aba escolhida fica ao redesenhar a ficha
-  const cab = `<tr><th scope="col">Conta</th>${ps.map((p) => `<th scope="col" class="num">${(([r, m]) => `${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(r)}</a>` : esc(r)}${m ? `<br><small>${esc(m.replace(')', ''))}</small>` : ''}`)(p.rotulo.split(' ('))}</th>`).join('')}</tr>`;
+  const cab = `<tr><th scope="col" data-key="conta">Conta</th>${ps.map((p, i) => `<th scope="col" data-key="p${i}" class="num numeric">${(([r, m]) => `${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="noopener">${esc(r)}</a>` : esc(r)}${m ? ` <br><small>${esc(m.replace(')', ''))}</small>` : ''}`)(p.rotulo.split(' ('))}</th>`).join('')}</tr>`;
   // uma unidade por tabela, pela maior conta (sem "R$ ... bi" em cada célula, para caber na gaveta)
-  const tabela = (l) => {
+  const tabela = (l, k) => {
     const max = Math.max(...l.flatMap((x) => x.vs.map((v) => Math.abs(v || 0))));
     const [div, un] = max >= 1e9 ? [1e9, 'bilhões'] : max >= 1e6 ? [1e6, 'milhões'] : [1e3, 'mil'];
     const n = (v) => (v == null ? '' : (Math.round(v / div * 10) / 10 || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
-    return `<p class="dem-unidade text-secondary">Valores em R$ ${un}.</p><div class="table-wrap"><table class="table dem"><thead>${cab}</thead><tbody>${l.map((x) => `<tr class="dem-n${x.nivel}"><td class="quebra">${esc(x.ds)}</td>${x.vs.map((v) => `<td class="num mono">${esc(n(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<p class="dem-unidade text-secondary"><span>Valores em R$ ${un}.</span><span id="cel-${id}-${k}" class="table-status" aria-live="polite"></span></p><div class="table-wrap"><table class="table dem" data-cells="dem-${id}-${k}-${esc((UI.cnpj.ficha || {}).cnpj || '')}" data-cells-status="#cel-${id}-${k}"><thead>${cab}</thead><tbody>${l.map((x) => `<tr class="dem-n${x.nivel}"><td class="quebra">${esc(x.ds)}</td>${x.vs.map((v) => `<td class="num numeric mono" data-value="${v == null ? '' : v}">${esc(n(v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   };
   const op = dem.operadora, sup = dem.supervisionada;
   const titulo = op ? 'Operadora de plano de saúde (ANS)' : sup ? `${esc(sup.mercado || 'Supervisionada')} (SUSEP)` : `Demonstrações ${dem.con ? 'consolidadas' : 'individuais'}`;
@@ -6346,8 +6660,9 @@ function htmlDemonstracoes(dem, id) {
   return `${emp}<h4 class="dem-titulo">${titulo}</h4>
     <p class="card-description">${desc}</p>
     <div class="tabs" role="tablist" aria-label="${op ? 'Demonstração da ANS' : sup ? 'Demonstração da SUSEP' : 'Demonstração'}">${tem.map(([k, n]) => `<button type="button" class="tab" role="tab" id="${id}-t-${k}" aria-controls="${id}-${k}" aria-selected="${k === sel}" tabindex="${k === sel ? 0 : -1}" data-dem="${k}" data-dem-de="${id}">${n}</button>`).join('')}</div>
-    ${tem.map(([k]) => `<div class="tab-panel" role="tabpanel" id="${id}-${k}" aria-labelledby="${id}-t-${k}"${k === sel ? '' : ' hidden'}>${tabela(dem[k])}</div>`).join('')}`;
+    ${tem.map(([k]) => `<div class="tab-panel" role="tabpanel" id="${id}-${k}" aria-labelledby="${id}-t-${k}"${k === sel ? '' : ' hidden'}>${tabela(dem[k], k)}</div>`).join('')}`;
 }
+document.addEventListener('close', (e) => { if (e.target.id === 'gaveta-ficha') e.target.querySelectorAll('table[data-cells]').forEach((t) => Grin.clearCells(t)); }, true); // ficha fechada: as teclas voltam à página
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-dem]'); if (t) UI.demAba[t.dataset.demDe] = t.dataset.dem; });
 // abas do Excel com as demonstrações de uma empresa (CVM e ANS)
 function abasDemonstracoes(dem, id) {
@@ -6473,8 +6788,9 @@ function abrirFicha() {
   d.innerHTML = htmlFicha(f, UI.cnpj.fonte);
   if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
   if (!d.open) { d.showModal(); d.querySelector('.drawer-body').scrollTop = 0; } else d.querySelector('.drawer-body').scrollTop = y;
+  if (window.Grin && Grin.setupCells) Grin.setupCells(d);
   if (d.querySelector('.tabs')) window.dispatchEvent(new Event('resize')); // o indicador das abas das demonstrações
-  if ((!f.extras || f.extras.diarios === undefined || f.extras.grupo === undefined) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 e da 0.13.0 não têm os diários e o grupo
+  if ((!f.extras || f.extras.diarios === undefined || (f.extras.grupo === undefined && !f.extras.erroGrupo)) && !UI.cnpj.buscandoExtras) completarFicha(); // fichas salvas antes da 0.12.0 e da 0.13.0 não têm os diários e o grupo
 }
 // "Situação geral": a cor que junta as fontes, a mais grave entre Receita, situação especial, nome e CVM (o campo guardado continua "Situação")
 const AJUDA_SITUACAO = (badge) => `<dt>Situação geral</dt><dd>${badge}</dd>`;
@@ -6557,10 +6873,23 @@ function htmlLista() {
     </div>
     ${htmlTabelaLista()}`;
 }
-const htmlTabelaLista = () => `<div class="lista-tabela${UI.surgir ? ' surge' : ''}"><div class="table-wrap"><table class="table">
-      <thead><tr>${colunasTabela().map((c) => `<th scope="col">${c.t}</th>`).join('')}</tr></thead>
+const htmlTabelaLista = () => `<div class="lista-tabela${UI.surgir ? ' surge' : ''}"><div class="table-wrap"><table class="table" data-cells="lista" data-cells-status="#lista-cel">
+      <thead><tr>${colunasTabela().map((c) => `<th scope="col" data-key="${c.t}"${numerica(c) ? ' class="numeric"' : ''}>${c.t}</th>`).join('')}</tr></thead>
       <tbody>${UI.lista.itens.map((x, i) => linhaLista(x, i)).join('')}</tbody>
-    </table></div></div>`;
+    </table></div><p class="cel-pe"><span id="lista-cel" class="table-status" aria-live="polite"></span></p></div>`;
+/* Células marcadas como numa planilha (Grin, table[data-cells]): a tabela da lista e as demonstrações da ficha. As colunas em
+   reais e as contagens levam o número cru em data-value, para a cópia e para a soma; as outras copiam o texto da célula. */
+const numerica = (c) => c.tipo === 'rs' || c.tipo === 'int';
+let celVista = null; // a lista e as colunas da última marca: com outra lista ou outras colunas, a marca some
+function prepararCelulas() {
+  const t = document.querySelector('table[data-cells="lista"]'); if (!t || !window.Grin || !Grin.setupCells) return;
+  const cols = colunasTabela().map((c) => c.t).join('|');
+  if (celVista && celVista.itens === UI.lista.itens && celVista.cols === cols) Grin.setupCells(t.parentElement); else Grin.clearCells(t);
+  celVista = { itens: UI.lista.itens, cols };
+}
+const abreDaLista = (t, row) => t.querySelector(`tbody tr[data-row="${row}"] [data-acao="abrir-item"]`);
+document.addEventListener('grin:cellmenu', (e) => { const b = e.target.dataset.cells === 'lista' && abreDaLista(e.target, e.detail.row); if (b) e.detail.items.push({ label: 'Abrir ficha', icon: 'eye', onSelect: () => b.click() }); });
+document.addEventListener('grin:cellopen', (e) => { const b = e.target.dataset.cells === 'lista' && abreDaLista(e.target, e.detail.row); if (b) b.click(); }); // clique duplo ou Enter
 const contaLista = (L) => ({ feitos: L.itens.filter((x) => x.estado === 'ok' || x.estado === 'erro').length, erros: L.itens.filter((x) => x.estado === 'erro' && !x.naoEncontrado).length, nao: L.itens.filter((x) => x.naoEncontrado).length });
 const pctLista = (L, feitos) => Math.round((feitos / L.itens.length) * 100);
 const estadoLista = (L, feitos) => (L.rodando ? 'Buscando' : feitos < L.itens.length ? 'Parado' : 'Concluído');
@@ -6580,9 +6909,10 @@ function linhaLista(x, i, muda = false) {
   const f = x.ficha, cols = colunasTabela();
   const estado = x.estado === 'buscando' ? '<span class="badge">Buscando</span>' : x.estado === 'fila' ? '<span class="badge">Na fila</span>'
     : x.naoEncontrado ? `<span class="badge"><i data-icon="search"></i>Não encontrado</span>` : `<span class="badge crit"><i data-icon="alert-circle"></i>Erro</span> <span class="text-secondary">${esc(x.erro || '')}</span>`;
-  return `<tr data-linha="${i}"${x.estado === 'buscando' ? ' aria-busy="true"' : ''}>${cols.map((c, k) => {
+  return `<tr data-linha="${i}" data-row="${i}"${x.estado === 'buscando' ? ' aria-busy="true"' : ''}>${cols.map((c, k) => {
     const html = f ? c.h(f, x, i, muda) : k === 0 ? c.h(f, x, i) : k === 1 ? `<span class="${muda ? 'surge' : ''}">${estado}</span>` : '';
-    return `<td${c.q ? ' class="quebra"' : ''}>${html}</td>`;
+    const v = f && numerica(c) ? c.v(f, x) : '';
+    return `<td${c.q ? ' class="quebra"' : numerica(c) ? ` class="numeric" data-value="${esc(String(v ?? ''))}"` : ''}>${html}</td>`;
   }).join('')}</tr>`;
 }
 // Durante a busca só muda o que mudou: a linha, a barra (que anda com a transição do Grin) e o resumo.
@@ -6599,6 +6929,7 @@ function atualizarLista(i) {
   if (window.Grin && Grin.updateValue) Grin.updateValue(est, txt); else est.textContent = txt;
   $('#lista-resumo').innerHTML = htmlResumoLista(L);
   if (window.Grin && Grin.paintIcons) { Grin.paintIcons($('#lista-resumo')); Grin.paintIcons(document.querySelector(`tr[data-linha="${i}"]`)); }
+  prepararCelulas(); // a linha nova entra sem a marca
 }
 // o texto da entrada em uso: o do arquivo lido ou o digitado
 const textoLista = () => (UI.entrada === 'arquivo' ? UI.lista.arquivoTexto : UI.lista.texto);
@@ -6756,6 +7087,7 @@ function telaAjuda() {
     <article class="prose">
       ${h2('visao')}<p>O Webb reúne ferramentas para levantar dados de empresas: consulta de cadastros públicos por documento, leitura de perfis do LinkedIn e buscas do Google para achar demonstrações financeiras. Os resultados ficam salvos no navegador e saem em Excel ou JSON.</p>
       ${h2('empresas')}<p>Ficha de uma empresa pelo documento do país: CNPJ (Brasil), CUIT (Argentina), NIT (Colômbia), RUT (Chile), RFC (México) e RUC (Peru). A ficha junta o cadastro, o segmento e o subsegmento pela atividade principal, a situação, a receita, as dívidas, as sanções e o grupo econômico, de APIs e bases públicas. Aceita também uma lista de CNPJs.</p>
+      <p>Na tabela da lista e nas demonstrações financeiras da ficha, as células se marcam como numa planilha: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o título, a coluna inteira. Ctrl+C (⌘C no Mac) copia as células para colar no Excel, com os valores em reais, sem arredondar; numa coluna de números, aparecem a soma e a média. O botão direito abre um menu com a cópia e, na lista, a ficha da empresa.</p>
       ${h2('scraper')}<p>Lê perfis do LinkedIn pela extensão Webb · LinkedIn ou pelo PDF do perfil (Mais › Salvar em PDF), lido no navegador.</p>
       ${h2('dorks')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link da busca.</p>
       ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. Os salvos ficam no armazenamento local do navegador.</p>
@@ -7007,7 +7339,7 @@ document.addEventListener('change', (ev) => {
     else UI.grupos[ev.target.checked ? 'add' : 'delete'](ev.target.dataset.grupo);
     gravarGrupos(); pintarGrupos();
     const t = document.querySelector('#painel-lista .lista-tabela');
-    if (t && UI.lista.itens.length) { t.outerHTML = htmlTabelaLista(); Grin.paintIcons($('#painel-lista .lista-tabela')); }
+    if (t && UI.lista.itens.length) { t.outerHTML = htmlTabelaLista(); Grin.paintIcons($('#painel-lista .lista-tabela')); prepararCelulas(); }
     if ($('#gaveta-ficha').open) abrirFicha();
   }
 });
