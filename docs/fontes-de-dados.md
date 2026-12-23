@@ -13,7 +13,7 @@ O que não foi testado vem das fontes citadas e pode ter mudado.
 ## Como ler
 
 - **No navegador**: o `index.html` do Webb lê direto (a resposta traz `Access-Control-Allow-Origin`).
-- **Precisa de servidor**: o navegador é bloqueado (sem CORS) ou a fonte é um arquivo grande. Há dois caminhos: gerar um arquivo no repositório com um script (como `tools/situacao-cvm.cjs`, rodado à mão) ou criar um servidor pequeno. As duas coisas só com o acordo do dono do produto, e nenhuma automação sem perguntar.
+- **Precisa de servidor**: o navegador é bloqueado (sem CORS) ou a fonte é um arquivo grande. Há dois caminhos: gerar um arquivo no repositório com um script (como `tools/situacao-cvm.cjs`, que roda na tarefa semanal e também à mão) ou criar um servidor pequeno. As duas coisas só com o acordo do dono do produto, e nenhuma automação sem perguntar.
 - **Chave grátis**: pede cadastro (e-mail) e uma chave, sem custo. Para usar no navegador, cada pessoa digita a própria chave, que fica guardada no navegador dela.
 
 ## Brasil
@@ -148,7 +148,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 | 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
 | 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
 | 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile (`tools/padron-pe.cjs`), só empresas sem baixa | Feito na 0.29.0; desde a 0.29.1, na branch `padron-pe` (gzip, ~30 MB, sem histórico), atualizada no dia 1 de cada mês |
-| 17. Uruguai: RUT no seletor de país, GLEIF pelo RUT, RUPE e DEI em arquivo no repositório, compras da ARCE (proposta na seção Uruguai do Plano) | Uruguai | Pesquisa de 18/12/2026; antes, aprofundar a pesquisa (lista na mesma seção) | Pendente |
+| 6 | 17. Uruguai: RUT no seletor de país, GLEIF pelo RUT, RUPE e DEI em arquivo no repositório, compras da ARCE (proposta na seção Uruguai do Plano) | Uruguai | Pesquisa de 18/12/2026; antes, aprofundar a pesquisa (lista na mesma seção) | Pendente |
 
 **Secundário, para depois** (decisão do dono do produto em 05/12/2026: dívidas e riscos não são prioridade agora):
 
@@ -159,7 +159,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 
 Outras pendências:
 - **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).
-- **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central responde erro 500 desde 05/12/2026; a tarefa semanal tenta de novo toda segunda e avisa por e-mail enquanto falhar.
+- **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central respondeu erro 500 em 05/12/2026; desde 07/12/2026 a tarefa semanal gera `dados/receitas-ifdata.json`. Se o serviço voltar a falhar, o arquivo fica como estava e a tarefa avisa por e-mail.
 - **Listas de CUIT, NIT, RUT, RFC e RUC:** hoje só um documento por vez; a lista existe só para CNPJ.
 - **Dork Builder em outros países:** termos e reguladores por país em `PAISES`.
 - **LinkedIn (Scraper).** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:
@@ -198,7 +198,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 ### Com chave grátis (cada pessoa digita a sua)
 
-8. **Feito na 0.17.0, sem chave (arquivos de download livre). Portal da Transparência:** um selo de riscos na ficha (CEIS, CNEP, CEPIM, CEAF, acordo de leniência) e os contratos federais.
+8. **Feito na 0.17.0, sem chave (arquivos de download livre). Portal da Transparência:** o cartão Sanções na ficha, com CEIS, CNEP, CEPIM e acordos de leniência. Ficaram de fora o CEAF e os contratos federais (os contratos estão em Outras pendências).
 9. **Feito na 0.18.0, sem chave: Chile pela nómina do SII e México pelas listas do SAT. Com chave, para depois:** **Chile (CMF, Mercado Público) e México (DENUE):** cadastro, porte e compras públicas.
 10. **Buscador com API (Serper ou SerpApi)** para rodar os dorks dentro do Webb e mostrar os resultados, em vez de só abrir o Google.
 
@@ -208,7 +208,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 12. **Dívida ativa da União (PGFN):** valor devido por CNPJ, por trimestre.
 13. **Feito na 0.26.0. Demonstrações completas da CVM** (balanço, DRE e fluxo de caixa, 3 anos e o último trimestre) e **empregados do FRE**.
 14. **Saúde e seguros:** ANS (operadoras, feito na 0.27.0) e SUSEP (seguradoras, feito na 0.28.0; o CNPJ vem da API de dados cadastrais da SUSEP, `dados.susep.gov.br/olinda`).
-15. **Listas de risco:** trabalho escravo, embargos do IBAMA e, no México, a lista 69-B do SAT.
+15. **Listas de risco:** trabalho escravo e embargos do IBAMA (a lista 69-B do SAT foi feita na 0.18.0).
 16. **Feito na 0.29.0. Peru:** padrón de RUC da SUNAT, compilado em blocos gzip numa branch própria sem histórico, atualizada uma vez por mês.
 
 ### Uruguai (pesquisa de 18/12/2026): pendente

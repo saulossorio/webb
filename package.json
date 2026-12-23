@@ -1,8 +1,8 @@
 {
   "name": "webb",
-  "version": "0.37.0",
+  "version": "0.37.1",
   "private": true,
-  "description": "Scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras, num único arquivo HTML.",
+  "description": "Webb: ferramentas para levantar dados de empresas, num único arquivo HTML.",
   "scripts": {
     "test": "node tools/check-tone.cjs index.html && node tests/motor.test.cjs"
   }

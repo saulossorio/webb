@@ -58,12 +58,20 @@ const iso = (l) => l.flatMap((v) => [...String(v || '').matchAll(/(\d{2})\/(\d{2
   if (!Object.keys(empresas).length) { console.error('Nenhuma lista lida: os arquivos não foram alterados.'); process.exit(1); }
   const blocos = {};
   for (const [rfc, e] of Object.entries(empresas)) (blocos[rfc.slice(0, 2)] = blocos[rfc.slice(0, 2)] || {})[rfc] = e;
-  fs.rmSync(saida, { recursive: true, force: true });
+  // a data só muda quando algum bloco muda: grava só os blocos diferentes e apaga os que sumiram (como demonstracoes-cvm.cjs),
+  // assim a tarefa semanal não grava nada à toa
   fs.mkdirSync(saida, { recursive: true });
   const nomeBloco = (b) => b.replace(/[^A-Z0-9]/g, (c) => '_' + c.charCodeAt(0)); // "&" e "Ñ" viram nomes de arquivo seguros
-  for (const [b, emp] of Object.entries(blocos)) fs.writeFileSync(path.join(saida, nomeBloco(b) + '.json'), JSON.stringify(emp));
   let antes = null; try { antes = JSON.parse(fs.readFileSync(path.join(saida, 'info.json'), 'utf8')); } catch (e) { /* primeira vez */ }
-  fs.writeFileSync(path.join(saida, 'info.json'), JSON.stringify({ atualizado: new Date().toISOString().slice(0, 10), fonte: BASE, listas: fontes, empresas: Object.keys(empresas).length }) + '\n');
+  const nomes = new Set(Object.keys(blocos).map((b) => nomeBloco(b) + '.json'));
+  let mudou = !antes || JSON.stringify(antes.listas) !== JSON.stringify(fontes);
+  for (const [b, emp] of Object.entries(blocos)) {
+    const arq = path.join(saida, nomeBloco(b) + '.json'), novo = JSON.stringify(emp);
+    let velho = ''; try { velho = fs.readFileSync(arq, 'utf8'); } catch (e) { /* bloco novo */ }
+    if (velho !== novo) { fs.writeFileSync(arq, novo); mudou = true; }
+  }
+  for (const f of fs.readdirSync(saida)) if (f !== 'info.json' && f.endsWith('.json') && !nomes.has(f)) { fs.rmSync(path.join(saida, f)); mudou = true; }
+  fs.writeFileSync(path.join(saida, 'info.json'), JSON.stringify({ atualizado: !mudou && antes ? antes.atualizado : new Date().toISOString().slice(0, 10), fonte: BASE, listas: fontes, empresas: Object.keys(empresas).length }) + '\n');
   console.log('gravado:', Object.keys(empresas).length, 'empresas em', Object.keys(blocos).length, 'blocos');
   if (falhas) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });

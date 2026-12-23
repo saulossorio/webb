@@ -2,6 +2,22 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.37.1] - 2026-12-23
+
+### Corrigido
+- Barra lateral: a troca de tela não repete mais a entrada dos nomes dos itens. O menu é redesenhado no lugar, como no Laika e no Vezen, e com a barra recolhida as dicas dos itens ficam.
+- Limpar cache: perfis salvos do LinkedIn contam como pessoas, não como empresas.
+- Salvar um perfil do LinkedIn mostra "Pessoa salva."
+- Resumo da lista: "1 ativa" e "1 encerrada", no singular.
+- Pessoas salvas: o título e o nome lido pelo leitor de tela são "Pessoas salvas" (antes, "Empresas salvas").
+- Glossário, Central de Deudores: a situação vai de 1 a 6, como no cartão.
+- Ajuda › Extensão do LinkedIn: o selo citado tem a versão ("Extensão 0.3.1 instalada"), como na tela.
+- Ajuda: linha da versão sob o título (Webb e Grin), como no Canis e no Laika.
+- A descrição da página e do pacote não chama o Webb de scraper.
+- `tools/situacao-cvm.cjs` e `tools/listas-sat-mx.cjs` mudam a data de atualização só quando os dados mudam, como as outras fontes; antes, toda tarefa semanal gravava a data nova.
+- Saiu código sem uso (a assinatura antiga e duas ações de baixar salvos) e um espaçamento fixo em px em Ajuda › Sobre, igual ao do `.row` do Grin.
+- Documentação alinhada ao código: rotas, nomes de funções, abas Empresa e Lista, grupos de dados, formato dos salvos, busca que não tenta as reservas depois de um 404 e o bloco de segmentos (`AGENTS.md`); IF.data, sanções, lista 69-B e tabela do plano (`docs/fontes-de-dados.md`).
+
 ## [0.37.0] - 2026-12-20
 
 ### Adicionado

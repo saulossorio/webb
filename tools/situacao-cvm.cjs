@@ -29,7 +29,11 @@ const NORMAL = ['FASE OPERACIONAL', 'FASE PRÉ-OPERACIONAL', ''];
     const raiz = cnpj.slice(0, 8), atual = empresas[raiz];
     if (!atual || (c[C.desde] || '') > atual[1]) empresas[raiz] = [emissor, c[C.desde] || '', (c[C.nome] || '').trim()];
   }
-  const saida = { fonte: URL_CVM, atualizado: new Date().toISOString().slice(0, 10), formato: 'raiz do CNPJ (8 dígitos): [situação do emissor, desde (aaaa-mm-dd), razão social na CVM]', empresas };
-  fs.writeFileSync(path.join(__dirname, '..', 'dados', 'situacao-cvm.json'), JSON.stringify(saida) + '\n');
+  // a data só muda quando as companhias mudam: assim a tarefa semanal não grava nada à toa
+  const arq = path.join(__dirname, '..', 'dados', 'situacao-cvm.json');
+  let antes = null; try { antes = JSON.parse(fs.readFileSync(arq, 'utf8')); } catch (e) { /* primeira vez */ }
+  const igual = antes && JSON.stringify(antes.empresas) === JSON.stringify(empresas);
+  const saida = { fonte: URL_CVM, atualizado: igual ? antes.atualizado : new Date().toISOString().slice(0, 10), formato: 'raiz do CNPJ (8 dígitos): [situação do emissor, desde (aaaa-mm-dd), razão social na CVM]', empresas };
+  fs.writeFileSync(arq, JSON.stringify(saida) + '\n');
   console.log(`${Object.keys(empresas).length} companhias fora da fase operacional normal`);
 })().catch((e) => { console.error(e.message); process.exit(1); });

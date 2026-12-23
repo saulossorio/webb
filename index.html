@@ -7,7 +7,7 @@
 <meta name="author" content="Saúl Ossorio">
 <title>Webb</title>
 <meta name="grin-storage" content="webb.* idb:webb">
-<meta name="description" content="Webb: scraper de dados de empresas e construtor de dorks para achar demonstrações financeiras.">
+<meta name="description" content="Webb: ferramentas para levantar dados de empresas, num único arquivo HTML.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
 <!-- Grin 3.35, copiado de https://github.com/saulossorio/grin/releases/tag/v3.35 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
@@ -4473,7 +4473,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 .salvos .secao-titulo { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
 .lista-tabela td.quebra, .ficha td.quebra { white-space: normal; padding-block: var(--space-2); min-width: 200px; }
 /* os itens da barra são desenhados dentro do #nav; com display: contents eles ficam filhos diretos da .sidebar do
-   Grin, como no Canis: o mesmo espaço de 2 px entre itens e as margens do título .nav-heading (Salvos) */
+   Grin, como no Canis: o mesmo espaço de 2 px entre itens e as margens do título .nav-heading (Salvo) */
 #nav { display: contents; }
 </style>
 </head>
@@ -4593,7 +4593,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.37.0';
+const VERSAO_APP = '0.37.1';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5598,12 +5598,13 @@ const BANCO = {
 };
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 async function salvar(consulta) {
-  try { await BANCO.gravar(consulta); UI.salvos = null; lerSalvos(); aviso(consulta.tipo === 'lista' ? 'Lista salva.' : 'Empresa salva.'); return true; }
+  try { await BANCO.gravar(consulta); UI.salvos = null; lerSalvos(); aviso(consulta.tipo === 'lista' ? 'Lista salva.' : (DOCS[consulta.tipo] || {}).pessoa ? 'Pessoa salva.' : 'Empresa salva.'); return true; }
   catch (e) { aviso('Não foi possível salvar: o navegador bloqueou o armazenamento.', 'warn'); return false; }
 }
 
 /* Arquivos de dados do Webb (pasta dados/), gerados toda segunda pela tarefa do GitHub (.github/workflows/dados.yml):
-   situação na CVM, receita das companhias abertas (CVM) e dos bancos (Banco Central). Cada um é lido uma vez.
+   situação na CVM, receitas e demonstrações das companhias abertas (CVM), operadoras de saúde (ANS), seguradoras (SUSEP),
+   bancos (Banco Central), sanções (CGU), Chile (SII) e México (SAT); o Peru fica na branch padron-pe. Cada um é lido uma vez.
    Aberto como arquivo local, o Webb lê os arquivos publicados no GitHub Pages. */
 const DADOS = {};
 // Peru: os blocos ficam na branch padron-pe (sem histórico, substituída a cada mês), comprimidos com gzip, e são lidos
@@ -5778,7 +5779,7 @@ const GLOSSARIO = [
   { id: 'querido-diario', t: 'Querido Diário', c: 'org', s: 'https://queridodiario.ok.org.br/pesquisa', d: 'Projeto da Open Knowledge Brasil que reúne e deixa pesquisar os diários oficiais de municípios.' },
   { id: 'registro-br', t: 'Registro.br', c: 'org', s: 'https://registro.br', d: 'Registro dos domínios .br. Diz a quem pertence um site terminado em .br.' },
   { id: 'bcra', t: 'BCRA', n: 'Banco Central de la República Argentina', c: 'org', s: 'https://www.bcra.gob.ar/BCRAyVos/Situacion_Crediticia.asp', d: 'Banco central da Argentina. Mantém a Central de Deudores, com a dívida de cada empresa em cada banco.' },
-  { id: 'central-deudores', t: 'Central de Deudores', c: 'org', s: 'https://www.bcra.gob.ar/BCRAyVos/Situacion_Crediticia.asp', d: 'Cadastro do BCRA com as dívidas de pessoas e empresas no sistema financeiro argentino, a situação de cada uma (1 normal a 5 irrecuperável) e os cheques recusados.' },
+  { id: 'central-deudores', t: 'Central de Deudores', c: 'org', s: 'https://www.bcra.gob.ar/BCRAyVos/Situacion_Crediticia.asp', d: 'Cadastro do BCRA com as dívidas de pessoas e empresas no sistema financeiro argentino, a situação de cada uma (de 1, normal, a 6, irrecuperável por disposição técnica) e os cheques recusados.' },
   { id: 'sii', t: 'SII', n: 'Servicio de Impuestos Internos', c: 'org', s: 'https://www.sii.cl/sobre_el_sii/nominapersonasjuridicas.html', d: 'Órgão de impostos do Chile. Publica a nómina de empresas com porte por vendas, trabalhadores e atividade.' },
   { id: 'rues', t: 'RUES', n: 'Registro Único Empresarial y Social', c: 'org', s: 'https://www.datos.gov.co/Comercio-Industria-y-Turismo/Personas-Naturales-Personas-Jur-dicas-y-Entidades-/c82u-588k', d: 'Registro mercantil da Colômbia, mantido pelas câmaras de comércio: matrícula, estado e atividade das empresas.' },
   { id: 'supersociedades', t: 'Supersociedades', n: 'Superintendencia de Sociedades', c: 'org', d: 'Órgão que fiscaliza as sociedades comerciais da Colômbia e publica as demonstrações financeiras que elas entregam.' },
@@ -6000,7 +6001,7 @@ const TELAS = {
   '#/ajuda/extensao': telaAjudaExtensao,
   '#/ajuda/glossario': telaGlossario,
 };
-// endereços antigos: #/salvos (até a 0.4.2) e #/scraper... (até a 0.18.1, quando a seção se chamava Scraper)
+// endereços antigos: #/salvos (até a 0.4.1) e #/scraper... (até a 0.18.1, quando a seção se chamava Scraper)
 function rotaAtual() {
   let h = location.hash;
   if (TELAS[h]) return h;
@@ -6018,14 +6019,42 @@ const NAV_SALVOS = [
   { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas', tipo: 'cnpj' },
   { rota: '#/salvos/listas', icone: 'list', rotulo: 'Listas', tipo: 'lista' },
 ];
+/* Redesenho da barra no lugar, o mesmo método do Laika e do Vezen: compara o HTML novo com o que está na tela e muda só
+   atributos, textos e os itens que entram ou saem. Trocar o innerHTML a cada troca de tela recriava todos os nomes, e
+   cada um repetia a entrada do Grin (grin-fade). Os ícones já vêm em SVG (Grin.icon), iguais aos da tela. A dica e o
+   nome que o sidebar.js do Grin põe nos itens da barra recolhida ficam. */
+const chaveNav = (n) => (n.nodeType === 1 ? n.nodeName + '#' + (n.getAttribute('href') || n.getAttribute('class') || '') : String(n.nodeType));
+function morfarNav(a, b) {
+  let na = a.firstChild;
+  for (const nb of [...b.childNodes]) {
+    if (na && chaveNav(na) !== chaveNav(nb)) {
+      let x = na.nextSibling; while (x && chaveNav(x) !== chaveNav(nb)) x = x.nextSibling;
+      if (x) { a.insertBefore(x, na); na = x; } else { a.insertBefore(nb.cloneNode(true), na); continue; }
+    }
+    if (!na) { a.appendChild(nb.cloneNode(true)); continue; }
+    if (nb.nodeType === 1) {
+      const doGrin = na.hasAttribute('data-tooltip') && !nb.hasAttribute('data-tooltip');
+      for (const { name } of [...na.attributes]) if (!nb.hasAttribute(name) && !(doGrin && (name === 'data-tooltip' || name === 'aria-label'))) na.removeAttribute(name);
+      for (const { name, value } of [...nb.attributes]) if (na.getAttribute(name) !== value) na.setAttribute(name, value);
+      morfarNav(na, nb);
+    } else if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue;
+    na = na.nextSibling;
+  }
+  while (na) { const x = na.nextSibling; a.removeChild(na); na = x; }
+}
 function renderNav() {
   const r = rotaAtual();
-  const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => doTipo(s, n.tipo)).length || ''}</span>` : ''}</a>`;
-  const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve"><i data-icon="${n.icone}"></i><span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
+  const ic = (nome) => (window.Grin && Grin.icon ? Grin.icon(nome) : `<i data-icon="${nome}"></i>`);
+  const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}>${ic(n.icone)}<span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => doTipo(s, n.tipo)).length || ''}</span>` : ''}</a>`;
+  const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve">${ic(n.icone)}<span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
   const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos')))).join('')
     + `<span class="nav-heading">Salvo</span>${NAV_SALVOS.map((x) => item(x, r === x.rota)).join('')}`;
   const aj = $('#nav-ajuda'); if (aj) { if (r.startsWith('#/ajuda')) aj.setAttribute('aria-current', 'page'); else aj.removeAttribute('aria-current'); } // Ajuda: último item do rodapé (Grin 3.27)
-  if ($('#nav').dataset.html !== html) { $('#nav').innerHTML = html; $('#nav').dataset.html = html; if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#nav')); }
+  const nav = $('#nav');
+  if (nav.dataset.html === html) return;
+  if (nav.dataset.html === undefined) nav.innerHTML = html; else { const t = document.createElement('template'); t.innerHTML = html; morfarNav(nav, t.content); }
+  nav.dataset.html = html;
+  if (window.Grin && Grin.paintIcons) Grin.paintIcons(nav);
 }
 function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
@@ -6038,10 +6067,10 @@ function render() {
   // o indicador das abas do Grin é posto no resize (placeAll); a aba nova desenhada precisa dele
   if (document.querySelector('.tabs')) window.dispatchEvent(new Event('resize'));
 }
-function cabecalho({ trilha, titulo, desc, acoes = '', abas = '' }) {
+function cabecalho({ trilha, titulo, meta, desc, acoes = '', abas = '' }) {
   return `<div class="page-header">
     ${trilha ? `<nav class="breadcrumb" aria-label="Trilha de navegação">${trilha}</nav>` : ''}
-    <div class="page-title-row"><div><div class="page-title"><h1>${titulo}</h1></div>${desc ? `<p class="page-description">${desc}</p>` : ''}</div>${acoes ? `<div class="toolbar">${acoes}</div>` : ''}</div>
+    <div class="page-title-row"><div><div class="page-title"><h1>${titulo}</h1></div>${meta ? `<div class="page-meta">${meta}</div>` : ''}${desc ? `<p class="page-description">${desc}</p>` : ''}</div>${acoes ? `<div class="toolbar">${acoes}</div>` : ''}</div>
     ${abas}
   </div>`;
 }
@@ -6534,7 +6563,7 @@ function telaAjudaExtensao() {
         <li>Abrir a página de extensões: chrome://extensions no Chrome, arc://extensions no Arc, edge://extensions no Edge, brave://extensions no Brave.</li>
         <li>Ligar o Modo do desenvolvedor, no canto superior direito.</li>
         <li>Clicar em Carregar sem compactação e escolher a pasta webb-linkedin.</li>
-        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão instalada".</li>
+        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão ${EXT_ATUAL} instalada".</li>
       </ol>
       <h3 class="ajuda-sub">Safari (Mac)</h3>
       <p>No Safari, a extensão fora da App Store entra como extensão temporária: o Safari a tira ao ser fechado ou depois de 24 horas, e aí é preciso repetir os passos 3 a 6.</p>
@@ -6544,7 +6573,7 @@ function telaAjudaExtensao() {
         <li>Safari > Ajustes > Desenvolvedor: ligar Permitir extensões sem assinatura (o Safari desliga de novo ao ser fechado).</li>
         <li>Safari > Ajustes > Desenvolvedor: clicar em Adicionar extensão temporária e escolher a pasta webb-linkedin.</li>
         <li>Safari > Ajustes > Extensões > Webb · LinkedIn: em Permissões, permitir sempre em linkedin.com e em saulossorio.github.io. Para o ícone na barra: Safari > Ajustes > Extensões, ou Ajustar barra de ferramentas.</li>
-        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão instalada".</li>
+        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão ${EXT_ATUAL} instalada".</li>
       </ol>
       <h3 class="ajuda-sub">Atualizar ou reinstalar</h3>
       <p>Uma página não pode instalar extensões: a troca é feita no navegador. Quando sai versão nova, Scraper > LinkedIn avisa e oferece o arquivo.</p>
@@ -6664,7 +6693,7 @@ function htmlDemonstracoes(dem, id) {
 }
 document.addEventListener('close', (e) => { if (e.target.id === 'gaveta-ficha') e.target.querySelectorAll('table[data-cells]').forEach((t) => Grin.clearCells(t)); }, true); // ficha fechada: as teclas voltam à página
 document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-dem]'); if (t) UI.demAba[t.dataset.demDe] = t.dataset.dem; });
-// abas do Excel com as demonstrações de uma empresa (CVM e ANS)
+// abas do Excel com as demonstrações de uma empresa (CVM, ANS e SUSEP)
 function abasDemonstracoes(dem, id) {
   if (!dem || !dem.periodos.length) return [];
   const cols = [{ t: 'Código', l: 10 }, { t: 'Conta', l: 50 }, ...dem.periodos.map((p) => ({ t: `${p.rotulo} (${p.tipo})`, tipo: 'rs', l: 20 }))];
@@ -6837,7 +6866,7 @@ function htmlFicha(f, fonte) {
 
 /* Lista de CNPJs */
 // A aba é só para buscar: a importação num cartão, sem nada embaixo; com uma lista em busca ou aberta, o resultado.
-// As listas salvas ficam na tela Listas salvas (barra lateral, embaixo de APIs).
+// As listas salvas ficam na tela Listas salvas (grupo Salvo, no fim da barra lateral).
 function htmlLista() {
   const L = UI.lista;
   if (!L.itens.length) {
@@ -6897,9 +6926,9 @@ function htmlResumoLista(L) {
   const { erros, nao } = contaLista(L);
   const conta = { ok: 0, warn: 0, crit: 0 };
   L.itens.forEach((x) => { if (x.ficha) conta[x.ficha.situacao.tom]++; });
-  return `<span class="badge ok"><i data-icon="check-circle"></i>${conta.ok} ativas</span>
+  return `<span class="badge ok"><i data-icon="check-circle"></i>${plural(conta.ok, 'ativa', 'ativas')}</span>
     ${conta.warn ? `<span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>` : ''}
-    ${conta.crit ? `<span class="badge crit"><i data-icon="alert-circle"></i>${conta.crit} encerradas</span>` : ''}
+    ${conta.crit ? `<span class="badge crit"><i data-icon="alert-circle"></i>${plural(conta.crit, 'encerrada', 'encerradas')}</span>` : ''}
     ${nao ? `<span class="badge"><i data-icon="search"></i>${plural(nao, 'não encontrado', 'não encontrados')}</span>` : ''}
     ${erros ? `<span class="badge crit"><i data-icon="alert-circle"></i>${plural(erros, 'erro', 'erros')}</span>` : ''}`;
 }
@@ -6983,10 +7012,11 @@ const jsonItens = (itens) => JSON.stringify(itens.map((x) => ({ cnpj: x.cnpj, fo
 const dataArquivo = () => new Date().toISOString().slice(0, 10);
 
 /* Salvos */
-// Consultas salvas ficam na própria tela do CNPJ, como as empresas e listas do Vezen: as fichas na aba Empresa, as listas na aba Lista
+// Os salvos ficam nas telas do grupo Salvo (Pessoas, Empresas e Listas), nunca na tela de busca
 // Limpar cache (Grin 3.24) apaga tudo o que o Webb guarda; antes, o diálogo do Grin lista as empresas e listas salvas
 document.addEventListener('grin:clear-cache-check', (e) => {
-  const l = UI.salvos || [], nL = l.filter((x) => x.tipo === 'lista').length, nE = l.length - nL;
+  const l = UI.salvos || [], nL = l.filter((x) => x.tipo === 'lista').length, nP = l.filter((x) => x.tipo === 'li').length, nE = l.filter((x) => doTipo(x, 'cnpj')).length;
+  if (nP) e.detail.saved.push(nP === 1 ? '1 pessoa' : nP + ' pessoas');
   if (nE) e.detail.saved.push(nE === 1 ? '1 empresa' : nE + ' empresas');
   if (nL) e.detail.saved.push(nL === 1 ? '1 lista' : nL + ' listas');
 });
@@ -7045,7 +7075,7 @@ function htmlSalvos(tipo, semTitulo = false) {
       <td><div class="row">${botaoBaixar(s.id, { xs: true })}<button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
     </tr>`;
   }).join('');
-  return `<section class="salvos"${semTitulo ? ` aria-label="${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'}"` : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${tipo === 'lista' ? 'Listas salvas' : 'Empresas salvas'} <span class="nav-count">${l.length}</span></h2>`}
+  return `<section class="salvos"${semTitulo ? ` aria-label="${SALVOS[tipo].titulo}"` : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${SALVOS[tipo].titulo} <span class="nav-count">${l.length}</span></h2>`}
     <div class="lista-tabela"><div class="table-wrap"><table class="table">
     <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : tipo === 'li' ? 'Perfil' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : tipo === 'li' ? 'Endereço' : 'Documento'}</th><th scope="col">${tipo === 'li' ? 'Leitura' : 'Situação'}</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
     <tbody>${linhas}</tbody></table></div></div></section>`;
@@ -7082,7 +7112,7 @@ function telaAjuda() {
   const secs = [['visao', 'Visão geral'], ['empresas', 'APIs › Empresas'], ['scraper', 'Scraper'], ['dorks', 'Dork Builder'], ['salvos', 'Salvos'], ['dados', 'Dados públicos'], ['extensao', 'Extensão do LinkedIn'], ['glossario', 'Glossário'], ['sobre', 'Sobre']];
   const h2 = (id) => `<h2 id="aj-${id}">${secs.find((x) => x[0] === id)[1]}</h2>`;
   const abrir = (rota, rot) => `<p><a class="btn" href="${rota}">${rot}</a></p>`;
-  return cabecalho({ titulo: 'Ajuda' }) + `<div class="page-content"><div class="with-toc toc-start">
+  return cabecalho({ titulo: 'Ajuda', meta: `<span>Webb ${VERSAO_APP}</span><span>Grin ${VERSAO_GRIN}</span>` }) + `<div class="page-content"><div class="with-toc toc-start">
     <nav class="toc" aria-label="Nesta página"><span class="toc-title">Nesta página</span>${secs.map(([id, t]) => `<a href="#/ajuda" data-aj="aj-${id}">${t}</a>`).join('')}</nav>
     <article class="prose">
       ${h2('visao')}<p>O Webb reúne ferramentas para levantar dados de empresas: consulta de cadastros públicos por documento, leitura de perfis do LinkedIn e buscas do Google para achar demonstrações financeiras. Os resultados ficam salvos no navegador e saem em Excel ou JSON.</p>
@@ -7095,7 +7125,7 @@ function telaAjuda() {
       ${h2('extensao')}<p>O que a extensão faz, como instalar e o que ela acessa.</p>${abrir('#/ajuda/extensao', 'Abrir Extensão do LinkedIn')}
       ${h2('glossario')}<p>Siglas e termos usados no Webb.</p>${abrir('#/ajuda/glossario', 'Abrir Glossário')}
       ${h2('sobre')}<p>Webb ${VERSAO_APP}, por Saúl Ossorio. Feito com o <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a>.</p>
-      <p class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i>Código e documentação</a><button type="button" class="btn" data-clear-cache><i data-icon="brush-cleaning"></i>Limpar cache</button></p>
+      <p class="row"><a class="btn" href="https://github.com/saulossorio/webb" target="_blank" rel="noopener"><i data-icon="book"></i>Código e documentação</a><button type="button" class="btn" data-clear-cache><i data-icon="brush-cleaning"></i>Limpar cache</button></p>
     </article></div></div>`;
 }
 // índice da Ajuda: marca a seção lida, como o toc.js do Grin (que só age nos índices da carga da página); o clique rola sem mudar a rota
@@ -7218,7 +7248,7 @@ async function baixarSalvo(id, tipo) {
 }
 const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
 
-// Limpar cache: o do Grin (3.19+), pelo .menu-item[data-clear-cache] no menu Ajuda
+// Limpar cache: o do Grin (3.19+), pelo botão [data-clear-cache] em Ajuda › Sobre
 const ACOES = {
   modo: (el) => { UI.modo = el.dataset.modo; },
   'copiar-comandos': () => copiar($('.ajuda-cmd code').textContent, 'Comandos copiados.'),
@@ -7303,8 +7333,6 @@ const ACOES = {
     }
     if (location.hash === '#/apis/empresas/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/apis/empresas/cnpj';
   },
-  'excel-salvo': (el) => baixarSalvo(el.dataset.id, 'excel'),
-  'json-salvo': (el) => baixarSalvo(el.dataset.id, 'json'),
   'apagar-salvo': async (el) => {
     const s = salvoPorId(el.dataset.id); if (!s) return;
     if (!(await confirmar('Excluir?', `“${s.nome}” sai dos salvos deste navegador.`, 'Excluir'))) return;
@@ -7370,7 +7398,6 @@ function iniciar() {
   $('#lat-ver').textContent = VERSAO_APP;
   pintarGrupos();
   lerSalvos();
-  if ($('#assinatura')) $('#assinatura').innerHTML = `<b>Webb ${VERSAO_APP}</b><span>por Saúl Ossorio</span><span>Feito com <a href="https://saulossorio.github.io/grin/" target="_blank" rel="noopener">Grin ${VERSAO_GRIN}</a></span>`;
   render();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar, { once: true }); else iniciar();
