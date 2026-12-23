@@ -20,6 +20,8 @@ Não chame de Scraper o que é consulta a API: o nome fica para o scraping de ve
 
 Faz parte da família do Canis, ao lado do Laika e do Vezen. **As três ferramentas são independentes:** o Webb não consulta arquivos, dados nem código publicado do Vezen ou do Laika. Pode aplicar o mesmo método, com código e arquivos próprios.
 
+A padronização entre as ferramentas da família (o que tem de ser idêntico ao Canis, o que já foi igualado, as inconsistências abertas e como verificar) está no documento 19 do Canis: https://github.com/saulossorio/canis/blob/main/docs/19-familia-de-ferramentas.md (seção 6 para o Webb). Leia antes de mudar algo que o Canis também tem.
+
 Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é o `index.html` da raiz da branch `main`, e o `.nojekyll` faz o GitHub servir os arquivos como estão. **Cada push na `main` atualiza o site em poucos minutos.**
 
 ## Como o `index.html` está organizado
