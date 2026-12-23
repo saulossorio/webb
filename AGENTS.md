@@ -83,6 +83,15 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 
 ## Pendências
 
+- **Revisão de 23/12/2026.** A 0.37.1 está pronta e não publicada: sobe só com o sim do dono do produto, depois de `git pull --rebase` (as Actions sobem commits de dados). Como publicar e a ordem das perguntas: documento 19 do Canis, seção 11 (https://github.com/saulossorio/canis/blob/main/docs/19-familia-de-ferramentas.md). Decisões que faltam:
+  - `consultarCNPJ` para no primeiro 404 e não tenta a Minha Receita nem a OpenCNPJ (desde a 0.7.0; a seção Como funciona já diz isso). Tentar as reservas depois de um 404?
+  - A insígnia de ativas aparece com zero ("0 ativas"), e a 0.25.1 escondia as insígnias zeradas. Esconder?
+  - Baixar › Excel diz "Uma aba por grupo de dados", mas no Brasil a aba Empresas traz todos os grupos em colunas, mais Sócios e Atividades. Texto por país (no Brasil, "Empresas, sócios e atividades em abas")?
+  - Os itens "Próxima sessão" (teste da extensão 0.3.1 no Safari) e "Em pausa a pedido do dono do produto em 05/12/2026", abaixo, podem estar vencidos: o teste aconteceu? O que segue em pausa?
+  - `webb.grupos` salvo antes de existirem os grupos novos (sanções, financeiro, grupo, inscrições, diários) deixa esses grupos desmarcados, e abrir uma lista salva antiga troca a escolha geral pela dela, embora a seção Como funciona diga "todos marcados por padrão". Qual é o comportamento certo?
+  - Levar o Webb ao Grin 3.38 (`node tools/atualizar-grin.cjs 3.38`), junto com o Vezen.
+  - O espaço entre o cabeçalho e o conteúdo é 32 px aqui, o do Grin, e 24 px no Canis, no Laika e no Vezen: decisão da família.
+  - O snippet `<script id="tema">` aplica a densidade compacta quando ela foi salva, mas a compacta já é o padrão desde o Grin 3.0: quem salvou a confortável vê um salto na primeira pintura. A correção vem do Grin (`BACKLOG.md` do Grin, G03) e entra aqui na atualização seguinte.
 - **LinkedIn: extensão Webb · LinkedIn (`extensao/`).** O navegador não deixa o Webb ler o linkedin.com (CORS, `X-Frame-Options`), e o LinkedIn recusa servidores; uma extensão não tem essa trava. Dois caminhos:
   - Endereço colado em Scraper > LinkedIn: a `ponte.js` (só nas páginas do Webb) passa o pedido ao `background.js` (`window.postMessage`: `ping`, `presente`, `pedido`, `resposta`), que lê a página pública sem cookies; `organizarPerfil` organiza o JSON-LD.
   - Perfil aberto no LinkedIn: clique no ícone da extensão (`action`, `activeTab`, `scripting`) lê o que a página mostra (`lerPaginaDoPerfil`: seções pelo id da âncora, linhas em `span[aria-hidden="true"]`, janela de contato se aberta), junta a página pública e entrega ao Webb (`perfil-aberto`), que abre a ficha.
