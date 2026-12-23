@@ -43,7 +43,7 @@ Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados p�
 **Pelo GitHub (sem instalar nada):**
 1. Abrir https://github.com/saulossorio/webb/actions/workflows/dados.yml (é preciso estar logado na conta dona do repositório).
 2. Clicar em **Run workflow** e de novo em **Run workflow** no quadro que abre.
-3. Esperar o círculo ficar verde (uns 2 minutos). O site atualiza alguns minutos depois.
+3. Esperar o círculo ficar verde (uns 4 minutos). O site atualiza alguns minutos depois.
 
 **No computador** (precisa do Node.js 20 ou mais novo, do `unzip` e de uma cópia do repositório com permissão de envio):
 ```sh

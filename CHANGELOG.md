@@ -17,6 +17,7 @@ Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - `tools/situacao-cvm.cjs` e `tools/listas-sat-mx.cjs` mudam a data de atualização só quando os dados mudam, como as outras fontes; antes, toda tarefa semanal gravava a data nova.
 - Saiu código sem uso (a assinatura antiga e duas ações de baixar salvos) e um espaçamento fixo em px em Ajuda › Sobre, igual ao do `.row` do Grin.
 - Documentação alinhada ao código: rotas, nomes de funções, abas Empresa e Lista, grupos de dados, formato dos salvos, busca que não tenta as reservas depois de um 404 e o bloco de segmentos (`AGENTS.md`); IF.data, sanções, lista 69-B e tabela do plano (`docs/fontes-de-dados.md`).
+- Ajuda › Extensão: para ver a versão nova da extensão basta recarregar a página; sai a indicação de Limpar cache, que apaga também os itens salvos. A atualização manual dos dados públicos leva uns 4 minutos (as últimas rodadas levaram de 3,4 a 3,8), não 2.
 
 ## [0.37.0] - 2026-12-20
 
