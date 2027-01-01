@@ -38,31 +38,8 @@ O Webb usa arquivos gerados a partir de dados abertos:
 
 ### Atualização automática
 
-Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as fontes (todas menos o padrón do Peru, que tem a tarefa mensal própria), grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório.
+Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as fontes (todas menos o padrón do Peru, que tem a tarefa mensal própria), grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e a tarefa termina sem erro: a segunda seguinte tenta de novo. O padrón do Peru sai no dia 1 de cada mês; com a SUNAT fora do ar, a tarefa tenta todo dia até o dia 10.
 
-### Atualização à mão
-
-**Pelo GitHub (sem instalar nada):**
-1. Abrir https://github.com/saulossorio/webb/actions/workflows/dados.yml (é preciso estar logado na conta dona do repositório).
-2. Clicar em **Run workflow** e de novo em **Run workflow** no quadro que abre.
-3. Esperar o círculo ficar verde (uns 4 minutos). O site atualiza alguns minutos depois.
-
-**No computador** (precisa do Node.js 20 ou mais novo, do `unzip` e de uma cópia do repositório com permissão de envio):
-```sh
-cd webb
-node tools/receitas-cvm.cjs      # receita das companhias abertas (CVM); aceita o número de anos: node tools/receitas-cvm.cjs 5
-node tools/receitas-ifdata.cjs   # receita dos bancos (Banco Central)
-node tools/demonstracoes-cvm.cjs # demonstrações completas e empregados (CVM)
-node tools/demonstracoes-ans.cjs # demonstrações das operadoras de saúde (ANS)
-node tools/demonstracoes-susep.cjs # demonstrações das seguradoras (SUSEP; baixa ~580 MB)
-node tools/situacao-cvm.cjs      # situação das companhias na CVM
-node tools/sancoes-cgu.cjs       # sanções de empresas (CGU)
-node tools/empresas-cl.cjs       # empresas do Chile (SII)
-node tools/listas-sat-mx.cjs     # listas do SAT (México)
-node tools/empresas-uy.cjs       # empresas do Uruguai (RUPE e DEI)
-node tools/empresas-py.cjs       # empresas do Paraguai (DNIT)
-git add dados && git commit -m "Dados públicos atualizados" && git push
-```
-Cada comando diz quantas empresas leu. Se uma fonte estiver fora do ar, o comando termina com erro e o arquivo antigo fica como está.
+Para desenvolver um script, rodar `node tools/<script>.cjs` na pasta do Webb (Node.js 20 ou mais novo e `unzip`).
 
 **Quando faz diferença:** as companhias abertas entregam as demonstrações anuais até 31 de março (algumas corrigem em abril e maio); o Banco Central publica cada semestre uns três meses depois do fechamento; a situação na CVM muda a qualquer momento.

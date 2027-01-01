@@ -1,6 +1,6 @@
 // Gera dados/receitas-ifdata.json: a receita de cada instituição autorizada pelo Banco Central, pela raiz do CNPJ
 // (8 dígitos), da Demonstração de Resultado do IF.data. Serve para os bancos, cooperativas e financeiras que não
-// publicam DFP na CVM. Roda na tarefa semanal do Webb (.github/workflows/dados.yml) e também à mão.
+// publicam DFP na CVM. Roda na tarefa semanal do Webb (.github/workflows/dados.yml).
 // A líder de um conglomerado prudencial leva a receita do conglomerado (é o que mais se aproxima da DRE consolidada
 // da CVM); as outras instituições, a receita individual.
 // Formato: inst[raiz do CNPJ] = { n: nome, r: { ano: receita em reais }, c: 1 se é do conglomerado }

@@ -2,7 +2,7 @@
 /* Gera dados/sancoes.json: as empresas (CNPJ) nos cadastros de sanções da CGU, pelos arquivos de download livre do
    Portal da Transparência (sem chave): CEIS (inidôneas e suspensas), CNEP (punidas pela Lei Anticorrupção), CEPIM
    (entidades sem fins lucrativos impedidas) e acordos de leniência. Só pessoas jurídicas; pessoas físicas ficam de fora.
-   Roda toda segunda na tarefa do GitHub (.github/workflows/dados.yml) e também à mão:
+   Roda toda segunda na tarefa do GitHub (.github/workflows/dados.yml). Uso:
    Uso: node tools/sancoes-cgu.cjs      (precisa do comando unzip) */
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), { execFileSync } = require('child_process');
@@ -72,7 +72,8 @@ async function baixar(lista, dir) {
       console.log(L.nome, b.dia, ':', n, 'registros');
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
-  if (!Object.keys(fontes).length) { console.error('Nenhuma lista baixada: o arquivo não foi alterado.'); process.exit(1); }
+  // lista que faltou apagaria as sanções dela: com uma a menos, fica o arquivo anterior inteiro
+  if (Object.keys(fontes).length < LISTAS.length) { console.error('Lista sem resposta: o arquivo não foi alterado.'); process.exit(1); }
   // a data só muda quando os registros mudam: assim a tarefa semanal não grava nada à toa
   let antes = null; try { antes = JSON.parse(fs.readFileSync(saida, 'utf8')); } catch (e) { /* primeira vez */ }
   const igual = antes && JSON.stringify(antes.empresas) === JSON.stringify(empresas);
@@ -80,5 +81,4 @@ async function baixar(lista, dir) {
   fs.mkdirSync(path.dirname(saida), { recursive: true });
   fs.writeFileSync(saida, JSON.stringify(json) + '\n');
   console.log('gravado:', Object.keys(empresas).length, 'empresas,', (fs.statSync(saida).size / 1024).toFixed(0), 'KB');
-  if (Object.keys(fontes).length < LISTAS.length) process.exit(1); // alguma lista faltou: a tarefa avisa por e-mail
 })().catch((e) => { console.error(e); process.exit(1); });

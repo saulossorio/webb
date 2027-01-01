@@ -42,7 +42,8 @@ function receitaDaDRE(c) {
 
 async function baixar(url, dest) {
   const r = await buscar(url);
-  if (!r.ok) return false;
+  if (r.status === 404) return false; // o ano ainda não saiu
+  if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); // servidor com falha: melhor manter o arquivo anterior que perder um ano
   fs.writeFileSync(dest, Buffer.from(await r.arrayBuffer()));
   return true;
 }

@@ -2,6 +2,20 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.40.0] - 2027-01-01
+
+### Mudado
+- Tarefas do GitHub: uma fonte fora do ar não termina mais em erro. O arquivo dela fica como estava e a tarefa seguinte tenta de novo.
+- Padrón do Peru: com a SUNAT fora do ar no dia 1, a tarefa tenta todo dia até o dia 10.
+
+### Corrigido
+- Sanções da CGU e listas do SAT: com uma das listas sem resposta, o arquivo era gravado sem ela. Agora fica o anterior inteiro.
+- CVM e ANS: um ano com erro no servidor não sai mais do arquivo.
+- `tools/conferir-dados.cjs`: antes de publicar, a base que encolheu mais de 30% ou ficou incompleta volta à versão publicada.
+
+### Removido
+- Ajuda › Dados públicos: seção Atualização manual. Tela do RUC: botão Atualizar padrón.
+
 ## [0.39.0] - 2027-01-01
 
 ### Adicionado

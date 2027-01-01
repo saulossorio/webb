@@ -13,7 +13,7 @@ O que não foi testado vem das fontes citadas e pode ter mudado.
 ## Como ler
 
 - **No navegador**: o `index.html` do Webb lê direto (a resposta traz `Access-Control-Allow-Origin`).
-- **Precisa de servidor**: o navegador é bloqueado (sem CORS) ou a fonte é um arquivo grande. Há dois caminhos: gerar um arquivo no repositório com um script (como `tools/situacao-cvm.cjs`, que roda na tarefa semanal e também à mão) ou criar um servidor pequeno. As duas coisas só com o acordo do dono do produto, e nenhuma automação sem perguntar.
+- **Precisa de servidor**: o navegador é bloqueado (sem CORS) ou a fonte é um arquivo grande. Há dois caminhos: gerar um arquivo no repositório com um script (como `tools/situacao-cvm.cjs`, que roda na tarefa semanal) ou criar um servidor pequeno. As duas coisas só com o acordo do dono do produto, e nenhuma automação sem perguntar.
 - **Chave grátis**: pede cadastro (e-mail) e uma chave, sem custo. Para usar no navegador, cada pessoa digita a própria chave, que fica guardada no navegador dela.
 
 ## Brasil
@@ -193,7 +193,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 ### Agora (só navegador, sem chave)
 
-1. **Feito na 0.10.0. Receita líquida exata das companhias abertas e dos bancos.** O Webb aplica o método do Vezen com script e arquivos próprios (CVM e IF.data), atualizados toda segunda pela tarefa do GitHub e também à mão (README): cerca de 700 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Empresa fechada sem dado aberto: o cartão indica a busca pelos dorks, com o atalho para o Dork Builder.
+1. **Feito na 0.10.0. Receita líquida exata das companhias abertas e dos bancos.** O Webb aplica o método do Vezen com script e arquivos próprios (CVM e IF.data), atualizados toda segunda pela tarefa do GitHub: cerca de 700 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Empresa fechada sem dado aberto: o cartão indica a busca pelos dorks, com o atalho para o Dork Builder.
 2. **Feito na 0.11.0. Mais reservas de CNPJ e dados novos:** OpenCNPJ como terceira reserva. A CNPJá traz o domínio do e-mail; a CNPJ.ws traz as inscrições estaduais.
 3. **Feito na 0.11.0. Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. O Dork Builder recebe o `site:` certo sozinho.
 4. **Feito na 0.12.0. Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.

@@ -1,8 +1,7 @@
 # Atualiza os dados públicos do Webb toda segunda às 6:00 (horário de Brasília), nos servidores do GitHub,
 # sem depender de ninguém: receita, demonstrações completas e empregados das companhias abertas (CVM), demonstrações das operadoras de saúde (ANS) e das seguradoras (SUSEP), receita dos bancos (Banco Central, IF.data),
 # situação das companhias na CVM, sanções de empresas (CGU), empresas do Chile (SII), do Uruguai (ARCE e MIEM) e do Paraguai (DNIT) e listas do SAT (México). Só grava quando algum número mudou. Se uma fonte falhar, as outras seguem
-# e o arquivo dela fica como estava; o GitHub avisa o dono do repositório por e-mail.
-# Também roda à mão: Actions > Dados públicos > Run workflow. Ou no computador, veja README.md.
+# e o arquivo dela fica como estava; a tarefa termina sem erro e tenta de novo na segunda seguinte.
 name: Dados públicos
 on:
   schedule:
@@ -13,7 +12,7 @@ permissions:
 jobs:
   atualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,56 +21,81 @@ jobs:
       - name: Receita das companhias abertas (CVM)
         id: cvm
         run: node tools/receitas-cvm.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Demonstrações e empregados das companhias abertas (CVM)
         id: demonstracoes
         run: node tools/demonstracoes-cvm.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Demonstrações das operadoras de saúde (ANS)
         id: ans
         run: node tools/demonstracoes-ans.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Demonstrações das seguradoras (SUSEP)
         id: susep
         run: node tools/demonstracoes-susep.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Receita dos bancos (Banco Central)
         id: ifdata
         run: node tools/receitas-ifdata.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Situação das companhias na CVM
         id: situacao
         run: node tools/situacao-cvm.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Sanções de empresas (CGU)
         id: sancoes
         run: node tools/sancoes-cgu.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Empresas do Chile (SII)
         id: chile
         run: node tools/empresas-cl.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Listas do SAT (México)
         id: mexico
         run: node tools/listas-sat-mx.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Empresas do Uruguai (RUPE e DEI)
         id: uruguai
         run: node tools/empresas-uy.cjs
+        timeout-minutes: 15
         continue-on-error: true
       - name: Empresas do Paraguai (DNIT)
         id: paraguai
         run: node tools/empresas-py.cjs
+        timeout-minutes: 15
         continue-on-error: true
+      - name: Conferir antes de publicar
+        run: node tools/conferir-dados.cjs
       - name: Publicar se mudou
         run: |
           git add dados/
           if git diff --cached --quiet; then echo "Sem mudança"; exit 0; fi
-          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Dados públicos atualizados"
-          git push
-      # se alguma fonte falhou, a tarefa termina com erro depois de publicar o resto: assim o GitHub manda o e-mail
-      - name: Avisar se alguma fonte falhou
-        if: steps.cvm.outcome == 'failure' || steps.demonstracoes.outcome == 'failure' || steps.ans.outcome == 'failure' || steps.susep.outcome == 'failure' || steps.ifdata.outcome == 'failure' || steps.situacao.outcome == 'failure' || steps.sancoes.outcome == 'failure' || steps.chile.outcome == 'failure' || steps.mexico.outcome == 'failure' || steps.uruguai.outcome == 'failure' || steps.paraguai.outcome == 'failure'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Dados públicos atualizados"
+          git pull --rebase -q && git push
+      # fonte fora do ar não é erro: o resumo da execução mostra o resultado de cada uma
+      - name: Resumo
         run: |
-          echo "Falhou: CVM=${{ steps.cvm.outcome }} Demonstrações=${{ steps.demonstracoes.outcome }} ANS=${{ steps.ans.outcome }} SUSEP=${{ steps.susep.outcome }} Banco Central=${{ steps.ifdata.outcome }} Situação=${{ steps.situacao.outcome }} Sanções=${{ steps.sancoes.outcome }} Chile=${{ steps.chile.outcome }} México=${{ steps.mexico.outcome }} Uruguai=${{ steps.uruguai.outcome }} Paraguai=${{ steps.paraguai.outcome }}"
-          exit 1
+          {
+            echo "- Receita das companhias abertas (CVM): ${{ steps.cvm.outcome }}"
+            echo "- Demonstrações e empregados das companhias abertas (CVM): ${{ steps.demonstracoes.outcome }}"
+            echo "- Demonstrações das operadoras de saúde (ANS): ${{ steps.ans.outcome }}"
+            echo "- Demonstrações das seguradoras (SUSEP): ${{ steps.susep.outcome }}"
+            echo "- Receita dos bancos (Banco Central): ${{ steps.ifdata.outcome }}"
+            echo "- Situação das companhias na CVM: ${{ steps.situacao.outcome }}"
+            echo "- Sanções de empresas (CGU): ${{ steps.sancoes.outcome }}"
+            echo "- Empresas do Chile (SII): ${{ steps.chile.outcome }}"
+            echo "- Listas do SAT (México): ${{ steps.mexico.outcome }}"
+            echo "- Empresas do Uruguai (RUPE e DEI): ${{ steps.uruguai.outcome }}"
+            echo "- Empresas do Paraguai (DNIT): ${{ steps.paraguai.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"

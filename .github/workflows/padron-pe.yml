@@ -1,11 +1,11 @@
-# Atualiza o padrón de RUC do Peru (SUNAT) no Webb no dia 1 de cada mês às 6:00 (horário de Brasília), ou à mão (botão
-# Atualizar padrón na tela do RUC: Actions > Padrón do Peru > Run workflow). Decisão do dono do produto em 08/12/2026:
+# Atualiza o padrón de RUC do Peru (SUNAT) no Webb uma vez por mês, às 6:00 (horário de Brasília) do dia 1. Com a SUNAT fora do ar,
+# tenta de novo todo dia até o dia 10 e termina sem erro; com o padrón do mês já publicado, não faz nada. Decisão do dono do produto em 08/12/2026:
 # no máximo uma vez por mês, sem acumular versões e com pouco peso. Os blocos (gzip, ~30 MB) vão para a branch padron-pe,
 # recriada sem histórico a cada vez (substitui a anterior); a branch main não muda. O Webb lê de raw.githubusercontent.com.
 name: Padrón do Peru
 on:
   schedule:
-    - cron: '0 9 1 * *'
+    - cron: '0 9 1-10 * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,9 +18,20 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Ver se o padrón deste mês já foi publicado
+        id: mes
+        run: |
+          feito=$(curl -sf "https://raw.githubusercontent.com/${{ github.repository }}/padron-pe/info.json" | grep -o '"atualizado":"[0-9-]*"' | cut -d'"' -f4 | cut -c1-7 || true)
+          if [ "$feito" = "$(date -u +%Y-%m)" ]; then echo "feito=sim" >> "$GITHUB_OUTPUT"; echo "Padrón deste mês já publicado." >> "$GITHUB_STEP_SUMMARY"; fi
       - name: Padrón reducido de RUC (SUNAT)
+        id: sunat
+        if: steps.mes.outputs.feito != 'sim'
         run: node tools/padron-pe.cjs "$RUNNER_TEMP/padron-pe"
+        timeout-minutes: 25
+        continue-on-error: true
+      # com a SUNAT fora do ar, a branch anterior fica como está
       - name: Substituir a branch padron-pe (sem histórico)
+        if: steps.sunat.outcome == 'success'
         working-directory: ${{ runner.temp }}/padron-pe
         run: |
           git init -q -b padron-pe

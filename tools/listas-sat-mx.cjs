@@ -3,7 +3,7 @@
    artigo 69-B (operações simuladas: presunto, desvirtuado, definitivo, sentença favorável) e artigo 69 (créditos firmes,
    não localizados, exigíveis, cancelados, sentenças, condonados). Pessoas físicas ficam de fora.
    Bloco = as duas primeiras letras do RFC, para o navegador baixar só o bloco do RFC buscado.
-   Roda na tarefa do GitHub (.github/workflows/dados.yml) e também à mão: node tools/listas-sat-mx.cjs */
+   Roda na tarefa do GitHub (.github/workflows/dados.yml); uso: node tools/listas-sat-mx.cjs */
 'use strict';
 const fs = require('fs'), path = require('path');
 const { buscar } = require('./rede.cjs');
@@ -55,7 +55,8 @@ const iso = (l) => l.flatMap((v) => [...String(v || '').matchAll(/(\d{2})\/(\d{2
     fontes[decodeURIComponent(L.arq)] = n;
     console.log(decodeURIComponent(L.arq), ':', n, 'registros de empresas');
   }
-  if (!Object.keys(empresas).length) { console.error('Nenhuma lista lida: os arquivos não foram alterados.'); process.exit(1); }
+  // lista que faltou apagaria os registros dela: com uma a menos, ficam os arquivos anteriores
+  if (falhas || !Object.keys(empresas).length) { console.error('Lista sem resposta: os arquivos não foram alterados.'); process.exit(1); }
   const blocos = {};
   for (const [rfc, e] of Object.entries(empresas)) (blocos[rfc.slice(0, 2)] = blocos[rfc.slice(0, 2)] || {})[rfc] = e;
   // a data só muda quando algum bloco muda: grava só os blocos diferentes e apaga os que sumiram (como demonstracoes-cvm.cjs),
@@ -73,5 +74,4 @@ const iso = (l) => l.flatMap((v) => [...String(v || '').matchAll(/(\d{2})\/(\d{2
   for (const f of fs.readdirSync(saida)) if (f !== 'info.json' && f.endsWith('.json') && !nomes.has(f)) { fs.rmSync(path.join(saida, f)); mudou = true; }
   fs.writeFileSync(path.join(saida, 'info.json'), JSON.stringify({ atualizado: !mudou && antes ? antes.atualizado : new Date().toISOString().slice(0, 10), fonte: BASE, listas: fontes, empresas: Object.keys(empresas).length }) + '\n');
   console.log('gravado:', Object.keys(empresas).length, 'empresas em', Object.keys(blocos).length, 'blocos');
-  if (falhas) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
