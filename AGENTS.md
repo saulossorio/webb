@@ -84,7 +84,6 @@ Está publicado no GitHub Pages: https://saulossorio.github.io/webb/. O site é 
 ## Pendências
 
 - **Publicação.** A 0.38.0 (com a 0.37.1) está pronta e não publicada: sobe só com o sim do dono do produto, depois de `git pull --rebase`, porque as Actions sobem commits de dados. Como publicar: documento 19 do Canis, seção 11 (https://github.com/saulossorio/canis/blob/main/docs/19-familia-de-ferramentas.md).
-- **Espaço entre o cabeçalho e o conteúdo.** 32 px aqui, o do Grin, e 24 px no Canis, no Laika e no Vezen: decisão da família.
 - **LinkedIn: extensão Webb · LinkedIn (`extensao/`).** O navegador não deixa o Webb ler o linkedin.com (CORS, `X-Frame-Options`), e o LinkedIn recusa servidores; uma extensão não tem essa trava. Dois caminhos:
   - Endereço colado em Scraper > LinkedIn: a `ponte.js` (só nas páginas do Webb) passa o pedido ao `background.js` (`window.postMessage`: `ping`, `presente`, `pedido`, `resposta`), que lê a página pública sem cookies; `organizarPerfil` organiza o JSON-LD.
   - Perfil aberto no LinkedIn: clique no ícone da extensão (`action`, `activeTab`, `scripting`) lê o que a página mostra (`lerPaginaDoPerfil`: seções pelo id da âncora, linhas em `span[aria-hidden="true"]`, janela de contato se aberta), junta a página pública e entrega ao Webb (`perfil-aberto`), que abre a ficha.
