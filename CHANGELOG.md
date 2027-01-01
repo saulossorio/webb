@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.39.0] - 2027-01-01
+
+### Adicionado
+- Uruguai, RUT: cadastro dos fornecedores do Estado (RUPE), indústrias com atividade e contato (DEI) e grupo econômico (GLEIF). 36.873 empresas; o dígito do RUT é conferido.
+- Paraguai, RUC: nome e situação na DNIT (177.820 empresas), cadastro de fornecedor do Estado, licitações e sanções na DNCP e grupo econômico (GLEIF). O dígito do RUC é conferido.
+- Bolívia, NIT: grupo econômico e endereço na GLEIF, só para as empresas com LEI, e o link da consulta do SEPREC. A Bolívia não tem base aberta que o navegador possa ler.
+- O mapa da escolha do país ganhou os três, e o glossário, os termos deles.
+- `tools/empresas-uy.cjs` e `tools/empresas-py.cjs` geram `dados/uy/` e `dados/py/`. Rodam à mão: não estão na tarefa semanal. Registros de pessoas físicas ficam fora.
+
 ## [0.38.0] - 2027-01-01
 
 ### Corrigido

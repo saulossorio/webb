@@ -206,6 +206,42 @@ t('Peru: RUC e padrón da SUNAT', () => {
   assert.strictEqual(M.organizarRUC('20100193117', ['X', 3, 1, '', ''], info).situacao.tom, 'warn');
 });
 
+t('Uruguai: RUT, RUPE e DEI', () => {
+  const rut = '21999999001' + M.dvRUTUY('21999999001');
+  assert.ok(M.validarRUTUY(rut));
+  assert.ok(!M.validarRUTUY(rut.slice(0, 11) + ((+rut[11] + 1) % 10)), 'dígito errado');
+  assert.ok(!M.validarRUTUY(rut.slice(0, 11)), 'faltando dígito');
+  const info = { atualizado: '2026-11', textos: ['ACTIVO', 'Montevideo', 'BAJA DGI', 'Elaboración de bebidas', 'Vigente', 'EN INGRESO'] };
+  const a = M.organizarRUTUY(rut, ['NORTE SUR S.A.', 0, 'RUA FICTICIA 1', 1, 1, ['11040', 3, 'NORTE', '', 1, '', '', '', 4]], info);
+  assert.strictEqual(a.situacao.tom, 'ok');
+  assert.ok(a.industria.find((c) => c[0] === 'Segmento')[1], 'a CIIU dá o segmento');
+  assert.strictEqual(M.organizarRUTUY(rut, ['X', 2, '', -1, -1], info).situacao.tom, 'crit');
+  assert.strictEqual(M.organizarRUTUY(rut, ['X', 5, '', -1, -1], info).situacao.tom, 'warn');
+});
+
+t('Paraguai: RUC, DNIT e DNCP', () => {
+  assert.ok(M.validarRUCPY('80003400-7'));
+  assert.ok(M.validarRUCPY('80003400'), 'sem o verificador');
+  assert.ok(!M.validarRUCPY('80003400-8'), 'dígito errado');
+  assert.ok(!M.validarRUCPY('1234567-9'), 'RUC de pessoa física');
+  assert.strictEqual(M.formatarRUCPY('80003400'), '80003400-7');
+  const info = { atualizado: '2026-12-02', textos: ['CANCELADO', 'ACTIVO'] };
+  const f = M.organizarRUCPY('80003400', ['NORTE SUR S.A.', 1], info, { name: 'NORTE SUR', details: { sanctions: [{ type: 'AMONESTACION', period: { startDate: '2020-01-02T00:00:00-04:00' } }] } }, { total: 3, itens: [] });
+  assert.strictEqual(f.situacao.tom, 'ok');
+  assert.strictEqual(f.sancoes[0].inicio, '2020-01-02');
+  assert.strictEqual(M.organizarRUCPY('80003400', ['X', 0], info, null).situacao.tom, 'crit');
+  assert.strictEqual(M.organizarRUCPY('80003400', ['X', 0], info, null).fornecedor.length, 0);
+});
+
+t('Bolívia: NIT e GLEIF', () => {
+  assert.ok(M.validarNITBO('1014517021'));
+  assert.ok(!M.validarNITBO('12345'));
+  const g = M.organizarLEI({ id: 'LEI1', attributes: { entity: { legalName: { name: 'NORTE SUR' }, status: 'ACTIVE', legalAddress: { addressLines: ['Calle 1'], city: 'La Paz', country: 'BO' } } } }, null, null);
+  assert.strictEqual(M.organizarNITBO('1014517021', g).situacao.tom, 'ok');
+  assert.strictEqual(g.endereco, 'Calle 1, La Paz, BO');
+  assert.strictEqual(M.organizarLEI(undefined), null);
+});
+
 t('OpenCNPJ convertida para o formato da BrasilAPI', () => {
   const o = { cnpj: '11222333000181', razao_social: 'NORTE SUL S.A.', situacao_cadastral: 'Ativa', matriz_filial: 'Matriz', cnae_principal: '8230001', cnaes_secundarios: ['7319002'], capital_social: '1500000,50', telefones: [{ ddd: '11', numero: '30001000', is_fax: false }], opcao_simples: 'N', QSA: [{ nome_socio: 'ANA LIMA', qualificacao_socio: 'Diretor', cnpj_cpf_socio: '***123456**' }] };
   const f = M.organizarFicha(M.deOpenCNPJ(o));

@@ -1,6 +1,6 @@
 # Fontes de dados de empresas: pesquisa e plano
 
-Pesquisa feita em 05/12/2026 para o Webb (Uruguai em 18/12/2026): APIs e bases gratuitas ou abertas sobre empresas, primeiro do Brasil e depois da América Latina. O foco é dado financeiro (receita líquida, DRE, dívida), com outros dados úteis: sanções, contratos públicos, processos, domínio e notícias.
+Pesquisa feita em 05/12/2026 para o Webb (Uruguai em 18/12/2026; Uruguai, Paraguai e Bolívia em 01/01/2027): APIs e bases gratuitas ou abertas sobre empresas, primeiro do Brasil e depois da América Latina. O foco é dado financeiro (receita líquida, DRE, dívida), com outros dados úteis: sanções, contratos públicos, processos, domínio e notícias.
 
 Cada fonte marcada como **testada** foi chamada daqui em 05/12/2026 com CNPJs de companhias abertas (Petrobras, Vale, Banco do Brasil). Nesses testes foram vistos:
 - se a fonte responde;
@@ -124,13 +124,18 @@ Todos precisam de chave, e a chave não pode ficar exposta no código público. 
 | Uruguai | DGI, consulta de RUT e [certificado único](https://www.gub.uy/direccion-general-impositiva/tematica/certificados) | Razão social e situação tributária | Só páginas com formulário; o [serviço de interoperabilidade (AGESIC)](https://www.gub.uy/agencia-gobierno-electronico-sociedad-informacion-conocimiento/sites/agencia-gobierno-electronico-sociedad-informacion-conocimiento/files/2020-08/Documentacion%20funcional_%20DNIC%20nombre%20ruc.pdf) que devolve a razão social pelo RUT é para órgãos do Estado | Não | Sem API aberta achada |
 | Uruguai | [AIN, Registro de Estados Contables](https://www.gub.uy/tramites/registro-estados-contables) | Estados contábeis de todas as sociedades comerciais (Lei 16.060, Decreto 156/016) | Registro público, sem consulta online achada | — | Não testada |
 | Uruguai | [UDECO, sanções a empresas](https://catalogodatos.gub.uy/dataset/defensa-del-consumidor-sanciones-a-empresas) | Multas e advertências de defesa do consumidor, 2017 a 2025 | CSV | Não (sem CORS) | Testada em 18/12/2026: o RUT vem em notação científica (2,17795E+11) e só serve a busca pelo nome |
+| **Paraguai** | [DNIT, listado de RUC](https://www.dnit.gov.py/web/portal-institucional/listado-de-ruc-con-sus-equivalencias) | Todos os RUC: nome, verificador e situação. As empresas têm RUC começando com 8 | 10 arquivos ZIP, mensais | Não (sem CORS): arquivo no repositório | **Em uso desde a 0.39.0** (177.820 empresas) |
+| Paraguai | [DNCP, API v3](https://www.contrataciones.gov.py/datos/api/v3/doc/) | Fornecedores do Estado, licitações e sanções, pelo RUC | Livre, sem chave | Sim | **Em uso desde a 0.39.0** |
+| Paraguai | BCP, bancos e seguradoras | Boletins estatísticos | O site recusa a leitura automática (403) | Não | Sem acesso aberto |
+| **Bolívia** | [SEPREC, registro de comércio](https://miempresa.seprec.gob.bo/) | Razão social, NIT, matrícula e situação | Consulta no site; a API está atrás da proteção contra robôs (403) | Não | Só o link |
+| Bolívia | ASFI, APS e Bolsa Boliviana de Valores | Estados financeiros de bancos, seguradoras e emissores | Páginas e arquivos sem busca pelo NIT | Não | Sem acesso aberto pelo NIT |
 | **Equador** | [Supercías](https://appscvsmovil.supercias.gob.ec/ranking/reporte.html) | Ranking com dados financeiros de todas as companhias ativas | CSV, atualizado a cada 24 h | — | Não testada |
 
 ## Global
 
 | Fonte | O que traz | Acesso | Navegador | Situação |
 |---|---|---|---|---|
-| [GLEIF](https://www.gleif.org/en/lei-data/gleif-api) | Código LEI, **empresa mãe e filiais**. No Uruguai, 696 empresas com LEI, buscadas pelo RUT (`registeredAs`) | Livre, sem cadastro | Sim | Testada: Petrobras; ANTEL pelo RUT (18/12/2026) |
+| [GLEIF](https://www.gleif.org/en/lei-data/gleif-api) | Código LEI, **empresa mãe e filiais**. Com LEI: 696 empresas no Uruguai, 246 no Paraguai e 53 na Bolívia, buscadas pelo RUT, RUC ou NIT (`registeredAs`) | Livre, sem cadastro | Sim | Testada: Petrobras; ANTEL pelo RUT (18/12/2026) |
 | [SEC, EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Receita oficial de latino-americanas com ADR | Livre | Precisa de servidor | Testada |
 | [OpenSanctions](https://www.opensanctions.org/docs/commercial/exemption/) | Sanções e pessoas politicamente expostas, de muitos países | Grátis só para uso não comercial | — | Testada (pede chave) |
 | [Banco Mundial, empresas impedidas](https://www.opensanctions.org/datasets/worldbank_debarred/) | Empresas impedidas pelo Banco Mundial e, por acordo, pelo BID | Arquivo | — | Não testada |
@@ -148,7 +153,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 | 3 | 11. Lista dos PDFs publicados no site da empresa (Internet Archive) | Brasil e todos | Precisa de servidor ou de outra solução: o Internet Archive não aceita leitura pelo navegador | A decidir |
 | 4 | 10. Rodar os dorks dentro do Webb com um buscador por API (Serper ou SerpApi) | Todos | Precisa de chave e tem custo | A decidir |
 | 5 | 16. Padrón de RUC da SUNAT | Peru | ZIP diário de 396 MB, compilado em blocos como o Chile (`tools/padron-pe.cjs`), só empresas sem baixa | Feito na 0.29.0; desde a 0.29.1, na branch `padron-pe` (gzip, ~30 MB, sem histórico), atualizada no dia 1 de cada mês |
-| 6 | 17. Uruguai: RUT no seletor de país, GLEIF pelo RUT, RUPE e DEI em arquivo no repositório, compras da ARCE (proposta na seção Uruguai do Plano) | Uruguai | Pesquisa de 18/12/2026; antes, aprofundar a pesquisa (lista na mesma seção) | Pendente |
+| 6 | 17. Uruguai: RUT no seletor de país, GLEIF pelo RUT, RUPE e DEI em arquivo no repositório, compras da ARCE (proposta na seção Uruguai do Plano) | Uruguai | Pesquisa de 18/12/2026; antes, aprofundar a pesquisa (lista na mesma seção) | Feito na 0.39.0 (01/01/2027), menos as compras da ARCE |
 
 **Secundário, para depois** (decisão do dono do produto em 05/12/2026: dívidas e riscos não são prioridade agora):
 
@@ -211,11 +216,11 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 15. **Listas de risco:** trabalho escravo e embargos do IBAMA (a lista 69-B do SAT foi feita na 0.18.0).
 16. **Feito na 0.29.0. Peru:** padrón de RUC da SUNAT, compilado em blocos gzip numa branch própria sem histórico, atualizada uma vez por mês.
 
-### Uruguai (pesquisa de 18/12/2026): pendente
+### Uruguai (pesquisa de 18/12/2026): feito em parte
 
-**Situação:** pendente, por decisão do dono do produto em 18/12/2026. Nada foi implementado; a proposta abaixo fica registrada e a pesquisa precisa ser aprofundada antes de decidir.
+**Situação:** os itens 1 e 2 entraram na 0.39.0, a pedido do dono do produto em 01/01/2027. Os itens 3 e 4 ficam pendentes.
 
-Não há API aberta de cadastro por RUT com leitura no navegador. Proposta, na ordem:
+Não há API aberta de cadastro por RUT com leitura no navegador. Proposta de 18/12/2026, na ordem:
 
 1. **Sem servidor:** documento RUT no seletor de país, com a conferência do dígito verificador, e a GLEIF pelo RUT (empresa mãe e filiais das que têm LEI).
 2. **Arquivo no repositório (tarefa mensal, como o Chile):** RUPE compilado em blocos pelo RUT (cadastro básico, endereço e estado) e o DEI junto (atividade pela CIIU, que dá o segmento, e contato).
@@ -230,7 +235,7 @@ Não há API aberta de cadastro por RUT com leitura no navegador. Proposta, na o
 - Diário Oficial (IMPO) e Dirección General de Registros (Registro Nacional de Comercio): constituição de sociedades, administradores e alterações, por nome ou RUT.
 - Outras bases do catálogo de dados abertos (catalogodatos.gub.uy) e das intendências com RUT: habilitações, licitações próprias, sanções de outros reguladores (URSEA e outros).
 - RUPE: se os arquivos mensais trazem empresas com estado diferente de Activo e o que cada estado quer dizer (dicionário de dados).
-- Validação do RUT: conferir o dígito verificador com RUTs reais antes de usar.
+- Validação do RUT: conferida em 01/01/2027 com o RUPE (107.447 de 107.451 RUT com o dígito certo).
 
 ### Para depois (não descartadas)
 

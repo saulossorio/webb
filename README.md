@@ -2,7 +2,7 @@
 
 Ferramentas para levantar dados de empresas, num único arquivo HTML: https://saulossorio.github.io/webb/
 
-- **APIs > Empresas.** Ficha de uma empresa por país e documento (CNPJ, CUIT, NIT, RUT, RFC, RUC), com cadastro, segmento e subsegmento (pela atividade principal), situação, receita, dívidas, sanções e grupo econômico, de APIs e bases públicas; lista de CNPJs; salva no navegador e exportável em Excel ou JSON.
+- **APIs > Empresas.** Ficha de uma empresa por país e documento (Brasil, CNPJ; Argentina, CUIT; Chile e Uruguai, RUT; Colômbia e Bolívia, NIT; México, RFC; Peru e Paraguai, RUC), com cadastro, segmento e subsegmento (pela atividade principal), situação, receita, dívidas, sanções e grupo econômico, de APIs e bases públicas; lista de CNPJs; salva no navegador e exportável em Excel ou JSON.
 - **Scraper.** Perfis do LinkedIn pela extensão Webb · LinkedIn (`extensao/`; instalação em Ajuda > Extensão do LinkedIn) ou pelo PDF do perfil (Mais > Salvar em PDF), lido no navegador.
 - **Crawler.** Em breve.
 - **Dork Builder.** Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link pronto.
@@ -32,11 +32,13 @@ O Webb usa arquivos gerados a partir de dados abertos:
 | `dados/situacao-cvm.json` | Companhias em recuperação judicial, falência ou liquidação | CVM, cadastro de companhias abertas |
 | `dados/sancoes.json` | Empresas no CEIS, CNEP, CEPIM e acordos de leniência | CGU, Portal da Transparência (download de dados) |
 | `dados/cl/` | Empresas do Chile (pessoas jurídicas): atividade, faixa de vendas e trabalhadores, em blocos pelo RUT | SII, nómina de empresas |
+| `dados/uy/` | Empresas do Uruguai: fornecedores do Estado e indústrias, em blocos pelo RUT | ARCE (RUPE) e MIEM (DEI) |
+| `dados/py/` | Empresas do Paraguai: nome e situação, em blocos pelo RUC | DNIT, listado de RUC |
 | `dados/mx/` | Pessoas morais nas listas 69 e 69-B do SAT, em blocos pelas duas primeiras letras do RFC | SAT, listas públicas |
 
 ### Atualização automática
 
-Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as fontes (todas menos o padrón do Peru, que tem a tarefa mensal própria), grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório.
+Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as fontes (todas menos o padrón do Peru, que tem a tarefa mensal própria, e as empresas do Uruguai e do Paraguai, atualizadas à mão), grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório.
 
 ### Atualização à mão
 
@@ -57,6 +59,8 @@ node tools/situacao-cvm.cjs      # situação das companhias na CVM
 node tools/sancoes-cgu.cjs       # sanções de empresas (CGU)
 node tools/empresas-cl.cjs       # empresas do Chile (SII)
 node tools/listas-sat-mx.cjs     # listas do SAT (México)
+node tools/empresas-uy.cjs       # empresas do Uruguai (RUPE e DEI)
+node tools/empresas-py.cjs       # empresas do Paraguai (DNIT)
 git add dados && git commit -m "Dados públicos atualizados" && git push
 ```
 Cada comando diz quantas empresas leu. Se uma fonte estiver fora do ar, o comando termina com erro e o arquivo antigo fica como está.
