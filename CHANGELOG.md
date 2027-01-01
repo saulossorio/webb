@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.40.1] - 2027-01-01
+
+### Mudado
+- "Exportar" no lugar de "Baixar" no botão que gera Excel e JSON, o termo das outras ferramentas.
+- Nas telas do grupo Salvo, a contagem diz "salva", como o título.
+
 ## [0.40.0] - 2027-01-01
 
 ### Mudado

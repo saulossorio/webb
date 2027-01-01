@@ -164,7 +164,7 @@ Ordem combinada com o dono do produto: fechar o Brasil antes de outros países.
 
 Outras pendências:
 - **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).
-- **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central respondeu erro 500 em 05/12/2026; desde 07/12/2026 a tarefa semanal gera `dados/receitas-ifdata.json`. Se o serviço voltar a falhar, o arquivo fica como estava e a tarefa avisa por e-mail.
+- **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central respondeu erro 500 em 05/12/2026; desde 07/12/2026 a tarefa semanal gera `dados/receitas-ifdata.json`. Se o serviço voltar a falhar, o arquivo fica como estava e a tarefa termina sem erro.
 - **Listas de CUIT, NIT, RUT, RFC e RUC:** hoje só um documento por vez; a lista existe só para CNPJ.
 - **Dork Builder em outros países:** termos e reguladores por país em `PAISES`.
 - **LinkedIn (Scraper).** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:

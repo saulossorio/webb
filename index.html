@@ -4657,7 +4657,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.40.0';
+const VERSAO_APP = '0.40.1';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5873,7 +5873,7 @@ const colunasTabela = () => COLUNAS.filter((c) => c.h && temGrupo(c.g));
 // Baixar: um botão só, que abre um menu do Grin com Excel e JSON. `alvo`: 'um' (ficha aberta), 'lista' ou o id de uma lista salva
 function botaoBaixar(alvo, { xs = false, disabled = false } = {}) {
   const id = 'baixar-' + alvo.replace(/[^a-z0-9-]/gi, '');
-  return `<button type="button" class="btn${xs ? ' xs' : ''}" data-popover="${id}" aria-haspopup="menu" aria-expanded="false"${disabled ? ' disabled' : ''}><i data-icon="download"></i>Baixar</button>
+  return `<button type="button" class="btn${xs ? ' xs' : ''}" data-popover="${id}" aria-haspopup="menu" aria-expanded="false"${disabled ? ' disabled' : ''}><i data-icon="download"></i>Exportar</button>
     <div class="popover menu-baixar" id="${id}" role="menu" aria-label="Formato do arquivo">
       <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="excel"><i data-icon="table"></i><span class="menu-label">Excel<small>Ficha organizada em planilha</small></span></button>
       <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="json"><i data-icon="file"></i><span class="menu-label">JSON<small>Ficha organizada e resposta da base</small></span></button>
@@ -7276,11 +7276,11 @@ function lerSalvos() {
     .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/salvos/') || rotaAtual() === '#/apis/empresas/cnpj') renderAqui(); else renderNav(); });
 }
 const SALVOS = {
-  cnpj: { titulo: 'Empresas salvas', um: 'empresa guardada', varios: 'empresas guardadas', icone: 'building', vazio: 'Sem empresas salvas', texto: 'A ficha de um CNPJ vem para cá ao Salvar.',
+  cnpj: { titulo: 'Empresas salvas', um: 'empresa salva', varios: 'empresas salvas', icone: 'building', vazio: 'Sem empresas salvas', texto: 'A ficha de um CNPJ vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="um"><i data-icon="search"></i>Buscar CNPJ</a>' },
-  lista: { titulo: 'Listas salvas', um: 'lista guardada', varios: 'listas guardadas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.',
+  lista: { titulo: 'Listas salvas', um: 'lista salva', varios: 'listas salvas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="lista"><i data-icon="plus"></i>Nova lista</a>' },
-  li: { titulo: 'Pessoas salvas', um: 'pessoa guardada', varios: 'pessoas guardadas', icone: 'users', vazio: 'Sem pessoas salvas', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
+  li: { titulo: 'Pessoas salvas', um: 'pessoa salva', varios: 'pessoas salvas', icone: 'users', vazio: 'Sem pessoas salvas', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/scraper/linkedin"><i data-icon="search"></i>Buscar perfil</a>' },
 };
 function telaSalvas(tipo) {
