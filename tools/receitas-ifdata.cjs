@@ -27,8 +27,10 @@ const nomeCol = s => String(s || '').split('\n')[0].trim();
 async function pedir(recurso, q) {
   for (let t = 1; ; t++) {
     const r = await buscar(BASE + recurso + '?' + q + '&$format=json').catch(() => null);
-    if (r && r.ok) return (await r.json()).value || [];
-    if (t >= 4) throw new Error(recurso + ': ' + (r ? 'http ' + r.status : 'sem conexão'));
+    // às vezes vem uma página de erro em HTML com HTTP 200: conta como falha
+    const j = r && r.ok ? await r.json().catch(() => null) : null;
+    if (j) return j.value || [];
+    if (t >= 4) throw new Error(recurso + ': ' + (!r ? 'sem conexão' : r.ok ? 'resposta sem JSON' : 'http ' + r.status));
     await new Promise((ok) => setTimeout(ok, 15000 * t));
   }
 }

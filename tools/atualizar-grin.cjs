@@ -2,7 +2,8 @@
 /* Troca o Grin embutido no index.html por outra versão publicada.
    Uso: node tools/atualizar-grin.cjs 2.52             (baixa dist/ da tag v2.52 no GitHub)
         node tools/atualizar-grin.cjs 2.52 ../grin     (lê dist/ da tag v2.52 de uma cópia local do repositório do Grin)
-   Substitui o CSS (dist/grin.inline.css, com as fontes dentro) e o JavaScript (dist/grin.js) inteiros, atualiza o número
+   Substitui o CSS (dist/grin.inline.css, com as fontes dentro) e o JavaScript (dist/grin.js) inteiros, copia o verificador de tom
+   (dist/check-tone.cjs) para tools/check-tone.cjs, atualiza o número
    da versão no index.html e nos documentos que o citam e confere que as duas fontes continuam embutidas.
    Depois: suba a versão do Webb (VERSAO_APP, package.json e CHANGELOG.md), rode os testes e confira a tela. Veja AGENTS.md. */
 'use strict';
@@ -35,7 +36,7 @@ function trocar(s, abre, novo) {
   let s = fs.readFileSync(HTML, 'utf8');
   const atual = (s.match(/Grin (\d+\.\d+), copiado de https:\/\/github\.com\/saulossorio\/grin\/releases\/tag\/v/) || [])[1];
   if (!atual) throw new Error('Não achei a linha "Grin X.Y, copiado de …" no index.html');
-  const [css, js] = await Promise.all([lerDist('grin.inline.css'), lerDist('grin.js')]);
+  const [css, js, tom] = await Promise.all([lerDist('grin.inline.css'), lerDist('grin.js'), lerDist('check-tone.cjs')]);
   if (!css.startsWith(`/* Grin ${nova} `) || !js.startsWith(`/* Grin ${nova} `)) throw new Error(`Os arquivos baixados não são do Grin ${nova}`);
   s = trocar(s, TAG_CSS, css);
   s = trocar(s, TAG_JS, js);
@@ -46,6 +47,7 @@ function trocar(s, abre, novo) {
   const fontes = (s.match(/font\/woff2;base64/g) || []).length;
   if (fontes !== 2) throw new Error(`Esperava as 2 fontes embutidas (Geist e Geist Mono) e achei ${fontes}`);
   fs.writeFileSync(HTML, s);
+  fs.writeFileSync(path.join(__dirname, 'check-tone.cjs'), tom); // o verificador de tom do Grin, sem mudança
   for (const d of DOCS) {
     const p = path.join(RAIZ, d), t = fs.readFileSync(p, 'utf8');
     const n = t.replace(new RegExp(`(Grin |release v|tag/v|da v)${esc}\\b`, 'g'), `$1${nova}`);

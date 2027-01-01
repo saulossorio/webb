@@ -37,6 +37,21 @@ t('versão da extensão que o Webb oferece igual à do manifest', () => {
   assert.strictEqual(v, require('../extensao/manifest.json').version, 'subir EXT_ATUAL e rodar tools/empacotar-extensao.cjs');
 });
 
+t('dados buscados: grupo criado depois da escolha salva aparece marcado', () => {
+  const ids = ['situacao', 'sancoes', 'contato', 'socios'], g = (s) => [...M.gruposMarcados(s, ids)];
+  assert.deepStrictEqual(g(null), ids);
+  assert.deepStrictEqual(g({ fora: ['contato'] }), ['situacao', 'sancoes', 'socios']);
+  assert.deepStrictEqual(g(['situacao', 'socios']), ['situacao', 'sancoes', 'socios']); // formato até a 0.37
+});
+
+t('dados públicos: a virada do ano não apaga o ano mais antigo', () => {
+  const { anosFechados, maisNovos } = require('../tools/anos.cjs');
+  assert.deepStrictEqual(anosFechados(3, new Date(2027, 0, 4)), [2026, 2025, 2024, 2023]);
+  assert.deepStrictEqual(anosFechados(3, new Date(2027, 5, 7)), [2026, 2025, 2024]);
+  assert.deepStrictEqual(maisNovos({ 2023: 1, 2024: 2, 2025: 3 }, 3), { 2023: 1, 2024: 2, 2025: 3 });
+  assert.deepStrictEqual(maisNovos({ 2023: 1, 2024: 2, 2025: 3, 2026: 4 }, 3), { 2024: 2, 2025: 3, 2026: 4 });
+});
+
 t('CNPJ', () => {
   assert.strictEqual(M.cnpjMatriz('11.222.333/0002-62'), '11222333000181', 'matriz a partir da filial');
   assert.ok(M.validarCNPJ('11.222.333/0001-81'));

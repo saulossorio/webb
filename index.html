@@ -9,8 +9,8 @@
 <meta name="grin-storage" content="webb.* idb:webb">
 <meta name="description" content="Webb: ferramentas para levantar dados de empresas, num único arquivo HTML.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
-<script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='compact')r.dataset.density='compact';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.35, copiado de https://github.com/saulossorio/grin/releases/tag/v3.35 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='comfortable')r.dataset.density='comfortable';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
+<!-- Grin 3.39, copiado de https://github.com/saulossorio/grin/releases/tag/v3.39 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -107,7 +107,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.35 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.39 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -925,7 +925,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* ---------- components/button/button.css ---------- */
 /* Grin button. Height follows the density (--control-h). Variants: default (secondary), primary, danger, ghost, dashed.
-   Sizes: xs, default, lg. Shape: .icon for icon-only buttons (always with aria-label).
+   Sizes: xs, sm, default, lg. Shape: .icon for icon-only buttons (always with aria-label).
    A light relief at the base (--shadow-control) and a small press when clicked. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
@@ -1457,6 +1457,11 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
 .table td.sticky-col { background: var(--surface); }
 .table .sticky-col + .sticky-col { left: 44px; }
 .table .sticky-col.last { box-shadow: 6px 0 8px -8px oklch(0 0 0 / 0.35); }
+.table .sticky-end { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: inset 1px 0 0 var(--border), -6px 0 8px -8px oklch(0 0 0 / 0.35); } /* actions column: always the last one, so it never splits a block of marked cells */
+.table th.sticky-end { z-index: 3; background: var(--table-head); }
+.table tbody tr:hover td.sticky-end { background: var(--row-hover); }
+.table tr[aria-selected="true"] td.sticky-end { background: var(--row-selected); }
+@media (max-width: 900px) { .table .sticky-end { position: relative; right: auto; box-shadow: none; } } /* small screens: at the end, not pinned */
 .table tbody tr:hover td.sticky-col { background: var(--row-hover); }
 .table tr[aria-selected="true"] td.sticky-col { background: var(--row-selected); }
 
@@ -1514,7 +1519,7 @@ a.card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md);
    after copying, the line is dashed and runs clockwise around the rectangle, as in Excel. --cell-x and --cell-y
    (cells.js) are the cell's place in the rectangle, so the dashes continue from one cell to the next. The marked header shows the whole column. */
 .table[data-cells] td { user-select: none; -webkit-user-select: none; }
-.table[data-cells] td:not(.sticky-col) { position: relative; }
+.table[data-cells] td:not(.sticky-col, .sticky-end) { position: relative; }
 .table[data-cells] thead th[data-key] { cursor: default; user-select: none; -webkit-user-select: none; }
 .table[data-cells] tbody td.cell-selected, .table[data-cells] tbody tr:hover td.cell-selected, .table[data-cells] th.cell-selected { background: color-mix(in oklch, var(--primary) 16%, var(--surface)); }
 /* The row of the right-click menu, lightly marked while it is open; the menu opens at once, like those of the system */
@@ -2228,12 +2233,13 @@ a.app-logo:focus-visible, .app-logo[role="button"]:focus-visible { outline: 2px 
 /* ---------- components/start/start.css ---------- */
 /* Grin start screen (also: tela inicial, home, welcome, primeira tela). The first screen of a tool, before there is data
    to work on. It uses the same structure as every other screen: the page header (.page-header) in the same place and
-   size and the content below it with the page width. The signature lives in the help panel. Only the description
+   size and the content below it with the page width. The signature lives only in the Sobre section of the help page. Only the description
    is limited to --size-prose, for line length. Nothing is centered in a narrow column, so the title and the content do
    not jump when the person moves to another screen. The free space below the content stays empty: nothing is
    stretched or added to fill it.
    Markup: <div class="page-header">…h1, p.page-description…</div>
-           <main class="page-content start-screen"><div class="start-screen-body">…</div></main> */
+           <main class="page-content start-screen"><div class="start-screen-body">…</div></main>
+   .start-screen only identifies the screen and has no rule of its own: the margins come from .page-content. */
 .start-screen-body { display: flex; flex-direction: column; gap: var(--space-4); }
 /* Cards de início: as formas de começar, lado a lado, com ícone, título e uma linha. Ficam logo abaixo do cabeçalho,
    no lugar do estado vazio, quando a ferramenta não tem dados.
@@ -2327,13 +2333,69 @@ span.health, span.health:hover { background: transparent; cursor: inherit; }
 .field-filter-panel .date-field { max-width: none; }
 .field-filter-panel .popover-footer { display: flex; justify-content: flex-end; gap: 8px; }
 .field-filter-add { flex-shrink: 0; }
+
+/* ---------- components/record/record.css ---------- */
+/* Registro em página inteira: barra com navegação e ações, cabeçalho em duas colunas (identificação | resumo e ação),
+   abas, conteúdo e rodapé. Tudo começa na mesma margem esquerda (--record-x). */
+.record-page { --record-x: max(var(--space-12) + var(--space-2), calc((100% - var(--size-content)) / 2)); display: flex; flex-direction: column; min-width: 0; height: 100%; background: var(--background); }
+
+.record-bar { flex: none; display: flex; align-items: center; gap: var(--space-2); height: var(--space-12); padding: 0 var(--record-x); border-bottom: 1px solid var(--border); background: var(--background); }
+.record-back { display: inline-flex; align-items: center; gap: var(--space-1-5); height: var(--size-control-xs); margin-left: calc(-1 * var(--space-2)); padding: 0 var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted-foreground); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-medium); cursor: pointer; transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease); }
+.record-back:hover { background: var(--accent); color: var(--foreground); }
+.record-back svg { width: 18px; height: 18px; }
+.record-tools { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; margin-right: calc(-1 * var(--space-1-5)); }
+.record-pos { margin-right: var(--space-1); font-size: var(--text-sm); color: var(--muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.record-pos b { color: var(--foreground); font-weight: var(--weight-medium); }
+.record-tools .divider-v { height: var(--space-5); margin: 0 var(--space-1); }
+.record-tools .btn svg { width: 18px; height: 18px; }
+
+.record-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+
+.record-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--space-4) var(--space-8); padding: var(--space-6) var(--record-x) 0; }
+.record-id { display: flex; align-items: flex-start; gap: var(--space-4); min-width: 0; }
+.avatar.square { border-radius: var(--radius-md); }
+.record-name { display: flex; flex-direction: column; min-width: 0; }
+.record-title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: var(--size-control-xs); }
+.record-title h1, .record-title h2 { margin: 0; min-width: 0; font-size: var(--text-2xl); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-display); line-height: var(--leading-tight); overflow-wrap: break-word; text-wrap: balance; }
+.record-badges { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.record-sub { margin-top: var(--space-0-5); font-size: var(--text-base); line-height: var(--leading-ui); color: var(--muted-foreground); overflow-wrap: anywhere; }
+.record-sub .link { font-weight: var(--weight-medium); }
+.record-side { display: flex; align-items: flex-start; gap: var(--space-6); }
+.record-side .btn svg { width: 18px; height: 18px; }
+.record-meta { display: grid; grid-template-columns: auto auto; align-content: start; gap: var(--space-1) var(--space-4); margin: 0; padding: var(--space-1-5) 0 0 var(--space-6); border-left: 1px solid var(--border); font-size: var(--text-sm); line-height: var(--space-5); }
+.record-meta dt { display: inline-flex; align-items: center; gap: var(--space-0-5); color: var(--muted-foreground); white-space: nowrap; }
+.record-meta dd { margin: 0; color: var(--foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.record-tabs { padding: var(--space-5) var(--record-x) var(--space-4); border-bottom: 1px solid var(--border); }
+.record-body { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-6) var(--record-x) var(--space-8); }
+
+.record-foot { flex: none; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); padding: var(--space-3-5) var(--record-x); border-top: 1px solid var(--border-soft); font-size: var(--text-sm); line-height: var(--space-5); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.record-foot .record-pos { display: none; margin: 0; }
+
+/* Celular: o botão do menu do Grin fica dentro da barra; a posição passa para o rodapé (sem teclado, sem atalhos) */
+@media (max-width: 760px) {
+  .record-page { --record-x: var(--space-4); }
+  .app:has(.sidebar-menu-button) .app-main:has(> .record-page) { padding-top: 0; }
+  .record-bar { height: var(--size-topbar); padding-left: calc(var(--space-12) + var(--space-4)); }
+  .record-tools .record-pos, .record-tools .divider-v, .record-tools .record-collapse, .record-foot .record-keys { display: none; }
+  .record-foot .record-pos { display: inline; }
+  .record-head { grid-template-columns: minmax(0, 1fr); padding-top: var(--space-5); }
+  .record-id .avatar.lg { width: var(--space-12); height: var(--space-12); font-size: var(--text-base); }
+  .record-title h1, .record-title h2 { font-size: var(--text-xl); }
+  .record-sub { font-size: var(--text-sm); }
+  .record-side { flex-wrap: wrap; justify-content: space-between; gap: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border-soft); }
+  .record-side:not(:has(.record-meta)) { justify-content: flex-start; }
+  .record-meta { padding: var(--space-1-5) 0 0; border-left: 0; }
+  .record-meta dd { white-space: normal; }
+  .record-tabs { padding-top: var(--space-4); }
+}
 </style>
 <script id="grin-js" defer>
-/* Grin 3.35 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.39 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.35';
+Grin.version = '3.39';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2345,6 +2407,8 @@ const ICONS = {
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-up': '<path d="m18 15-6-6-6 6"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'maximize-2': '<path d="M15 3h6v6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/><path d="M9 21H3v-6"/>',
+  'minimize-2': '<path d="m14 10 7-7"/><path d="M20 10h-6V4"/><path d="m3 21 7-7"/><path d="M4 14h6v6"/>',
   'calendar': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
   sidebar: '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
@@ -3817,8 +3881,9 @@ function reveal(t) {
   const c = td.getBoundingClientRect(), b = box.getBoundingClientRect(), top = b.top + box.clientTop + t.tHead.offsetHeight, bottom = b.top + box.clientTop + box.clientHeight;
   if (c.top < top) box.scrollTop -= top - c.top; else if (c.bottom > bottom) box.scrollTop += c.bottom - bottom;
   if (getComputedStyle(td).position === 'sticky') return;
-  let left = b.left + box.clientLeft; const right = left + box.clientWidth;
+  let left = b.left + box.clientLeft, right = left + box.clientWidth;
   for (const x of td.parentElement.cells) if (getComputedStyle(x).position === 'sticky' && getComputedStyle(x).left !== 'auto') left = Math.max(left, x.getBoundingClientRect().right);
+    else if (x.classList.contains('sticky-end') && getComputedStyle(x).position === 'sticky') right = Math.min(right, x.getBoundingClientRect().left);
   if (c.left < left) box.scrollLeft -= left - c.left; else if (c.right > right) box.scrollLeft += c.right - right;
 }
 
@@ -4593,7 +4658,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.37.1';
+const VERSAO_APP = '0.38.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -4710,6 +4775,14 @@ function montarDorks(e) {
 }
 
 /* Ficha CNPJ: BrasilAPI e, se ela falhar, Minha Receita (mesmo formato). Ambas abertas, sem chave. */
+// Dados buscados: os grupos marcados a partir do que foi salvo. { fora: [...] } guarda os desmarcados. Até a 0.37 guardava-se
+// a lista dos marcados, que não diz nada dos grupos criados depois dela: esses entram marcados.
+const GRUPOS_NOVOS = ['sancoes', 'financeiro', 'inscricoes', 'grupo', 'diarios'];
+function gruposMarcados(salvo, ids) {
+  if (Array.isArray(salvo)) return ids.filter((id) => salvo.includes(id) || GRUPOS_NOVOS.includes(id));
+  const fora = (salvo && Array.isArray(salvo.fora) && salvo.fora) || [];
+  return ids.filter((id) => !fora.includes(id));
+}
 const FONTES_CNPJ = [
   { nome: 'BrasilAPI', url: (c) => `https://brasilapi.com.br/api/cnpj/v1/${c}` },
   { nome: 'Minha Receita', url: (c) => `https://minhareceita.org/${c}` },
@@ -5460,7 +5533,7 @@ function perfilDoPDF(itens) {
   if (!pg.nome || !(pg.experiencia.length || pg.formacao.length || pg.headline)) throw new Error('Este PDF não tem o formato do PDF de perfil do LinkedIn (Mais > Salvar em PDF, no perfil).');
   return { id, pagina: pg };
 }
-if (typeof module !== 'undefined') module.exports = { SEGMENTOS, segmentoCNPJ, segmentoCIIU, objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { gruposMarcados, SEGMENTOS, segmentoCNPJ, segmentoCIIU, objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -5630,14 +5703,15 @@ async function fichaDe(bruto) {
   return f;
 }
 
-/* Consulta de um CNPJ, com a reserva e nova tentativa quando a base pede calma */
+/* Consulta de um CNPJ, com as reservas e nova tentativa quando a base pede calma. Um CNPJ recente pode faltar numa base e
+   já estar em outra: depois de um 404, a busca segue nas reservas e só diz "não encontrado" quando nenhuma tem a empresa. */
 async function consultarCNPJ(d) {
-  let ultimo = 'Sem conexão com as bases do CNPJ.';
+  let ultimo = 'Sem conexão com as bases do CNPJ.', falta = false;
   for (const fonte of FONTES_CNPJ) {
     for (let t = 0; t < 3; t++) {
       let r;
       try { r = await fetch(fonte.url(d), { headers: { Accept: 'application/json' } }); } catch (e) { ultimo = 'Sem conexão com as bases do CNPJ.'; break; }
-      if (r.status === 404) throw Object.assign(new Error('CNPJ não encontrado na Receita Federal.'), { naoEncontrado: true });
+      if (r.status === 404) { falta = true; break; }
       if (r.status === 429) { ultimo = `${fonte.nome}: limite de consultas atingido.`; await espera(2000 * (t + 1)); continue; }
       if (!r.ok) { ultimo = `${fonte.nome} respondeu com erro ${r.status}.`; break; }
       let bruto = await r.json().catch(() => null);
@@ -5646,6 +5720,7 @@ async function consultarCNPJ(d) {
       return { bruto, fonte: fonte.nome };
     }
   }
+  if (falta) throw Object.assign(new Error('CNPJ não encontrado na Receita Federal.'), { naoEncontrado: true });
   throw new Error(ultimo);
 }
 
@@ -5674,8 +5749,13 @@ const GRUPOS = [
   { id: 'contato', rot: 'Contato' }, { id: 'simples', rot: 'Simples e MEI' }, { id: 'regime', rot: 'Regime tributário' },
   { id: 'cnaes', rot: 'Atividades (CNAE)' }, { id: 'socios', rot: 'Sócios' }, { id: 'grupo', rot: 'Grupo econômico' }, { id: 'diarios', rot: 'Diários oficiais' },
 ];
-function lerGrupos() { try { const g = JSON.parse(localStorage.getItem('webb.grupos') || 'null'); if (Array.isArray(g)) return new Set(g); } catch (e) { /* sem armazenamento */ } return new Set(GRUPOS.map((g) => g.id)); }
-function gravarGrupos() { try { localStorage.setItem('webb.grupos', JSON.stringify([...UI.grupos])); } catch (e) { /* sem armazenamento: segue sem lembrar */ } }
+const IDS_GRUPOS = GRUPOS.map((g) => g.id);
+// guarda os grupos desmarcados, e não os marcados: um grupo criado depois aparece marcado
+const gruposParaSalvar = () => ({ fora: IDS_GRUPOS.filter((id) => !UI.grupos.has(id)) });
+function lerGrupos() { let g = null; try { g = JSON.parse(localStorage.getItem('webb.grupos') || 'null'); } catch (e) { /* sem armazenamento */ } return new Set(gruposMarcados(g, IDS_GRUPOS)); }
+// com uma lista salva aberta, a escolha é a da lista e não muda a geral
+function gravarGrupos() { if (UI.gruposDaLista) return; try { localStorage.setItem('webb.grupos', JSON.stringify(gruposParaSalvar())); } catch (e) { /* sem armazenamento: segue sem lembrar */ } }
+function voltarGruposGerais() { if (UI.gruposDaLista) { UI.gruposDaLista = false; UI.grupos = lerGrupos(); pintarGrupos(); } }
 UI.grupos = lerGrupos();
 const temGrupo = (g) => !g || UI.grupos.has(g);
 const situacaoTexto = (s) => (s.receita === undefined ? s.especial || s.rotulo : s.rotulo);
@@ -5735,7 +5815,7 @@ function botaoBaixar(alvo, { xs = false, disabled = false } = {}) {
   const id = 'baixar-' + alvo.replace(/[^a-z0-9-]/gi, '');
   return `<button type="button" class="btn${xs ? ' xs' : ''}" data-popover="${id}" aria-haspopup="menu" aria-expanded="false"${disabled ? ' disabled' : ''}><i data-icon="download"></i>Baixar</button>
     <div class="popover menu-baixar" id="${id}" role="menu" aria-label="Formato do arquivo">
-      <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="excel"><i data-icon="table"></i><span class="menu-label">Excel<small>Uma aba por grupo de dados</small></span></button>
+      <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="excel"><i data-icon="table"></i><span class="menu-label">Excel<small>Ficha organizada em planilha</small></span></button>
       <button type="button" class="menu-item" role="menuitem" data-acao="baixar" data-alvo="${esc(alvo)}" data-formato="json"><i data-icon="file"></i><span class="menu-label">JSON<small>Ficha organizada e resposta da base</small></span></button>
     </div>`;
 }
@@ -6926,7 +7006,7 @@ function htmlResumoLista(L) {
   const { erros, nao } = contaLista(L);
   const conta = { ok: 0, warn: 0, crit: 0 };
   L.itens.forEach((x) => { if (x.ficha) conta[x.ficha.situacao.tom]++; });
-  return `<span class="badge ok"><i data-icon="check-circle"></i>${plural(conta.ok, 'ativa', 'ativas')}</span>
+  return `${conta.ok ? `<span class="badge ok"><i data-icon="check-circle"></i>${plural(conta.ok, 'ativa', 'ativas')}</span>` : ''}
     ${conta.warn ? `<span class="badge warn"><i data-icon="alert-triangle"></i>${conta.warn} com restrição</span>` : ''}
     ${conta.crit ? `<span class="badge crit"><i data-icon="alert-circle"></i>${plural(conta.crit, 'encerrada', 'encerradas')}</span>` : ''}
     ${nao ? `<span class="badge"><i data-icon="search"></i>${plural(nao, 'não encontrado', 'não encontrados')}</span>` : ''}
@@ -7244,7 +7324,7 @@ async function baixarSalvo(id, tipo) {
   const s = salvoPorId(id); if (!s) return;
   const base = `webb-${s.tipo === 'lista' ? 'lista' : s.itens[0].cnpj}-${s.criada.slice(0, 10)}`;
   if (DOCS[s.tipo]) { if (tipo === 'excel') await baixarExcel(base + '.xlsx', DOCS[s.tipo].abas(s.itens[0].ficha)); else baixar(base + '.json', JSON.stringify({ ficha: s.itens[0].ficha, bruto: s.itens[0].bruto }, null, 2), 'application/json'); return; }
-  if (tipo === 'excel') await baixarExcel(base + '.xlsx', abasExcel(s.itens, s.grupos ? new Set(s.grupos) : UI.grupos)); else baixar(base + '.json', jsonItens(s.itens), 'application/json');
+  if (tipo === 'excel') await baixarExcel(base + '.xlsx', abasExcel(s.itens, s.grupos ? new Set(gruposMarcados(s.grupos, IDS_GRUPOS)) : UI.grupos)); else baixar(base + '.json', jsonItens(s.itens), 'application/json');
 }
 const itemUm = () => ({ cnpj: UI.cnpj.ficha.cnpj, ficha: UI.cnpj.ficha, bruto: UI.cnpj.bruto, fonte: UI.cnpj.fonte });
 
@@ -7296,11 +7376,11 @@ const ACOES = {
   'continuar-lista': () => rodarLista(),
   'nova-lista': async () => {
     if (!UI.lista.salvoId && UI.lista.itens.some((x) => x.ficha) && !(await confirmar('Começar outra lista?', 'Esta lista não foi salva e vai sair da tela.', 'Começar outra'))) return;
-    trocarSuave(() => { Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '', nova: true }); UI.surgir = true; render(); UI.surgir = false; });
+    trocarSuave(() => { voltarGruposGerais(); Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '', nova: true }); UI.surgir = true; render(); UI.surgir = false; });
   },
   // o tabs.js do Grin troca a aba; aqui só a contagem e o botão passam a valer para a entrada escolhida
   entrada: (el) => { UI.entrada = el.dataset.entrada; atualizarConta(); },
-  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); location.hash = '#/apis/empresas/cnpj'; },
+  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) { voltarGruposGerais(); Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); } location.hash = '#/apis/empresas/cnpj'; },
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
     Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
@@ -7312,13 +7392,14 @@ const ACOES = {
     const L = UI.lista, id = L.salvoId || novoId(), criada = new Date().toISOString();
     const nome = L.nome || (L.arquivo ? L.arquivo.replace(/\.[^.]+$/, '') : `Lista de ${plural(L.itens.length, 'CNPJ', 'CNPJs')}`);
     const itens = L.itens.map((x) => ({ cnpj: x.cnpj, ficha: x.ficha || null, bruto: x.bruto || null, fonte: x.fonte || '', erro: x.estado === 'ok' ? '' : x.erro || 'Não buscado', naoEncontrado: !!x.naoEncontrado }));
-    if (await salvar({ id, tipo: 'lista', nome, criada, itens, grupos: [...UI.grupos] })) { L.salvoId = id; L.nome = nome; render(); }
+    if (await salvar({ id, tipo: 'lista', nome, criada, itens, grupos: gruposParaSalvar() })) { L.salvoId = id; L.nome = nome; render(); }
   },
   'abrir-salvo': (el) => {
     const s = salvoPorId(el.dataset.id); if (!s) return;
     if (s.tipo === 'lista') {
       Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', salvoId: s.id, nome: s.nome, itens: s.itens.map((x) => ({ ...x, estado: x.ficha ? 'ok' : 'erro' })) });
-      if (s.grupos) { UI.grupos = new Set(s.grupos); gravarGrupos(); }
+      voltarGruposGerais();
+      if (s.grupos) { UI.grupos = new Set(gruposMarcados(s.grupos, IDS_GRUPOS)); UI.gruposDaLista = true; pintarGrupos(); }
       UI.modo = 'lista';
     } else if (DOCS[s.tipo]) {
       const x = s.itens[0];

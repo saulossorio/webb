@@ -37,14 +37,31 @@ async function baixar(url, dest) {
   await pipeline(Readable.fromWeb(r.body), fs.createWriteStream(dest));
 }
 
-(async () => {
-  const r = await buscar(CADASTRO);
-  if (!r.ok) throw new Error('cadastro da SUSEP: HTTP ' + r.status);
+// código FIP -> { cnpj, nome, mercado }, pela API de dados cadastrais. Ela sai do ar por dias (dezembro de 2026); nesse caso
+// valem as entidades dos blocos já gravados, e uma entidade nova só entra quando a API voltar.
+async function entidades() {
   const ents = {};
-  for (const x of (await r.json()).value) {
-    const cnpj = String(x.entcgc || '').replace(/\D/g, '').padStart(14, '0');
-    if (x.entcodigofip && cnpj !== '00000000000000') ents[String(x.entcodigofip).trim().padStart(5, '0')] = { cnpj, n: (x.entnome || '').trim(), mer: MERCADOS[x.mercodigo] || '' };
+  let motivo;
+  try {
+    const r = await buscar(CADASTRO);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    for (const x of (await r.json()).value) {
+      const cnpj = String(x.entcgc || '').replace(/\D/g, '').padStart(14, '0');
+      if (x.entcodigofip && cnpj !== '00000000000000') ents[String(x.entcodigofip).trim().padStart(5, '0')] = { cnpj, n: (x.entnome || '').trim(), mer: MERCADOS[x.mercodigo] || '' };
+    }
+    if (Object.keys(ents).length) return ents;
+    motivo = 'resposta vazia';
+  } catch (e) { motivo = e.cause ? e.cause.message : e.message; }
+  for (const arq of fs.existsSync(pasta) ? fs.readdirSync(pasta).filter((a) => /^\d\d\.json$/.test(a)) : []) {
+    for (const [cnpj, x] of Object.entries(JSON.parse(fs.readFileSync(path.join(pasta, arq), 'utf8')).empresas)) ents[x.fip] = { cnpj, n: x.n, mer: x.mer };
   }
+  if (!Object.keys(ents).length) throw new Error('cadastro da SUSEP: ' + motivo);
+  console.log(`::warning::Cadastro da SUSEP fora do ar (${motivo}); usadas as entidades já gravadas.`);
+  return ents;
+}
+
+(async () => {
+  const ents = await entidades();
   console.log('cadastro :', Object.keys(ents).length, 'entidades');
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'susep-')), zip = path.join(tmp, 'ses.zip');

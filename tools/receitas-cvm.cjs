@@ -5,8 +5,9 @@
 // Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
 const { buscar } = require('./rede.cjs');
+const { anosFechados, maisNovos } = require('./anos.cjs');
 const BASE = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/';
-const nAnos = +process.argv[2] || 3, hoje = new Date(), ultimo = hoje.getFullYear() - 1;
+const nAnos = +process.argv[2] || 3, hoje = new Date();
 const saida = path.join(__dirname, '..', 'dados', 'receitas-cvm.json');
 
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -49,7 +50,7 @@ async function baixar(url, dest) {
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cvm-')), empresas = {};
   try {
-    for (let ano = ultimo; ano > ultimo - nAnos; ano--) {
+    for (const ano of anosFechados(nAnos, hoje)) {
       const zip = path.join(tmp, `dfp_${ano}.zip`);
       if (!(await baixar(`${BASE}dfp_cia_aberta_${ano}.zip`, zip))) { console.log(ano, ': sem arquivo na CVM'); continue; }
       // índice: a versão mais nova de cada documento e o link para ele
@@ -84,6 +85,7 @@ async function baixar(url, dest) {
       console.log(ano, ':', n, 'companhias com receita');
     }
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  for (const e of Object.values(empresas)) e.r = maisNovos(e.r, nAnos);
   if (!Object.keys(empresas).length) { console.error('Nenhuma receita lida: o arquivo não foi alterado.'); process.exit(1); }
   // a data só muda quando os números mudam: assim a tarefa semanal não grava nada à toa
   let antes = null; try { antes = JSON.parse(fs.readFileSync(saida, 'utf8')); } catch (e) { /* primeira vez */ }

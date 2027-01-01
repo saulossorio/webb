@@ -7,6 +7,7 @@
 // Uso: node tools/demonstracoes-cvm.cjs [anos]   (padrão: 3 anos fechados). Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
 const { buscar } = require('./rede.cjs');
+const { anosFechados } = require('./anos.cjs');
 const CVM = 'https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/';
 const nAnos = +process.argv[2] || 3, hoje = new Date(), anoAtual = hoje.getFullYear(), ultimo = anoAtual - 1;
 const pasta = path.join(__dirname, '..', 'dados', 'cvm');
@@ -93,7 +94,7 @@ function juntar(pers, chave) {
 (async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cvm-dem-')), porCia = {}, emp = {};
   try {
-    for (let ano = ultimo; ano > ultimo - nAnos; ano--) {
+    for (const ano of anosFechados(nAnos, hoje)) {
       const zip = path.join(tmp, `dfp_${ano}.zip`);
       if (!(await baixar(`${CVM}DFP/DADOS/dfp_cia_aberta_${ano}.zip`, zip))) { console.log('DFP', ano, ': sem arquivo na CVM'); continue; }
       const p = lerPeriodo(zip, 'dfp_cia_aberta', ano, 'DFP');
@@ -127,8 +128,9 @@ function juntar(pers, chave) {
   const blocos = {};
   for (const [k, pers] of Object.entries(porCia)) {
     pers.sort((a, b) => b.ref.localeCompare(a.ref));
+    const anuais = pers.filter((p) => p.tipo === 'DFP').slice(nAnos); // além dos n anos mais novos da companhia
     // consolidado ou individual: o do período mais novo vale para todos (não se mistura)
-    const con = pers[0].con, ps = pers.filter((p) => p.con === con);
+    const con = pers[0].con, ps = pers.filter((p) => p.con === con && !anuais.includes(p));
     const e = { n: ps[0].nome, con: con ? 1 : 0, per: ps.map((p) => [p.ref, p.tipo, p.link]), bp: juntar(ps, 'bp'), dre: juntar(ps, 'dre'), dfc: juntar(ps, 'dfc') };
     if (emp[k]) e.emp = [emp[k].n, emp[k].ref, emp[k].lid];
     (blocos[k.slice(0, 2)] = blocos[k.slice(0, 2)] || {})[k] = e;

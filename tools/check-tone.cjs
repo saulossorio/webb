@@ -6,16 +6,17 @@
 // ("Os valores podem ser corrigidos", "à mão", "estimada pela ferramenta", "só para comparação", "entra na conta").
 // Fica de fora: o bloco do Grin embutido (linha "<style>" ou "<script>" seguida de "/* Grin "), comentários, o texto
 // enviado à IA (entre os marcadores tom-ia:inicio e tom-ia:fim) e o quadro de ação do tour (action:, acao:).
-// Uso: node check-tone.cjs [arquivo...]. Sem argumento, no repositório do Grin, confere os componentes (JS) e os
-// exemplos; em outro projeto, confere index.html.
+// Uso: node check-tone.cjs [arquivo...]. Sem argumento, no repositório do Grin, confere os componentes (JS e
+// exemplos em HTML), os exemplos e a página inicial; em outro projeto, confere index.html.
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const raiz = path.join(__dirname, '..');
 const noGrin = fs.existsSync(path.join(raiz, 'components')) && fs.existsSync(path.join(raiz, 'examples'));
 const lista = process.argv.length > 2 ? process.argv.slice(2) : !noGrin ? [path.join(process.cwd(), 'index.html')] : [
-  ...fs.readdirSync(path.join(raiz, 'components')).flatMap(d => fs.readdirSync(path.join(raiz, 'components', d)).filter(f => f.endsWith('.js')).map(f => path.join(raiz, 'components', d, f))),
+  ...fs.readdirSync(path.join(raiz, 'components')).flatMap(d => fs.readdirSync(path.join(raiz, 'components', d)).filter(f => /\.(js|html)$/.test(f) && f !== 'tour.html').map(f => path.join(raiz, 'components', d, f))),
   ...fs.readdirSync(path.join(raiz, 'examples')).filter(f => f.endsWith('.html')).map(f => path.join(raiz, 'examples', f)),
+  path.join(raiz, 'index.html'),
 ];
 let total = 0;
 for (const arq of lista) { total += checar(arq); }
@@ -35,12 +36,12 @@ for (let i = 0; i < linhas.length; i++) {
   }
 }
 
-const VERBOS = 'Confira|Corrija|Informe|Preencha|Digite|Use|Escolha|Clique|Abra|Salve|Exporte|Importe|Arraste|Tente|Copie|Cole|Volte|Selecione|Prefira|Marque|Troque|Exclua|Remova|Baixe|Veja|Busque|Mapeie|Mescle|Separe|Apague|Revise|Confirme|Adicione|Mude|Leia|Procure|Diga|Crie|Feche|Verifique|Aguarde|Recarregue|Evite|Lembre|Note|Considere|Toque|Pule|Siga|Faça|Calibre|Compare|Pesquise';
+const VERBOS = 'Confira|Corrija|Informe|Preencha|Digite|Use|Escolha|Clique|Abra|Salve|Exporte|Importe|Arraste|Tente|Copie|Cole|Volte|Selecione|Prefira|Marque|Troque|Exclua|Remova|Baixe|Veja|Busque|Mapeie|Mescle|Separe|Apague|Revise|Confirme|Adicione|Mude|Leia|Procure|Diga|Crie|Feche|Verifique|Aguarde|Recarregue|Evite|Lembre|Note|Considere|Toque|Pule|Siga|Faça|Calibre|Compare|Pesquise|Complete|Tire|Edite';
 const REGRAS = [
-  [new RegExp(`(^|[>'"\`]\\s*|[.!?:;]\\s+)(${VERBOS})\\b`), 'ordem no imperativo'],
+  [new RegExp(`(^\s*|[>'"\`]\\s*|[.!?:;]\\s+)(${VERBOS})\\b`), 'ordem no imperativo'],
   [new RegExp(`[:;,]\\s+(${VERBOS.toLowerCase()})\\b`), 'ordem no imperativo'],
   [/(?<![\wà-ú])[Vv]ocês?(?![\wà-ú])/, 'fala com a pessoa ("você")'],
-  [/\b(empresas? suas?|[Ss]eus? dados|[Ss]uas? empresas|[Ss]eu histórico|[Ss]eu gasto)\b/, 'fala com a pessoa ("seu", "sua")'],
+  [/\b(empresas? suas?|[Ss]eus? dados|[Ss]uas? empresas|[Ss]eu histórico|[Ss]eu gasto|[Ss]eu (computador|evento|navegador|arquivo))\b/, 'fala com a pessoa ("seu", "sua")'],
   [/\b[Dd]á para\b/, 'tom de conversa ("dá para")'],
   [/(?<![\wà-ú])[Aa]inda(?![\wà-ú])/, 'tom de conversa ("ainda")'],
   [/\b(se não achar|se não souber|se quiser|se precisar)\b/i, 'tom de conversa'],

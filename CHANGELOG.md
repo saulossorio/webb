@@ -2,6 +2,21 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.38.0] - 2027-01-01
+
+### Corrigido
+- Dados públicos: na virada do ano, a tarefa semanal apagaria 2023 e, nas operadoras de saúde, também o último trimestre de 2026, porque as demonstrações de 2026 só saem a partir de março. Até maio a leitura volta um ano a mais, e cada empresa fica com os seus 3 anos mais novos (`tools/anos.cjs`).
+- Dados públicos: a tarefa semanal tenta de novo quando o servidor responde com erro (HTTP 429 e 5xx) ou o IF.data devolve uma página em HTML. Com o cadastro da SUSEP fora do ar, valem as entidades já gravadas. Em 28/12/2026 a tarefa falhou por isso.
+- Busca do CNPJ: quando a BrasilAPI não tem a empresa, a busca segue na Minha Receita e na OpenCNPJ. Um CNPJ recente pode faltar numa base e estar em outra.
+- Dados buscados: um grupo de dados criado depois da escolha guardada aparece marcado. Quem tinha desmarcado sanções, dados financeiros, inscrições, grupo econômico ou diários antes desta versão precisa desmarcar de novo, uma vez.
+- Abrir uma lista salva usa os grupos dela sem mudar a escolha geral, que volta com Nova lista.
+- Resumo da lista: a insígnia de ativas não aparece com zero.
+- Baixar: a descrição do Excel vale para todos os países.
+- Densidade confortável: a página abre já no tamanho escolhido.
+
+### Mudado
+- Grin 3.39. `tools/atualizar-grin.cjs` copia também o verificador de tom.
+
 ## [0.37.1] - 2026-12-23
 
 ### Corrigido

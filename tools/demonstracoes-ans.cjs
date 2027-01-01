@@ -1,11 +1,12 @@
 // Gera dados/ans/: as demonstrações contábeis das operadoras de planos de saúde (ANS, dados abertos), por CNPJ: ativo,
 // passivo e patrimônio, receitas e despesas, até o terceiro dígito do plano de contas padrão da ANS, no fim dos 3 últimos
-// anos e no último trimestre publicado do ano corrente. O cadastro de operadoras (ativas e canceladas) liga o registro na
+// anos e no último trimestre publicado depois deles. O cadastro de operadoras (ativas e canceladas) liga o registro na
 // ANS ao CNPJ. Os arquivos têm uns 80 MB por trimestre, por isso a tarefa semanal (.github/workflows/dados.yml) roda este script.
 // Saída em blocos pelos dois primeiros dígitos do CNPJ (dados/ans/<00..99>.json) e dados/ans/info.json para a Ajuda.
 // Uso: node tools/demonstracoes-ans.cjs [anos]   (padrão: 3 anos fechados). Precisa do comando unzip.
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), os = require('os');
 const { buscar } = require('./rede.cjs');
+const { anosFechados } = require('./anos.cjs');
 const PDA = 'https://dadosabertos.ans.gov.br/FTP/PDA/';
 const nAnos = +process.argv[2] || 3, hoje = new Date(), anoAtual = hoje.getFullYear(), ultimo = anoAtual - 1;
 const pasta = path.join(__dirname, '..', 'dados', 'ans');
@@ -53,12 +54,15 @@ function lerTrimestre(zip) {
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ans-')), periodos = [];
   try {
-    // último trimestre publicado do ano corrente
-    for (let q = 4; q >= 1; q--) {
-      const zip = path.join(tmp, `${q}T${anoAtual}.zip`);
-      if (await baixar(`${PDA}demonstracoes_contabeis/${anoAtual}/${q}T${anoAtual}.zip`, zip)) { periodos.push({ ref: `${anoAtual}-${FIM_TRI[q]}`, tri: q, dados: lerTrimestre(zip) }); fs.rmSync(zip); break; }
+    // último trimestre publicado: do ano corrente ou, no começo do ano, do anterior (o 4º trimestre entra com os anos fechados)
+    for (const [ano, q] of [anoAtual, ultimo].flatMap((a) => [4, 3, 2, 1].map((t) => [a, t]))) {
+      const zip = path.join(tmp, `${q}T${ano}.zip`);
+      if (!(await baixar(`${PDA}demonstracoes_contabeis/${ano}/${q}T${ano}.zip`, zip))) continue;
+      if (q < 4) periodos.push({ ref: `${ano}-${FIM_TRI[q]}`, tri: q, dados: lerTrimestre(zip) });
+      fs.rmSync(zip);
+      break;
     }
-    for (let ano = ultimo; ano > ultimo - nAnos; ano--) {
+    for (const ano of anosFechados(nAnos, hoje)) {
       const zip = path.join(tmp, `4T${ano}.zip`);
       if (!(await baixar(`${PDA}demonstracoes_contabeis/${ano}/4T${ano}.zip`, zip))) { console.log(ano, ': sem o 4º trimestre na ANS'); continue; }
       periodos.push({ ref: `${ano}-12-31`, tri: 4, dados: lerTrimestre(zip) });
@@ -72,7 +76,7 @@ function lerTrimestre(zip) {
   const blocos = {};
   let n = 0;
   for (const [reg, op] of Object.entries(ops)) {
-    const ps = periodos.filter((p) => p.dados[reg]);
+    const todos = periodos.filter((p) => p.dados[reg]), fora = todos.filter((p) => p.tri === 4).slice(nAnos), ps = todos.filter((p) => !fora.includes(p));
     if (!ps.length) continue;
     const linhas = (ini) => {
       const cds = [...new Set(ps.flatMap((p) => Object.keys(p.dados[reg])))].filter((c) => ini.includes(c[0])).sort();
