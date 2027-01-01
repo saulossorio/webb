@@ -32,7 +32,8 @@ async function baixar(pasta) {
   const t = (s) => { if (!idx.has(s)) { idx.set(s, textos.length); textos.push(s); } return idx.get(s); };
   const blocos = {}; let n = 0, lidas = 0;
   for (let i = 0; i < 10; i++) {
-    const fonte = spawn('unzip', ['-p', path.join(pasta, `ruc${i}.zip`)]).stdout;
+    const proc = spawn('unzip', ['-p', path.join(pasta, `ruc${i}.zip`)], { stdio: ['ignore', 'pipe', 'inherit'] }), fonte = proc.stdout;
+    const fim = new Promise((ok, erro) => { proc.on('error', erro); proc.on('close', ok); });
     fonte.setEncoding('utf8');
     for await (const l of readline.createInterface({ input: fonte, crlfDelay: Infinity })) {
       lidas++;
@@ -44,6 +45,9 @@ async function baixar(pasta) {
       (blocos[Math.floor(+c[0] / 1e3)] = blocos[Math.floor(+c[0] / 1e3)] || {})[c[0]] = [c[1].replace(/\s+/g, ' ').trim(), t(c[4].trim())];
       n++;
     }
+    // ZIP incompleto: sem esta conferência, um décimo das empresas sairia sem aviso
+    const codigo = await fim;
+    if (codigo) throw new Error(`DNIT, ruc${i}.zip: o unzip terminou com erro ${codigo}. Os arquivos não foram alterados.`);
   }
   if (n < 100000) { console.error('Poucas empresas lidas (' + n + '): os arquivos não foram alterados.'); process.exit(1); }
   fs.rmSync(saida, { recursive: true, force: true });

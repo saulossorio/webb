@@ -5738,7 +5738,7 @@ async function salvar(consulta) {
 
 /* Arquivos de dados do Webb (pasta dados/), gerados toda segunda pela tarefa do GitHub (.github/workflows/dados.yml):
    situação na CVM, receitas e demonstrações das companhias abertas (CVM), operadoras de saúde (ANS), seguradoras (SUSEP),
-   bancos (Banco Central), sanções (CGU), Chile (SII) e México (SAT); o Peru fica na branch padron-pe. Cada um é lido uma vez.
+   bancos (Banco Central), sanções (CGU), Chile (SII), Uruguai (ARCE e MIEM), Paraguai (DNIT) e México (SAT); o Peru fica na branch padron-pe. Cada um é lido uma vez.
    Aberto como arquivo local, o Webb lê os arquivos publicados no GitHub Pages. */
 const DADOS = {};
 // Peru: os blocos ficam na branch padron-pe (sem histórico, substituída a cada mês), comprimidos com gzip, e são lidos
@@ -7407,7 +7407,7 @@ function telaAjudaDados() {
         <tbody>${linhas}</tbody></table></div></div>
     </section>
     <section aria-labelledby="t-auto"><h2 class="secao-titulo" id="t-auto">Atualização automática</h2>
-      <p>Toda segunda-feira às 6:00 (horário de Brasília), o GitHub roda a tarefa Dados públicos nos servidores dele: baixa as fontes, grava só o que mudou e publica o site. Não depende de nenhuma pessoa, de IA nem de computador ligado. As empresas do Uruguai e do Paraguai ficam fora da tarefa, e a data de cada arquivo está na tabela.</p>
+      <p>Toda segunda-feira às 6:00 (horário de Brasília), o GitHub roda a tarefa Dados públicos nos servidores dele: baixa as fontes, grava só o que mudou e publica o site. Não depende de nenhuma pessoa, de IA nem de computador ligado.</p>
       <p>O padrón do Peru é à parte: no dia 1 de cada mês, a tarefa Padrón do Peru baixa o padrón da SUNAT e substitui o anterior (fica só a versão mais nova, comprimida, uns 30 MB).</p>
       <p>Se uma fonte estiver fora do ar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório. Na segunda seguinte, a tarefa tenta de novo.</p>
     </section>

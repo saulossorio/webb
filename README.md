@@ -38,7 +38,7 @@ O Webb usa arquivos gerados a partir de dados abertos:
 
 ### Atualização automática
 
-Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as fontes (todas menos o padrón do Peru, que tem a tarefa mensal própria, e as empresas do Uruguai e do Paraguai, atualizadas à mão), grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório.
+Toda segunda às 6:00 (horário de Brasília), o GitHub roda a tarefa **Dados públicos** (`.github/workflows/dados.yml`) nos servidores dele: baixa as fontes (todas menos o padrón do Peru, que tem a tarefa mensal própria), grava os arquivos só quando algum número mudou e publica o site. Não depende de ninguém nem de computador ligado. Se uma fonte falhar, as outras seguem, o arquivo dela fica como estava e o GitHub manda um e-mail ao dono do repositório.
 
 ### Atualização à mão
 
