@@ -91,7 +91,7 @@ Recuperação judicial: hoje o Webb junta a Receita, o nome e a CVM. Para empres
 |---|---|---|
 | Google Custom Search | Fechado para novos clientes; acaba em 01/01/2027 ([fonte](https://brave.com/learn/google-api-shutdown/)) | Não usar |
 | [Serper](https://serper.dev) | 2.500 buscas, uma vez só | Devolve o resultado do Google, com `site:` e `filetype:` |
-| [SerpApi](https://serpapi.com/pricing) | 250 buscas por mês | Idem |
+| [SerpApi](https://serpapi.com/pricing) | 250 buscas por mês | Idem; não aceita pedidos do navegador (conferido em 01/01/2027) |
 | [Brave Search](https://brave.com/search/api/) | US$ 5 de crédito por mês, com cartão | Índice próprio, não o do Google |
 
 Todos precisam de chave, e a chave não pode ficar exposta no código público. Para usar no Webb, cada pessoa digita a sua.
@@ -205,7 +205,32 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 8. **Feito na 0.17.0, sem chave (arquivos de download livre). Portal da Transparência:** o cartão Sanções na ficha, com CEIS, CNEP, CEPIM e acordos de leniência. Ficaram de fora o CEAF e os contratos federais (os contratos estão em Outras pendências).
 9. **Feito na 0.18.0, sem chave: Chile pela nómina do SII e México pelas listas do SAT. Com chave, para depois:** **Chile (CMF, Mercado Público) e México (DENUE):** cadastro, porte e compras públicas.
-10. **Buscador com API (Serper ou SerpApi)** para rodar os dorks dentro do Webb e mostrar os resultados, em vez de só abrir o Google.
+10. **Buscador com API (Serper; a SerpApi não aceita pedidos do navegador)** para rodar os dorks dentro do Webb e mostrar os resultados, em vez de só abrir o Google.
+
+### Plano de 01/01/2027: busca e preenchimento com chave opcional
+
+**Situação:** proposta, à espera do sim do dono do produto. Nada construído. A chave é de cada pessoa, fica só no navegador dela e é opcional: sem chave, o Webb funciona como hoje.
+
+**Acesso pelo navegador**, conferido em 01/01/2027 com pedidos sem chave e `Origin` de outra página. Falta conferir uma resposta 200 com chave válida.
+
+| Serviço | Aceita pedido de uma página | Grátis | Uso |
+|---|---|---|---|
+| Serper | Sim | 2.500 buscas, uma vez só | Resultados do Google: escolhido para a busca |
+| People Data Labs | Sim | Até 100 créditos por mês; e-mail, telefone e endereço ocultos | Pessoa pelo endereço do LinkedIn; empresa pelo site |
+| Exa | Sim | Crédito mensal; as fontes divergem no valor | Reserva; índice próprio |
+| Tavily | Em dúvida: a resposta de erro veio sem o cabeçalho | 1.000 créditos por mês | Reserva; índice próprio |
+| SerpApi, Brave Search | Não | | Precisam de servidor: fora |
+
+1. **PDF do perfil como caminho principal do LinkedIn**, com os dois passos à vista; a extensão fica como opção. Sem chave.
+2. **Chaves:** uma tela para colar, testar e apagar a chave de cada serviço, com o que ela libera. Nunca no endereço, na exportação nem nos salvos.
+3. **Busca no Dork Builder (Serper):** resultados no Webb, com título, domínio, tipo (PDF ou página) e endereço. O botão que abre o Google continua.
+4. **LinkedIn pelo endereço (People Data Labs):** ficha com a data do dado e a fonte. Antes de construir, medir a cobertura com perfis brasileiros.
+5. **Da empresa para o resto:** na ficha, Buscar demonstrações (PDF) e Buscar pessoas por cargo, com os resultados no lugar. Só por clique, para não gastar a cota.
+6. **Lista de empresas:** completar site e LinkedIn das que faltam, com o custo em buscas antes de começar e confirmação de cada sugestão.
+
+**Regras:** todo dado achado entra como sugestão, com fonte e data, e a pessoa confirma. Resultado de busca não prova que a pessoa continua no cargo. Antes do passo 4, ler os termos de uso e a base legal (LGPD).
+
+**Outras ferramentas,** cada uma com código e chave próprios: a que estima gastos pode usar o número de funcionários da empresa e os PDF de demonstrações; a de limpeza de planilhas não deve enviar linhas reais a serviços de fora sem autorização da empresa; no sistema principal, só quando houver servidor, que guarda a chave.
 
 ### Com arquivo gerado no repositório ou servidor (decidir antes)
 
