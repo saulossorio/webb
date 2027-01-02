@@ -97,6 +97,30 @@ t('dorks só com o nome', () => {
   assert.ok(!l.some((d) => /\s\s|\s$/.test(d.dork)), 'sem espaços sobrando');
 });
 
+t('dorks de outros países: no idioma e com o regulador de cada um, sem termos do Brasil', () => {
+  const sites = { AR: 'cnv.gov.ar', BO: 'asfi.gob.bo', CL: 'cmfchile.cl', CO: 'superfinanciera.gov.co', MX: 'bmv.com.mx', PY: 'bcp.gov.py', PE: 'smv.gob.pe', UY: 'bcu.gub.uy' };
+  assert.deepStrictEqual(Object.keys(M.PAISES).sort(), ['BR', ...Object.keys(sites)].sort());
+  for (const [pais, site] of Object.entries(sites)) for (const tipo of ['receita', 'dfs']) {
+    const l = M.montarDorks({ nome: 'Norte Sur Alimentos S.A. Andina Comercial S.R.L.', outroNome: 'Nortesur', ano: '2024', site: 'nortesur.com', tipo, pais });
+    const tudo = l.map((d) => d.dork + d.desc).join(' ');
+    assert.ok(!/receita l|demonstraç(ões|ão) f[^i]|balanço patrimonial|publicação legal|release|cvm\.gov|DRE/i.test(tudo), pais + ': termo do Brasil em ' + tudo);
+    assert.ok(!/[ãõç]/.test(l.map((d) => d.dork).join('')), pais + ': português na busca');
+    assert.ok(l.some((d) => d.dork.startsWith('site:' + site)), pais);
+    for (const d of l) { assert.ok((d.dork.match(/ OR /g) || []).length <= 2, d.dork); assert.ok(d.url.endsWith('&gl=' + pais.toLowerCase())); assert.ok(!/\bS\.?A\b|S\.R\.L/.test(d.dork), d.dork); }
+  }
+  assert.strictEqual(M.montarDorks({ nome: 'Norte Sur S.A.', pais: 'UY', tipo: 'receita' })[0].dork, '"Norte Sur" ("ingresos operativos" OR "ingresos de actividades ordinarias") filetype:pdf');
+  assert.ok(M.montarDorks({ nome: 'Norte Sur S.A.', pais: 'UY' }).some((d) => d.dork === 'site:bvm.com.uy "Norte Sur"'));
+});
+
+t('formas societárias em espanhol saem do nome', () => {
+  for (const [pais, nome, certo] of [['MX', 'GRUPO NORTE, S.A.B. DE C.V.', 'GRUPO NORTE'], ['MX', 'NORTE S. DE R.L. DE C.V.', 'NORTE'], ['PE', 'NORTE SUR S.A.C.', 'NORTE SUR'], ['PE', 'NORTE SUR SOCIEDAD ANONIMA CERRADA', 'NORTE SUR'], ['PY', 'NORTE SUR S.A.E.C.A.', 'NORTE SUR'], ['CL', 'NORTE SUR SPA', 'NORTE SUR'], ['CL', 'NORTE SUR S A', 'NORTE SUR'], ['CO', 'NORTE SUR S.A.S. EN LIQUIDACION', 'NORTE SUR'], ['AR', 'NORTE SUR S.R.L.', 'NORTE SUR'], ['UY', 'NORTE SUR SOCIEDAD ANONIMA', 'NORTE SUR'], ['UY', 'SALUS ALIMENTOS', 'SALUS ALIMENTOS'], ['PE', 'NORTE E.I.R.L.', 'NORTE'], ['AR', 'NORTE SUR S.A.C.I.F.', 'NORTE SUR'], ['AR', 'NORTE SUR S.A.I.C.', 'NORTE SUR'], ['AR', 'NORTE SUR S.A.A.I.', 'NORTE SUR'], ['PE', 'SAGA NORTE S.A.', 'SAGA NORTE']])
+    assert.deepStrictEqual(Array.from(M.partesNome(nome, pais)), [certo], nome);
+});
+
+t('a sigla entre parênteses vira nome de busca', () => {
+  assert.deepStrictEqual(Array.from(M.nomesBusca('ADMINISTRACION NACIONAL DE TELECOMUNICACIONES (ANTEL)', '', 'UY')), ['ADMINISTRACION NACIONAL DE TELECOMUNICACIONES', 'ANTEL']);
+});
+
 t('sem nome, nenhum dork', () => {
   assert.strictEqual(M.montarDorks({ nome: '' }).length, 0);
 });

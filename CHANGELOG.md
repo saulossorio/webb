@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.42.0] - 2027-01-01
+
+### Corrigido
+- Busca avançada aberta da ficha de uma empresa de fora do Brasil montava buscas com “receita líquida” e a CVM. Agora usa os termos contábeis, as formas societárias e o regulador do país da empresa.
+- A sigla entre parênteses no nome da empresa entra na busca como outro nome, e não dentro da frase exata.
+
+### Adicionado
+- Escolha do país na Busca avançada, para os nove países do Webb, com a busca só em sites do país e, no Uruguai, na Bolsa de Valores de Montevideo.
+
 ## [0.41.0] - 2027-01-01
 
 ### Adicionado

@@ -4661,20 +4661,32 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.41.0';
+const VERSAO_APP = '0.42.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
-// Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
+// Cada país traz os termos, no idioma dele, e as fontes usados nas buscas. Um país novo é só uma entrada nova aqui.
+// termos.receita e termos.dfs: uma lista; os sinônimos entram juntos, com OR. regulador: onde as companhias abertas entregam;
+// bolsa: quando é ela que publica os arquivos (no Uruguai, as demonstrações saem com “ingresos operativos netos”, conferido em 01/01/2027).
+// Formas societárias em espanhol: S.A., S.A.S., S.A.C., S.A.E.C.A., S.A.B. de C.V., S.R.L., SpA, Ltda. e por extenso
+const FORMAS_ES = /(?:^|[\s,])(?:SOCIEDAD\s+(?:AN[OÓ]NIMA|POR\s+ACCIONES|(?:COMERCIAL\s+)?DE\s+RESPONSABILIDAD\s+LIMITADA)(?:\s+(?:CERRADA|ABIERTA|EMISORA|SIMPLIFICADA|UNIPERSONAL|BURS[AÁ]TIL|DE\s+CAPITAL\s+(?:VARIABLE|ABIERTO)))*|S[\s.]{0,2}A(?:[\s.]{0,2}(?:E[\s.]{0,2}C[\s.]{0,2}A|P[\s.]{0,2}I(?:[\s.]{0,2}B)?|C[\s.]{0,2}I(?:[\s.]{0,2}F)?|A[\s.]{0,2}I|I[\s.]{0,2}C(?:[\s.]{0,2}F)?|[ABCESU]))?\.?(?:\s+DE\s+C[\s.]{0,2}V\.?)?|S\.?\s?DE\s+R[\s.]{0,2}L\.?(?:\s+DE\s+C[\s.]{0,2}V\.?)?|(?:E[\s.]{0,2}I|S)[\s.]{0,2}R[\s.]{0,2}L\.?|S\.?P\.?A\.?|LTDA\.?|LIMITADA)(?=\s|$|[,-])/gi;
+const termosES = (t) => ({ receita: ['ingresos de actividades ordinarias', 'ventas netas'], dfs: ['estados financieros'], balanco: 'estado de situación financiera', publicacao: 'memoria anual', noticia: ['facturación', 'ventas'], ...t });
 const PAISES = {
+  AR: { nome: 'Argentina', formas: FORMAS_ES, tld: 'ar', termos: termosES({ dfs: ['estados financieros', 'estados contables'], balanco: 'estado de situación patrimonial', publicacao: 'memoria y balance' }), regulador: { rotulo: 'CNV', site: 'cnv.gov.ar' } },
+  BO: { nome: 'Bolívia', formas: FORMAS_ES, tld: 'bo', termos: termosES({ receita: ['ingresos por ventas', 'ventas netas'], balanco: 'balance general' }), regulador: { rotulo: 'ASFI', site: 'asfi.gob.bo' } },
+  CL: { nome: 'Chile', formas: FORMAS_ES, tld: 'cl', termos: termosES({ noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'CMF', site: 'cmfchile.cl' } },
+  CO: { nome: 'Colômbia', formas: FORMAS_ES, tld: 'co', termos: termosES({ receita: ['ingresos de actividades ordinarias', 'ingresos operacionales'], publicacao: 'informe de gestión', noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'Superfinanciera', site: 'superfinanciera.gov.co' } },
+  MX: { nome: 'México', formas: FORMAS_ES, tld: 'mx', termos: termosES({ receita: ['ingresos netos', 'ventas netas'], publicacao: 'informe anual', noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'BMV', site: 'bmv.com.mx' } },
+  PY: { nome: 'Paraguai', formas: FORMAS_ES, tld: 'py', termos: termosES({ receita: ['ingresos por ventas', 'ingresos operativos'], dfs: ['estados financieros', 'estados contables'], balanco: 'balance general' }), regulador: { rotulo: 'BCP', site: 'bcp.gov.py' } },
+  PE: { nome: 'Peru', formas: FORMAS_ES, tld: 'pe', termos: termosES({}), regulador: { rotulo: 'SMV', site: 'smv.gob.pe' } },
+  UY: { nome: 'Uruguai', formas: FORMAS_ES, tld: 'uy', termos: termosES({ receita: ['ingresos operativos', 'ingresos de actividades ordinarias'], dfs: ['estados financieros', 'estados contables'] }), regulador: { rotulo: 'BCU', site: 'bcu.gub.uy' }, bolsa: { rotulo: 'Bolsa de Valores de Montevideo', site: 'bvm.com.uy' } },
   BR: {
     nome: 'Brasil',
-    idFiscal: 'CNPJ',
     // formas societárias: saem do nome e o partem ("PETROLEO BRASILEIRO S A PETROBRAS" → "PETROLEO BRASILEIRO" e "PETROBRAS")
     formas: /(?:^|\s)(?:S\s?[./]?\s?A\.?|LTDA\.?|EIRELI|CIA\.?|ME|EPP|SOCIEDADE ANONIMA|SOCIEDADE ANÔNIMA)(?=\s|$|[,-])/gi,
     // Um termo por dork: com muitos OR o Google afrouxa os operadores, como filetype:
     termos: {
-      receita: 'receita líquida',
-      dfs: 'demonstrações financeiras',
+      receita: ['receita líquida'],
+      dfs: ['demonstrações financeiras'],
       balanco: 'balanço patrimonial',
       publicacao: 'publicação legal',
       release: 'release de resultados',
@@ -4721,12 +4733,12 @@ function extrairCNPJs(texto) {
   return { cnpjs, invalidos };
 }
 
-// Partes do nome que servem para busca: sem a forma societária, partido nela e no " - ".
+// Partes do nome que servem para busca: sem a forma societária, partido nela, no " - " e nos parênteses, onde vem a sigla.
 // "PETROLEO BRASILEIRO S A PETROBRAS" → ["PETROLEO BRASILEIRO", "PETROBRAS"]; "PETROBRAS - EDISE" → ["PETROBRAS", "EDISE"]
 function partesNome(nome, pais = 'BR') {
   // a situação que a Receita põe no nome ("EM RECUPERACAO JUDICIAL", "MASSA FALIDA") não é parte do nome da empresa
-  const semSituacao = String(nome || '').replace(/\b(EM\s+)?RECUPERA[CÇ][AÃ]O\s+(EXTRA)?JUDICIAL\b|\bMASSA\s+FALIDA(\s+DE|\s+DA|\s+DO)?\b|\bEM\s+LIQUIDA[CÇ][AÃ]O(\s+(EXTRA)?JUDICIAL)?\b|\bFALID[AO]\b/gi, ' | ');
-  return semSituacao.replace(/\s+/g, ' ').replace(PAISES[pais].formas, ' | ').split(/\s[-–|]\s|\|/)
+  const semSituacao = String(nome || '').replace(/\b(EM\s+)?RECUPERA[CÇ][AÃ]O\s+(EXTRA)?JUDICIAL\b|\bMASSA\s+FALIDA(\s+DE|\s+DA|\s+DO)?\b|\bEM\s+LIQUIDA[CÇ][AÃ]O(\s+(EXTRA)?JUDICIAL)?\b|\bFALID[AO]\b|\bEN\s+(?:LIQUIDACI[OÓ]N|REORGANIZACI[OÓ]N|CONCURSO(?:\s+PREVENTIVO)?|QUIEBRA)\b/gi, ' | ');
+  return semSituacao.replace(/\s+/g, ' ').replace(PAISES[pais].formas, ' | ').split(/\s[-–|]\s|\||[()]/)
     .map((p) => p.replace(/^[\s,.-]+|[\s,.-]+$/g, '').trim())
     .filter((p) => p.replace(/[^A-Za-zÀ-ú0-9]/g, '').length >= 3);
 }
@@ -4751,29 +4763,38 @@ const aspas = (t) => `"${String(t).replace(/"/g, '')}"`;
 const ou = (lista) => (lista.length === 1 ? aspas(lista[0]) : `(${lista.map(aspas).join(' OR ')})`);
 const urlGoogle = (dork) => 'https://www.google.com/search?q=' + encodeURIComponent(dork);
 
-// Monta a lista de dorks, do mais preciso para o mais amplo. Cada dork é curto: o nome, um termo e um operador.
+// Monta a lista de dorks, do mais preciso para o mais amplo. Cada dork é curto: os nomes, um termo e um operador, com no
+// máximo dois OR: onde o termo tem sinônimo, entram dois nomes em vez de três.
 // e: { nome, outroNome, ano, site, tipo, pais }
 function montarDorks(e) {
-  const cod = e.pais || 'BR', pais = PAISES[cod], T = pais.termos;
+  const cod = PAISES[e.pais] ? e.pais : 'BR', pais = PAISES[cod], T = pais.termos, br = cod === 'BR';
   const tipo = TIPOS[e.tipo] ? e.tipo : 'receita';
-  const nomes = nomesBusca(e.nome, e.outroNome, cod);
+  const nomes = nomesBusca(e.nome, e.outroNome, cod).slice(0, br ? 3 : 2);
   if (!nomes.length) return [];
   const ano = /^\d{4}$/.test(String(e.ano || '').trim()) ? String(e.ano).trim() : '';
   const dom = dominio(e.site);
   const N = ou(nomes);
-  const termo = tipo === 'receita' ? T.receita : T.dfs;
+  const termos = tipo === 'receita' ? T.receita : T.dfs, termo = ou(termos), dito = termos.map((t) => `“${t}”`).join(' ou ');
   const juntar = (...p) => p.filter(Boolean).join(' ');
   const lista = [];
-  const add = (id, titulo, desc, dork) => lista.push({ id, titulo, desc, dork, url: urlGoogle(dork) });
+  // gl: o Google dá preferência aos resultados do país
+  const add = (id, titulo, desc, dork) => lista.push({ id, titulo, desc, dork, pais: cod, url: urlGoogle(dork) + (br ? '' : `&gl=${pais.tld}`) });
 
-  add('pdf', 'PDF com o dado', `PDFs com o nome da empresa e “${termo}”.`, juntar(N, aspas(termo), ano, 'filetype:pdf'));
-  if (tipo === 'receita') add('pdf-dfs', 'PDF das demonstrações financeiras', 'A DRE está dentro das demonstrações financeiras.', juntar(N, aspas(T.dfs), ano, 'filetype:pdf'));
-  else add('pdf-balanco', 'PDF do balanço', 'Balanço patrimonial em PDF.', juntar(N, aspas(T.balanco), ano, 'filetype:pdf'));
-  if (dom) add('site-pdf', 'PDFs no site da empresa', `Arquivos de ${dom} com “${termo}”.`, juntar(`site:${dom}`, aspas(termo), ano, 'filetype:pdf'));
-  if (dom) add('site', 'Páginas do site da empresa', `Páginas de ${dom} com “${termo}”.`, juntar(`site:${dom}`, aspas(termo), ano));
-  if (pais.regulador) add('regulador', `No site da ${pais.regulador.rotulo}`, `Para companhias abertas, registradas na ${pais.regulador.rotulo}.`, juntar(`site:${pais.regulador.site}`, N, ano));
-  add('publicacao', 'Publicação legal', 'Sociedades anônimas e empresas de grande porte publicam o balanço em diário oficial ou jornal.', juntar(N, aspas(T.balanco), aspas(T.publicacao), ano));
-  if (tipo === 'receita') add('release', 'Releases e notícias', 'Releases e notícias de resultado costumam citar a receita líquida.', juntar(N, aspas(T.release), aspas(T.receita), ano));
+  add('pdf', 'PDF com o dado', `PDFs com o nome da empresa e ${dito}.`, juntar(N, termo, ano, 'filetype:pdf'));
+  if (tipo === 'receita') add('pdf-dfs', 'PDF das demonstrações financeiras', br ? 'A DRE está dentro das demonstrações financeiras.' : 'A receita está dentro das demonstrações financeiras.', juntar(N, ou(T.dfs), ano, 'filetype:pdf'));
+  else add('pdf-balanco', 'PDF do balanço', br ? 'Balanço patrimonial em PDF.' : `PDFs com “${T.balanco}”.`, juntar(N, aspas(T.balanco), ano, 'filetype:pdf'));
+  if (dom) add('site-pdf', 'PDFs no site da empresa', `Arquivos de ${dom} com ${dito}.`, juntar(`site:${dom}`, termo, ano, 'filetype:pdf'));
+  if (dom) add('site', 'Páginas do site da empresa', `Páginas de ${dom} com ${dito}.`, juntar(`site:${dom}`, termo, ano));
+  if (pais.bolsa) add('bolsa', `No site da ${pais.bolsa.rotulo}`, 'Demonstrações das empresas com ações ou títulos na bolsa.', juntar(`site:${pais.bolsa.site}`, N, ano));
+  add('regulador', `No site da ${pais.regulador.rotulo}`.replace('da BCU', 'do BCU').replace('da BCP', 'do BCP'), 'Companhias abertas e outras supervisionadas.', juntar(`site:${pais.regulador.site}`, N, ano));
+  if (br) {
+    add('publicacao', 'Publicação legal', 'Sociedades anônimas e empresas de grande porte publicam o balanço em diário oficial ou jornal.', juntar(N, aspas(T.balanco), aspas(T.publicacao), ano));
+    if (tipo === 'receita') add('release', 'Releases e notícias', 'Releases e notícias de resultado costumam citar a receita líquida.', juntar(N, aspas(T.release), termo, ano));
+    return lista;
+  }
+  add('publicacao', 'Relatório anual', `Páginas e arquivos com “${T.publicacao}”.`, juntar(N, aspas(T.publicacao), ano));
+  if (tipo === 'receita') add('release', 'Notícias', `Notícias com ${T.noticia.map((t) => `“${t}”`).join(' ou ')}.`, juntar(N, ou(T.noticia), ano));
+  add('pais', `Só em sites .${pais.tld}`, `Qualquer página do país com o nome da empresa, para separar de empresas com o mesmo nome.`, juntar(`site:${pais.tld}`, N, ano));
   return lista;
 }
 
@@ -5719,7 +5740,7 @@ const UI = {
 };
 function lerDorks() {
   const base = { nome: '', outroNome: '', ano: '', site: '', tipo: 'receita', pais: 'BR' };
-  try { return { ...base, ...JSON.parse(localStorage.getItem('webb.dorks') || '{}') }; } catch (e) { return base; }
+  try { const d = { ...base, ...JSON.parse(localStorage.getItem('webb.dorks') || '{}') }; if (!PAISES[d.pais]) d.pais = 'BR'; return d; } catch (e) { return base; }
 }
 function gravarDorks() { try { localStorage.setItem('webb.dorks', JSON.stringify(UI.dorks)); } catch (e) { /* sem armazenamento: segue sem lembrar */ } }
 
@@ -6745,7 +6766,7 @@ async function pedirComChave(id, url, op) {
   if (!r.ok) throw parar(`${S.nome} não respondeu (erro ${r.status}).`);
   return r.json();
 }
-const buscarSerper = (q) => pedirComChave('serper', 'https://google.serper.dev/search', { method: 'POST', headers: { 'X-API-KEY': CHAVES.serper, 'Content-Type': 'application/json' }, body: JSON.stringify({ q, gl: 'br', hl: 'pt-br' }) });
+const buscarSerper = (q, pais = 'BR') => pedirComChave('serper', 'https://google.serper.dev/search', { method: 'POST', headers: { 'X-API-KEY': CHAVES.serper, 'Content-Type': 'application/json' }, body: JSON.stringify({ q, gl: pais.toLowerCase(), hl: pais === 'BR' ? 'pt-br' : 'es' }) });
 function telaChaves() {
   return cabecalho({ titulo: 'Chaves', desc: 'Serviços que pedem uma conta própria. As chaves ficam só neste navegador.' }) + `<main class="page-content">
     <div class="lista-tabela"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Serviço</th><th scope="col">Uso no Webb</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
@@ -7419,7 +7440,7 @@ function telaAjuda() {
       <p>Enviar PDF lê o arquivo do perfil (no LinkedIn, Mais › Salvar em PDF), neste navegador.</p>
       ${h2('empresas')}<p>Ficha de uma empresa pelo documento do país: CNPJ (Brasil), CUIT (Argentina), NIT (Colômbia), RUT (Chile e Uruguai), RFC (México), RUC (Peru e Paraguai) e NIT (Bolívia). A ficha junta o cadastro, o segmento e o subsegmento pela atividade principal, a situação, a receita, as dívidas, as sanções e o grupo econômico, de APIs e bases públicas. Aceita também uma lista de CNPJs.</p>
       <p>Na tabela da lista e nas demonstrações financeiras da ficha, as células se marcam como numa planilha: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o título, a coluna inteira. Ctrl+C (⌘C no Mac) copia as células para colar no Excel, com os valores em reais, sem arredondar; numa coluna de números, aparecem a soma e a média. O botão direito abre um menu com a cópia e, na lista, a ficha da empresa.</p>
-      ${h2('busca')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, da mais precisa à mais ampla. Cada busca abre no Google; com a chave da Serper, os resultados também aparecem no Webb. Cada clique em Buscar gasta uma busca da conta.</p>
+      ${h2('busca')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, da mais precisa à mais ampla, com os termos contábeis e o regulador do país dela. Cada busca abre no Google; com a chave da Serper, os resultados também aparecem no Webb. Cada clique em Buscar gasta uma busca da conta.</p>
       ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. Os salvos ficam no armazenamento local do navegador.</p>
       ${h2('chaves')}<p>People Data Labs e Serper pedem uma conta própria. A chave fica neste navegador e é enviada só ao serviço dela; não entra nos salvos nem na exportação, e Limpar cache a apaga. Sem chaves, Empresas funciona igual, Pessoas usa o PDF ou a extensão, e Busca avançada abre o Google.</p>
       <p>Com a People Data Labs, o endereço do perfil é enviado a uma empresa dos Estados Unidos.</p>${abrir('#/chaves', 'Abrir Chaves')}
@@ -7470,17 +7491,18 @@ function telaAjudaDados() {
 function telaDorks() {
   const e = UI.dorks;
   const campo = (id, rotulo, extra = '', dica = '') => `<div class="field"><label class="field-label" for="d-${id}">${rotulo}</label><input class="input" id="d-${id}" data-campo="${id}" value="${esc(e[id])}" autocomplete="off"${extra}>${dica ? `<p class="field-hint">${dica}</p>` : ''}</div>`;
-  return cabecalho({ titulo: 'Busca avançada', desc: 'Buscas do Google para achar demonstrações financeiras de uma empresa no Brasil.' }) + `
+  return cabecalho({ titulo: 'Busca avançada', desc: 'Buscas do Google para achar demonstrações financeiras de uma empresa.' }) + `
   <main class="page-content">
     <form class="form-dorks" data-form="dorks" novalidate>
       <div class="field-grid">
-        ${campo('nome', 'Empresa<span class="required" aria-hidden="true">*</span>', ' placeholder="Razão social"', 'A forma societária (S.A., Ltda.) sai da busca.')}
+        <div class="field"><label class="field-label" for="d-pais">País</label><select class="select" id="d-pais" data-campo="pais">${PAISES_WEBB.map(([k, n]) => `<option value="${k}"${e.pais === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+        ${campo('nome', 'Empresa<span class="required" aria-hidden="true">*</span>', ' placeholder="Razão social"', `A forma societária (${e.pais === 'BR' ? 'S.A., Ltda.' : 'S.A., S.R.L.'}) sai da busca.`)}
         ${campo('outroNome', 'Outro nome', ' placeholder="Nome fantasia ou marca"')}
         ${campo('ano', 'Ano do exercício', ' inputmode="numeric" maxlength="4" placeholder="2024"')}
-        ${campo('site', 'Site da empresa ou de RI', ' inputmode="url" placeholder="ri.empresa.com.br"')}
+        ${campo('site', 'Site da empresa ou de RI', ' inputmode="url" placeholder="' + (e.pais === 'BR' ? 'ri.empresa.com.br' : `empresa.com.${PAISES[e.pais].tld}`) + '"')}
         <div class="field campo-tipo"><span class="field-label" id="d-tipo-rot">Dado procurado</span>
           <div class="segmented" role="radiogroup" aria-labelledby="d-tipo-rot">
-            ${Object.entries(TIPOS).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}" data-campo="tipo"${e.tipo === k ? ' checked' : ''}><span>${t.rotulo}</span></label>`).join('')}
+            ${Object.entries(TIPOS).map(([k, t]) => `<label><input type="radio" name="tipo" value="${k}" data-campo="tipo"${e.tipo === k ? ' checked' : ''}><span>${k === 'receita' && e.pais !== 'BR' ? 'Receita' : t.rotulo}</span></label>`).join('')}
           </div>
         </div>
       </div>
@@ -7555,7 +7577,8 @@ const ACOES = {
   'doc-dorks': () => {
     const f = estadoDoc(UI.docAberto).ficha;
     $('#gaveta-ficha').close();
-    UI.dorks = { ...UI.dorks, nome: f.razao || '', outroNome: '', site: '' };
+    const pais = Object.keys(PAISES).find((k) => PAISES[k].nome === DOCS[UI.docAberto].pais) || 'BR';
+    UI.dorks = { ...UI.dorks, pais, nome: f.razao || '', outroNome: '', site: '' };
     gravarDorks(); location.hash = '#/busca';
   },
   'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
@@ -7572,7 +7595,7 @@ const ACOES = {
   'ficha-dorks': () => {
     const f = UI.cnpj.ficha;
     $('#gaveta-ficha').close();
-    UI.dorks = { ...UI.dorks, nome: f.razao, outroNome: f.fantasia, site: f.extras && f.extras.site && f.extras.site.confirmado !== false ? f.extras.site.dominio || '' : '' };
+    UI.dorks = { ...UI.dorks, pais: 'BR', nome: f.razao, outroNome: f.fantasia, site: f.extras && f.extras.site && f.extras.site.confirmado !== false ? f.extras.site.dominio || '' : '' };
     gravarDorks();
     location.hash = '#/busca';
   },
@@ -7637,7 +7660,7 @@ const ACOES = {
   'buscar-dork': async (el) => {
     const d = montarDorks(UI.dorks)[+el.dataset.i];
     el.setAttribute('aria-busy', 'true');
-    try { abrirResultados(d, resultadosSerper(await buscarSerper(d.dork))); } catch (e) { aviso(e.message, 'warn'); }
+    try { abrirResultados(d, resultadosSerper(await buscarSerper(d.dork, d.pais))); } catch (e) { aviso(e.message, 'warn'); }
     el.removeAttribute('aria-busy');
   },
   'copiar-dork': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].dork, 'Busca copiada.'),
@@ -7691,6 +7714,7 @@ document.addEventListener('input', (ev) => {
   if (!campo) return;
   UI.dorks[campo] = ev.target.value;
   gravarDorks();
+  if (campo === 'pais') { renderAqui(); $('#d-pais').focus({ preventScroll: true }); return; } // termos, exemplos e fontes mudam com o país
   // só a lista muda: o formulário fica, para não perder o foco
   $('#lista-dorks').innerHTML = htmlDorks();
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#lista-dorks'));

@@ -166,7 +166,7 @@ Outras pendências:
 - **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).
 - **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central respondeu erro 500 em 05/12/2026; desde 07/12/2026 a tarefa semanal gera `dados/receitas-ifdata.json`. Se o serviço voltar a falhar, o arquivo fica como estava e a tarefa termina sem erro.
 - **Listas de CUIT, NIT, RUT, RFC e RUC:** hoje só um documento por vez; a lista existe só para CNPJ.
-- **Busca avançada em outros países:** termos e reguladores por país em `PAISES`.
+- **Busca avançada em outros países:** feito na 0.42.0 (`PAISES`). Conferido em 01/01/2027: no Uruguai as demonstrações estão em `bvm.com.uy`, com “ingresos operativos netos”; no Paraguai, emissores em `bcp.gov.py`; na Bolívia, prospectos e emissores em `asfi.gob.bo`. Falta conferir numa demonstração real os termos da Argentina, do Chile, da Colômbia, do México e do Peru, que seguem as normas internacionais (IFRS).
 - **LinkedIn (Pessoas).** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:
   - Não há API oficial para perfis de terceiros.
   - A página pública do perfil, sem login, traz os dados em JSON-LD (schema.org Person e os posts com data): nome, foto, título, empresas atuais e anteriores com ano, formação com anos, local, idiomas, "Sobre", seguidores e posts recentes. Contato (e-mail, telefone) não vem sem login.
