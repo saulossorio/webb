@@ -2,6 +2,12 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.0.0] - 2027-01-02
+
+### Adicionado
+- Pessoas, Empresas e Listas salvas: busca, filtros por campo (o componente do Grin), ordem pelas colunas e paginação, como nas listas do Canis e do Laika. A busca numa lista salva também procura nas empresas dela.
+- Teste que recusa um nome declarado em dois blocos da página.
+
 ## [0.43.2] - 2027-01-02
 
 ### Adicionado

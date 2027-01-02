@@ -20,7 +20,7 @@ O que não foi testado vem das fontes citadas e pode ter mudado.
 | América Latina e global | 05/12/2026 | 06/2027 | O mesmo | América Latina; Global |
 | Uruguai, Paraguai e Bolívia: cadastro | 01/01/2027 | 06/2027 | Arquivos do RUPE, da DNIT e da DNCP; GLEIF; proteção do SEPREC | América Latina; Uruguai |
 | LinkedIn: meios de ler um perfil | 05/12/2026; PDF em 10/12/2026 | 06/2027 | Extensão, PDF do perfil, termos de uso | O que falta |
-| Serper e People Data Labs: cota grátis, preço e acesso pela página | 01/01/2027 | 04/2027 | Cota e preço no site oficial; resposta com chave real (pendente); cobertura de executivos brasileiros (pendente) | Plano de 01/01/2027 |
+| Serper e People Data Labs: cota grátis, preço e acesso pela página | 01/01/2027 | 04/2027 | Cota e preço no site oficial; leitura das respostas, se o formato mudar | Plano de 01/01/2027 |
 | Termos contábeis por país | 02/01/2027 | 01/2028 | Demonstrações do último exercício; México, Paraguai, Bolívia e Uruguai têm poucas lidas | O que falta; `PAISES` no `index.html` |
 | Leis de divulgação por país | 02/01/2027 | 01/2028, ou antes se a lei mudar | Texto da lei e endereços do alerta; na Argentina, as resoluções da IGJ mudam todo ano | O que a lei de cada país manda divulgar; `DIVULGACAO` no `index.html` |
 
@@ -259,7 +259,7 @@ O PDF do perfil e a extensão ficam em segundo plano, para quem não tem chave o
 
 **Regras:** todo dado achado entra como sugestão, com fonte e data, e a pessoa confirma. Resultado de busca não prova que a pessoa continua no cargo. Contatos reais da empresa só depois da avaliação do jurídico (LGPD).
 
-**Para a 1.0.0** (combinado com o dono do produto em 01/01/2027): respostas conferidas com chaves reais; cobertura de executivos brasileiros medida; alguns dias de uso da barra nova, com os ajustes; filtros e paginação nas telas do grupo Salvo.
+**1.0.0 publicada em 02/01/2027.** O dono do produto informou que as chaves reais foram testadas. Ele descartou a medição de cobertura de executivos brasileiros, a busca de balanços e de pessoas por cargo dentro da ficha e as fontes de dados novas que este documento lista como futuras. Nada disso é pendência; só volta a pedido dele.
 
 **Outras ferramentas,** cada uma com código e chave próprios: a que estima gastos pode usar o número de funcionários da empresa e os PDF de demonstrações; a de limpeza de planilhas não deve enviar linhas reais a serviços de fora sem autorização da empresa; no sistema principal, só quando houver servidor, que guarda a chave.
 

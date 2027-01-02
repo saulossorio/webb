@@ -30,6 +30,12 @@ t('todos os scripts da página sem erro de sintaxe', () => {
   }
 });
 
+t('nenhum nome declarado em dois blocos da página', () => {
+  // os blocos dividem o mesmo escopo: um const repetido impede o segundo bloco de rodar, e a tela fica vazia
+  const blocos = [...html.matchAll(/<script id="([^"]+)"[^>]*>([\s\S]*?)<\/script>/g)].filter((m) => !['tema', 'grin-js'].includes(m[1]));
+  new vm.Script(blocos.map((m) => m[2]).join('\n;\n'), { filename: 'blocos' });
+});
+
 t('versão igual à do package.json', () => assert.strictEqual(M.VERSAO_APP, require('../package.json').version));
 
 t('versão da extensão que o Webb oferece igual à do manifest', () => {

@@ -4517,7 +4517,8 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
    não somam a barra de rolagem horizontal (visível no macOS com mouse) à altura, e ela tapava a linha. Textos longos quebram a linha. */
 .lista-tabela { min-width: 0; }
 .lista-tabela > .table-wrap { margin-top: 0; }
-.salvos { margin-top: var(--space-4); }
+#tabela-salvos > .pagination { padding-inline: 0; }
+.table-toolbar [hidden] { display: none; }
 /* mesma margem e alinhamento do cabeçalho, como as outras telas; só o texto corrido tem largura de leitura */
 .ajuda .secao-titulo { margin-top: 0; }
 .ajuda p { margin: var(--space-2) 0; max-width: 72ch; }
@@ -4537,7 +4538,6 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
   .surge { animation: none; }
   .lista-topo .progress > i { transition: none; }
 }
-.salvos .secao-titulo { display: flex; align-items: center; gap: var(--space-2); margin: var(--space-4) 0 var(--space-3); }
 .lista-tabela td.quebra, .ficha td.quebra { white-space: normal; padding-block: var(--space-2); min-width: 200px; }
 /* os itens da barra são desenhados dentro do #nav; com display: contents eles ficam filhos diretos da .sidebar do
    Grin, como no Canis: o mesmo espaço de 2 px entre itens e as margens do título .nav-heading (Salvo) */
@@ -4662,7 +4662,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.43.2';
+const VERSAO_APP = '1.0.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos, no idioma dele, e as fontes usados nas buscas. Um país novo é só uma entrada nova aqui.
@@ -6280,6 +6280,7 @@ function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
   renderNav();
   $('#app').innerHTML = TELAS[rotaAtual()]();
+  montarSalvos();
   if (rotaAtual() === '#/ajuda') marcarIndice();
   if (rotaAtual() === '#/ajuda/glossario') { glFiltrar(); const id = location.hash.split('/')[3]; if (id) setTimeout(() => glIrPara(id), 60); }
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('.app'));
@@ -7380,25 +7381,101 @@ const SALVOS = {
   li: { titulo: 'Pessoas salvas', um: 'pessoa salva', varios: 'pessoas salvas', icone: 'users', vazio: 'Sem pessoas salvas', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
     acao: '<a class="btn primary" href="#/pessoas"><i data-icon="search"></i>Buscar perfil</a>' },
 };
+/* Busca, filtros, ordem e página das telas do grupo Salvo, como nas listas do Canis e do Laika. Cada tela guarda os seus
+   enquanto o Webb está aberto; as linhas por página ficam no navegador. O filtro por campo é o do Grin (filter.js), que
+   guarda os filtros no próprio elemento: a barra de cada tela é criada uma vez e volta ao lugar a cada render(). */
+const VISTA_SALVOS = {};
+const vistaSalvos = (tipo) => VISTA_SALVOS[tipo] || (VISTA_SALVOS[tipo] = { q: '', filtros: [], ord: 'criada', dir: 'desc', pagina: 1, barra: null });
+const TAMANHOS_SALVOS = [25, 50, 100, 200];
+const tamanhoSalvos = () => { let n = 0; try { n = +localStorage.getItem('webb.linhas'); } catch (e) { /* sem armazenamento */ } return TAMANHOS_SALVOS.includes(n) ? n : 50; };
+const diaLocal = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// valores de um registro salvo, pelos campos de filtro e de ordem
+function valorSalvo(s, k) {
+  const x = s.itens[0] || {}, f = x.ficha || {}, a = (f.atual || [])[0] || {};
+  if (k === 'nome') return s.nome || '';
+  if (k === 'criada') return s.criada || '';
+  if (k === 'dia') return diaLocal(s.criada);
+  if (k === 'n') return s.itens.length;
+  if (k === 'documento') return DOCS[s.tipo] ? DOCS[s.tipo].formatar(x.cnpj) : formatarCNPJ(x.cnpj);
+  if (k === 'pais') return DOCS[s.tipo] ? DOCS[s.tipo].pais : 'Brasil';
+  if (k === 'situacao') { const t = f.situacao || {}; return (t.receita === undefined && t.especial) || t.rotulo || ''; } // o texto do selo (badgeSituacao)
+  if (k === 'segmento') return (f.segmento || {}).segmento || '';
+  if (k === 'uf') return f.uf || '';
+  if (k === 'cargo') return a.cargo || '';
+  if (k === 'empresa') return a.empresa || '';
+  return f.local || '';
+}
+const CAMPO_SALVA_EM = { key: 'dia', label: 'Salva em', type: 'date' };
+const CAMPOS_SALVOS = {
+  cnpj: [{ key: 'pais', label: 'País', type: 'list' }, { key: 'situacao', label: 'Situação', type: 'list' }, { key: 'segmento', label: 'Segmento', type: 'list' }, { key: 'uf', label: 'UF', type: 'list' }, CAMPO_SALVA_EM],
+  lista: [{ key: 'n', label: 'Quantidade de CNPJs', type: 'number' }, CAMPO_SALVA_EM],
+  li: [{ key: 'cargo', label: 'Cargo', type: 'text' }, { key: 'empresa', label: 'Empresa', type: 'text' }, { key: 'local', label: 'Local', type: 'text' }, CAMPO_SALVA_EM],
+};
+// texto em que a busca procura; numa lista, também as empresas dela
+const textoSalvo = (s) => semAcento([s.nome, ...(s.tipo === 'lista' ? s.itens.flatMap((x) => [x.cnpj, formatarCNPJ(x.cnpj), x.ficha && x.ficha.razao])
+  : [s.itens[0].cnpj, ...['documento', 'pais', 'situacao', 'segmento', 'uf', 'cargo', 'empresa', 'local'].map((k) => valorSalvo(s, k)), (s.itens[0].ficha || {}).municipio])].filter(Boolean).join(' '));
+function filtrarSalvos(l, v, campos) {
+  const q = semAcento(v.q).split(/\s+/).filter(Boolean);
+  const r = l.filter((s) => v.filtros.every((f) => Grin.matchFilter(valorSalvo(s, f.key), f, campos.find((c) => c.key === f.key).type)) && (!q.length || (q.every((t) => textoSalvo(s).includes(t)))));
+  const m = v.dir === 'asc' ? 1 : -1;
+  return r.sort((a, b) => { const x = valorSalvo(a, v.ord), y = valorSalvo(b, v.ord); return m * (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'pt-BR', { numeric: true })); });
+}
+function barraSalvos(tipo) {
+  const v = vistaSalvos(tipo), l = UI.salvos.filter((s) => doTipo(s, tipo));
+  const campos = CAMPOS_SALVOS[tipo].map((c) => (c.type === 'list' ? { ...c, options: [...new Set(l.map((s) => valorSalvo(s, c.key)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR')) } : c)).filter((c) => !c.options || c.options.length);
+  // valor novo nos salvos (um país, um segmento): a barra é refeita com ele nas opções
+  const falta = v.barra && campos.some((c) => c.options && c.options.some((o) => !((v.campos.find((y) => y.key === c.key) || {}).options || []).includes(o)));
+  if (v.barra && !falta) return v.barra;
+  const d = document.createElement('div');
+  d.className = 'table-toolbar'; d.setAttribute('role', 'toolbar'); d.setAttribute('aria-label', 'Busca e filtros');
+  d.innerHTML = `<div class="search"><i data-icon="search"></i><input class="input" type="text" role="searchbox" data-busca-salvos="${tipo}" aria-label="Buscar em ${SALVOS[tipo].titulo}" placeholder="Buscar" autocomplete="off" value="${esc(v.q)}"><button type="button" class="btn ghost icon xs" data-acao="limpar-busca-salvos" data-tipo="${tipo}" aria-label="Limpar busca" hidden><i data-icon="x"></i></button></div>
+    <div class="field-filter"><div class="chip-group"><button type="button" class="btn field-filter-add"><i data-icon="filter"></i>Filtros<span class="count-inline" hidden></span></button></div></div>
+    <button type="button" class="link" data-acao="limpar-salvos" data-tipo="${tipo}" hidden>Limpar tudo</button>`;
+  const caixa = d.querySelector('.field-filter'), grupo = d.querySelector('.chip-group'), botao = d.querySelector('.field-filter-add');
+  caixa.dataset.fields = JSON.stringify(campos);
+  Grin.setupFilters(d); Grin.paintIcons(d);
+  caixa.addEventListener('grin:filter', (e) => { grupo.prepend(botao); v.filtros = e.detail; v.pagina = 1; pintarSalvos(tipo); }); // Filtros antes dos filtros em uso, como no Canis
+  Object.assign(v, { barra: d, campos, filtros: [] });
+  return d;
+}
+const resumoSalvos = (tipo, total, n) => (total === n ? plural(n, SALVOS[tipo].um, SALVOS[tipo].varios) : `${total} de ${plural(n, SALVOS[tipo].um, SALVOS[tipo].varios)}`);
+// só a tabela e as contagens mudam: a barra fica, para não perder o foco
+function pintarSalvos(tipo) {
+  const alvo = $('#tabela-salvos'); if (!alvo) return;
+  const v = vistaSalvos(tipo), l = UI.salvos.filter((s) => doTipo(s, tipo)), linhas = filtrarSalvos(l, v, v.campos);
+  alvo.innerHTML = htmlSalvos(tipo, linhas);
+  Grin.paintIcons(alvo);
+  const desc = document.querySelector('#app .page-description'); if (desc) desc.textContent = resumoSalvos(tipo, linhas.length, l.length);
+  const c = v.barra.querySelector('.count-inline'); c.textContent = v.filtros.length; c.hidden = !v.filtros.length;
+  v.barra.querySelector('[data-acao="limpar-busca-salvos"]').hidden = !v.q;
+  v.barra.querySelector('[data-acao="limpar-salvos"]').hidden = v.filtros.length + (v.q ? 1 : 0) < 2;
+}
+function montarSalvos() {
+  const lugar = $('#barra-salvos'); if (!lugar) return;
+  const tipo = lugar.dataset.tipo;
+  lugar.replaceWith(barraSalvos(tipo)); pintarSalvos(tipo);
+}
 function telaSalvas(tipo) {
   lerSalvos();
   const S = SALVOS[tipo], n = (UI.salvos || []).filter((s) => doTipo(s, tipo)).length;
   const cab = cabecalho({
     trilha: `<i data-icon="save"></i><span>Salvo</span><i data-icon="chevron-right"></i><span aria-current="page">${S.titulo.split(' ')[0]}</span>`,
     titulo: S.titulo,
-    desc: UI.salvos === null ? '' : n ? `${plural(n, S.um, S.varios)}` : '',
+    desc: n ? plural(n, S.um, S.varios) : '',
     acoes: S.acao,
   });
-  const corpo = n ? htmlSalvos(tipo, true) : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${S.icone}"></i></span><h3>${UI.salvos === null ? 'Lendo' : S.vazio}</h3><p>${S.texto}</p></div>`;
-  return cab + `<main class="page-content">${corpo}</main>`;
+  const corpo = n ? `<div id="barra-salvos" data-tipo="${tipo}"></div><section id="tabela-salvos" aria-label="${S.titulo}"></section>`
+    : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${S.icone}"></i></span><h3>${UI.salvos === null ? 'Lendo' : S.vazio}</h3><p>${S.texto}</p></div>`;
+  return cab + `<main class="page-content"><div class="lista-tabela">${corpo}</div></main>`;
 }
 // Empresas salvas juntam as fichas de empresa de todos os países (CNPJ, CUIT...); Listas salvas, as listas;
 // Pessoas salvas, os perfis do LinkedIn (DOCS.li, pessoa)
 const doTipo = (s, tipo) => s.tipo === tipo || (tipo === 'cnpj' && !!DOCS[s.tipo] && !DOCS[s.tipo].pessoa);
-function htmlSalvos(tipo, semTitulo = false) {
-  lerSalvos();
-  const l = (UI.salvos || []).filter((s) => doTipo(s, tipo));
-  if (!l.length) return '';
+function htmlSalvos(tipo, todas) {
+  const v = vistaSalvos(tipo), tam = tamanhoSalvos(), paginas = Math.max(1, Math.ceil(todas.length / tam));
+  v.pagina = Math.min(v.pagina, paginas);
+  const ini = (v.pagina - 1) * tam, l = todas.slice(ini, ini + tam);
+  if (!l.length) return `<div class="table-wrap"><div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem resultados para a busca e os filtros.</h3><button type="button" class="btn" data-acao="limpar-salvos" data-tipo="${tipo}">Limpar filtros</button></div></div>`;
   const linhas = l.map((s) => {
     const conta = { ok: 0, warn: 0, crit: 0 }; let erros = 0;
     s.itens.forEach((x) => (x.ficha ? conta[x.ficha.situacao.tom]++ : erros++));
@@ -7412,10 +7489,13 @@ function htmlSalvos(tipo, semTitulo = false) {
       <td><div class="row">${botaoBaixar(s.id, { xs: true })}<button type="button" class="btn xs ghost" data-acao="apagar-salvo" data-id="${esc(s.id)}" aria-label="Excluir ${esc(s.nome)}"><i data-icon="trash"></i></button></div></td>
     </tr>`;
   }).join('');
-  return `<section class="salvos"${semTitulo ? ` aria-label="${SALVOS[tipo].titulo}"` : ` aria-labelledby="t-salvos-${tipo}"`}>${semTitulo ? '' : `<h2 class="secao-titulo" id="t-salvos-${tipo}">${SALVOS[tipo].titulo} <span class="nav-count">${l.length}</span></h2>`}
-    <div class="lista-tabela"><div class="table-wrap"><table class="table">
-    <thead><tr><th scope="col">${tipo === 'lista' ? 'Lista' : tipo === 'li' ? 'Perfil' : 'Empresa'}</th><th scope="col">${tipo === 'lista' ? 'Conteúdo' : tipo === 'li' ? 'Endereço' : 'Documento'}</th><th scope="col">${tipo === 'li' ? 'Leitura' : 'Situação'}</th><th scope="col">Salva em</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
-    <tbody>${linhas}</tbody></table></div></div></section>`;
+  // na ordem decrescente, o Grin gira a seta (.table th[aria-sort="descending"])
+  const th = (k, t) => `<th scope="col"${v.ord === k ? ` aria-sort="${v.dir === 'asc' ? 'ascending' : 'descending'}"` : ''}>${k ? `<button type="button" data-acao="ordenar-salvos" data-tipo="${tipo}" data-k="${k}">${t}<i data-icon="${v.ord === k ? 'arrow-up' : 'arrow-up-down'}"></i></button>` : t}</th>`;
+  const passo = (d, rot, ic, pode) => `<button type="button" class="btn icon" data-acao="pagina-salvos" data-tipo="${tipo}" data-d="${d}" aria-label="${rot}"${pode ? '' : ' disabled'}><i data-icon="${ic}"></i></button>`;
+  return `<div class="table-wrap"><table class="table">
+    <thead><tr>${th('nome', tipo === 'lista' ? 'Lista' : tipo === 'li' ? 'Perfil' : 'Empresa')}${th(tipo === 'lista' ? 'n' : 'documento', tipo === 'lista' ? 'Conteúdo' : tipo === 'li' ? 'Endereço' : 'Documento')}${th(tipo === 'lista' ? '' : 'situacao', tipo === 'li' ? 'Leitura' : 'Situação')}${th('criada', 'Salva em')}<th scope="col"><span class="sr-only">Ações</span></th></tr></thead>
+    <tbody>${linhas}</tbody></table></div>
+    <div class="pagination"><span class="tabular">${ini + 1}–${ini + l.length} de ${todas.length}</span><div class="row"><label class="rows-per-page">Linhas por página <select class="select" data-linhas-salvos="${tipo}">${TAMANHOS_SALVOS.map((n) => `<option${n === tam ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span class="tabular">Página ${v.pagina} de ${paginas}</span>${passo(-1, 'Página anterior', 'chevron-left', v.pagina > 1)}${passo(1, 'Próxima página', 'chevron-right', v.pagina < paginas)}</div></div>`;
 }
 const salvoPorId = (id) => (UI.salvos || []).find((s) => s.id === id);
 function confirmar(titulo, texto, rotulo) {
@@ -7461,7 +7541,7 @@ function telaAjuda() {
       <p>Na tabela da lista e nas demonstrações financeiras da ficha, as células se marcam como numa planilha: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o título, a coluna inteira. Ctrl+C (⌘C no Mac) copia as células para colar no Excel, com os valores em reais, sem arredondar; numa coluna de números, aparecem a soma e a média. O botão direito abre um menu com a cópia e, na lista, a ficha da empresa.</p>
       ${h2('busca')}<p>A Busca avançada monta pesquisas do Google para localizar as demonstrações financeiras e a receita de uma empresa. Os termos contábeis, as formas societárias e o órgão regulador correspondem ao país selecionado. A tela informa também o que a legislação do país determina sobre a divulgação dessas demonstrações.</p>
       <p>As pesquisas abrem no Google. Com a chave da Serper, o botão Buscar exibe os resultados no Webb, e cada pesquisa consome um crédito da conta.</p>
-      ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. Os salvos ficam no armazenamento local do navegador.</p>
+      ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. A busca, os filtros por campo e a ordem das colunas localizam um registro. Os salvos ficam no armazenamento local do navegador.</p>
       ${h2('chaves')}<p>A People Data Labs e a Serper exigem uma conta e uma chave de acesso. O Webb armazena a chave no navegador e a envia somente ao serviço correspondente. Os registros salvos e os arquivos exportados não contêm a chave. O comando Limpar cache a remove.</p>
       <p>Sem as chaves, a tela Pessoas funciona com o PDF do perfil ou com a extensão, e a Busca avançada abre as pesquisas no Google. A tela Empresas não utiliza chaves.</p>
       <p>A consulta à People Data Labs envia o endereço do perfil a uma empresa sediada nos Estados Unidos.</p>${abrir('#/chaves', 'Abrir Chaves')}
@@ -7673,6 +7753,24 @@ const ACOES = {
     }
     if (location.hash === '#/empresas/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/empresas/cnpj';
   },
+  'ordenar-salvos': (el) => {
+    const { tipo, k } = el.dataset, v = vistaSalvos(tipo);
+    if (v.ord === k) v.dir = v.dir === 'asc' ? 'desc' : 'asc'; else Object.assign(v, { ord: k, dir: k === 'criada' || k === 'n' ? 'desc' : 'asc' });
+    v.pagina = 1; pintarSalvos(tipo); $(`#tabela-salvos th [data-k="${k}"]`).focus();
+  },
+  'pagina-salvos': (el) => {
+    const { tipo, d } = el.dataset; vistaSalvos(tipo).pagina += +d; pintarSalvos(tipo); window.scrollTo(0, 0);
+    const b = $(`#tabela-salvos [data-acao="pagina-salvos"][data-d="${d}"]`); (b.disabled ? $(`#tabela-salvos [data-acao="pagina-salvos"][data-d="${-d}"]`) : b).focus({ preventScroll: true });
+  },
+  'limpar-busca-salvos': (el) => {
+    const tipo = el.dataset.tipo, v = vistaSalvos(tipo), c = v.barra.querySelector('input');
+    c.value = ''; Object.assign(v, { q: '', pagina: 1 }); pintarSalvos(tipo); c.focus();
+  },
+  'limpar-salvos': (el) => {
+    const tipo = el.dataset.tipo, v = vistaSalvos(tipo), velha = v.barra;
+    Object.assign(v, { q: '', filtros: [], pagina: 1, barra: null });
+    velha.replaceWith(barraSalvos(tipo)); pintarSalvos(tipo); v.barra.querySelector('input').focus();
+  },
   'apagar-salvo': async (el) => {
     const s = salvoPorId(el.dataset.id); if (!s) return;
     if (!(await confirmar('Excluir?', `“${s.nome}” sai dos salvos deste navegador.`, 'Excluir'))) return;
@@ -7712,6 +7810,11 @@ document.addEventListener('submit', (ev) => {
   }
 });
 document.addEventListener('change', (ev) => {
+  if (ev.target.matches('[data-linhas-salvos]')) {
+    const tipo = ev.target.dataset.linhasSalvos;
+    try { localStorage.setItem('webb.linhas', ev.target.value); } catch (e) { /* sem armazenamento: volta a 50 */ }
+    vistaSalvos(tipo).pagina = 1; pintarSalvos(tipo); $('[data-linhas-salvos]').focus({ preventScroll: true }); return;
+  }
   if (ev.target.matches('[data-arquivo="pdf"]')) { lerPDFPerfil(ev.target.files[0]); ev.target.value = ''; }
   else if (ev.target.matches('[data-arquivo]')) lerArquivo(ev.target.files[0]);
   if (ev.target.matches('[data-grupo], [data-grupo-todos]')) {
@@ -7736,6 +7839,8 @@ document.addEventListener('input', (ev) => {
     UI.lista.texto = ev.target.value; atualizarConta();
     return;
   }
+  const busca = ev.target.dataset && ev.target.dataset.buscaSalvos;
+  if (busca) { Object.assign(vistaSalvos(busca), { q: ev.target.value.trim(), pagina: 1 }); pintarSalvos(busca); return; }
   const campo = ev.target.dataset && ev.target.dataset.campo;
   if (!campo) return;
   UI.dorks[campo] = ev.target.value;
