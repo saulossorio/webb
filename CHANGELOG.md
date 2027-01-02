@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.0.1] - 2027-01-02
+
+### Corrigido
+- Pessoas, Empresas e Listas salvas: Exportar e Excluir ficavam em duas linhas quando faltava largura. Os dois ficam lado a lado, na coluna fixa do Grin (`.sticky-end`), e o endereço longo é cortado com reticências.
+
 ## [1.0.0] - 2027-01-02
 
 ### Adicionado
