@@ -47,7 +47,7 @@ Todas saem da mesma base mensal da Receita, então trazem os mesmos dados de sit
 | [SEC, EDGAR](https://www.sec.gov/search-filings/edgar-application-programming-interfaces) | Receita oficial anual (20-F, IFRS) de brasileiras com ações nos EUA | API livre, pede identificação | Precisa de servidor | Testada: Petrobras, US$ 91,4 bi em 2024 |
 | [brapi](https://brapi.dev/pricing) | Cotações da B3; balanço e DRE só nos planos pagos | Chave grátis, 15 mil consultas por mês | Sim | Não testada |
 
-**Empresas fechadas (Ltda. e S.A. fechada) não têm base aberta de demonstrações.** As S.A. fechadas maiores publicam o balanço em jornal ou diário oficial. Para essas sobram os dorks, o Querido Diário e o arquivo do site da empresa (ver Outros dados). Quando a empresa for fechada e a pessoa quiser o dado financeiro, o Webb indica a busca direta pelos dorks, com o atalho para o Dork Builder.
+**Empresas fechadas (Ltda. e S.A. fechada) não têm base aberta de demonstrações.** As S.A. fechadas maiores publicam o balanço em jornal ou diário oficial. Para essas sobram os dorks, o Querido Diário e o arquivo do site da empresa (ver Outros dados). Quando a empresa for fechada e a pessoa quiser o dado financeiro, o Webb indica a busca direta pelos dorks, com o atalho para a Busca avançada.
 
 ### Riscos, sanções e dívidas
 
@@ -166,23 +166,22 @@ Outras pendências:
 - **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).
 - **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central respondeu erro 500 em 05/12/2026; desde 07/12/2026 a tarefa semanal gera `dados/receitas-ifdata.json`. Se o serviço voltar a falhar, o arquivo fica como estava e a tarefa termina sem erro.
 - **Listas de CUIT, NIT, RUT, RFC e RUC:** hoje só um documento por vez; a lista existe só para CNPJ.
-- **Dork Builder em outros países:** termos e reguladores por país em `PAISES`.
-- **LinkedIn (Scraper).** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:
+- **Busca avançada em outros países:** termos e reguladores por país em `PAISES`.
+- **LinkedIn (Pessoas).** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:
   - Não há API oficial para perfis de terceiros.
   - A página pública do perfil, sem login, traz os dados em JSON-LD (schema.org Person e os posts com data): nome, foto, título, empresas atuais e anteriores com ano, formação com anos, local, idiomas, "Sobre", seguidores e posts recentes. Contato (e-mail, telefone) não vem sem login.
   - O LinkedIn entrega essa página a conexões residenciais, mas recusa servidores: um PHP no Hostinger do dono do produto recebeu a recusa (já removido). As ferramentas do mercado contornam com proxies residenciais e disfarce de navegador; isso é burlar um controle do LinkedIn e não será construído.
   - Recusado pelo dono do produto: copiar e colar a página, APIs pagas (Apollo, Lusha), botão nos favoritos e um ajudante local no computador (o Webb precisa funcionar para qualquer usuário). Extensão de navegador: permitida (decisão dele em 05/12/2026).
   - Recusado por segurança (não por ele): proxies residenciais, disfarce de navegador e resolução de CAPTCHA (o "método 4" das ferramentas do mercado). Ele não quer serviços de terceiros (Scrapingdog, ZenRows).
-  - **Feito na 0.20.0: extensão Webb · LinkedIn**, pedida por ele: cola-se o endereço em Scraper > LinkedIn e a extensão lê o perfil sem abrir o LinkedIn, da conexão de quem usa (página pública) ou, com o interruptor ligado, com a sessão já aberta no navegador (perfil completo e contato quando visível para a conta). O modo com sessão não foi testado com uma conta real: a primeira busca do dono do produto confirma ou mostra o que ajustar.
+  - **Feito na 0.20.0: extensão Webb · LinkedIn**, pedida por ele: cola-se o endereço em Pessoas (antes Scraper > LinkedIn) e a extensão lê o perfil sem abrir o LinkedIn, da conexão de quem usa (página pública) ou, com o interruptor ligado, com a sessão já aberta no navegador (perfil completo e contato quando visível para a conta). O modo com sessão não foi testado com uma conta real: a primeira busca do dono do produto confirma ou mostra o que ajustar.
   - 0.21.2: com a sessão, o LinkedIn responde 403 aos pedidos da extensão. Rodar esses pedidos dentro de uma aba do linkedin.com para passar pela proteção foi bloqueado pelo sistema de permissões (burla de controle de acesso) e não será feito.
   - **Feito na 0.22.0:** no lugar da sessão, o perfil aberto no LinkedIn: o dono do produto abre o perfil e clica no ícone do Webb; a extensão lê o que a página mostra (cargos com datas, formação, aptidões, certificações, idiomas e, com a janela Informações de contato aberta, o contato) e junta a página pública. A leitura da página do LinkedIn com login foi testada só com uma página fictícia no mesmo formato: a primeira leitura real confirma ou mostra o que ajustar.
   - **Próxima sessão, começar por aqui (estado em 06/12/2026, Webb 0.23.1, extensão 0.3.1):**
     1. O dono do produto testa no Safari a extensão 0.3.1: desinstalar a velha, adicionar a pasta nova como temporária, dar as permissões (linkedin.com e saulossorio.github.io), abrir o próprio perfil no LinkedIn e clicar no ícone do Webb. Na 0.3.0 o ícone marcou "!" sem motivo; a 0.3.1 acha a aba do Webb filtrando todas as abas e mostra no Webb a etapa que falhou. Se falhar, ele traz a mensagem.
     2. Conferir com um perfil real (com login) se `lerPaginaDoPerfil` lê bem: cargos com datas, formação com curso, aptidões, certificações, idiomas e o contato (com a janela Informações de contato aberta). Só foi testada com página fictícia no mesmo formato; os seletores (âncoras com id das seções, `span[aria-hidden="true"]`, `.text-body-medium`) podem ter mudado no LinkedIn.
     3. A página pública do perfil do próprio dono do produto pede login (normal: perfis restritos); nesses casos o caminho é o ícone.
-  - **Feito na 0.32.0: PDF do perfil**, pedido por ele em 10/12/2026 (antes recusado): Mais > Salvar em PDF no LinkedIn e o arquivo em Scraper > LinkedIn. Lido no navegador, sem servidor e sem biblioteca. Traz contato visível para a conta, cargos com datas e local, formação com curso, principais aptidões, idiomas e certificações; não traz foto, posts nem seguidores. Segundo blogs (não confirmado no LinkedIn), Salvar em PDF existe só no computador, com limite de cerca de 200 por mês.
+  - **Feito na 0.32.0: PDF do perfil**, pedido por ele em 10/12/2026 (antes recusado): Mais > Salvar em PDF no LinkedIn e o arquivo em Pessoas (antes Scraper > LinkedIn). Lido no navegador, sem servidor e sem biblioteca. Traz contato visível para a conta, cargos com datas e local, formação com curso, principais aptidões, idiomas e certificações; não traz foto, posts nem seguidores. Segundo blogs (não confirmado no LinkedIn), Salvar em PDF existe só no computador, com limite de cerca de 200 por mês.
   - Falta depois: publicar na Chrome Web Store (conta de desenvolvedor dele) e no Safari como app (Xcode e Apple Developer); empresas do LinkedIn; lista de perfis.
-- **Um nível da escada leva ao seguinte:** quando APIs não acham o dado, oferecer Scraper, Crawler e Dork Builder, nessa ordem. Só quando Scraper e Crawler existirem.
 - **Com chave, para depois:** CMF e Mercado Público (Chile), DENUE do INEGI (México), API do Portal da Transparência.
 
 ## Plano
@@ -193,9 +192,9 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 ### Agora (só navegador, sem chave)
 
-1. **Feito na 0.10.0. Receita líquida exata das companhias abertas e dos bancos.** O Webb aplica o método do Vezen com script e arquivos próprios (CVM e IF.data), atualizados toda segunda pela tarefa do GitHub: cerca de 700 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Empresa fechada sem dado aberto: o cartão indica a busca pelos dorks, com o atalho para o Dork Builder.
+1. **Feito na 0.10.0. Receita líquida exata das companhias abertas e dos bancos.** O Webb aplica o método do Vezen com script e arquivos próprios (CVM e IF.data), atualizados toda segunda pela tarefa do GitHub: cerca de 700 companhias e as instituições financeiras, por ano, com o link do documento na CVM. Na ficha, um cartão "Dados financeiros"; na lista, colunas de receita por ano. Empresa fechada sem dado aberto: o cartão indica a busca pelos dorks, com o atalho para a Busca avançada.
 2. **Feito na 0.11.0. Mais reservas de CNPJ e dados novos:** OpenCNPJ como terceira reserva. A CNPJá traz o domínio do e-mail; a CNPJ.ws traz as inscrições estaduais.
-3. **Feito na 0.11.0. Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. O Dork Builder recebe o `site:` certo sozinho.
+3. **Feito na 0.11.0. Domínio confirmado.** Com o domínio da CNPJá, o Registro.br confirma se o site é da empresa. A Busca avançada recebe o `site:` certo sozinho.
 4. **Feito na 0.12.0. Diários municipais.** O Querido Diário busca o nome ou o CNPJ nos diários oficiais, com o link do PDF.
 5. **Feito na 0.13.0. Grupo econômico.** A GLEIF dá a empresa mãe e as filiais das que têm LEI.
 6. **Antes: seletor de país (feito na 0.14.0).** **Feito na 0.15.0. Argentina:** BCRA Central de Deudores. É o único dado de crédito oficial e aberto da região.
@@ -209,7 +208,7 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 ### Plano de 01/01/2027: busca e preenchimento com chave opcional
 
-**Situação:** proposta, à espera do sim do dono do produto. Nada construído. A chave é de cada pessoa, fica só no navegador dela e é opcional: sem chave, o Webb funciona como hoje.
+**Situação:** passos 1, 2 e 3 na 0.41.0, com a barra por utilidade (Pessoas, Empresas, Busca avançada) e a tela Chaves. Falta conferir com chaves reais e medir a cobertura de perfis brasileiros. Passos 4 e 5 pendentes; na ficha, Buscar balanços leva à Busca avançada preenchida. A chave é de cada pessoa, fica só no navegador dela e é opcional: sem chave, o Webb funciona como hoje.
 
 **Acesso pelo navegador**, conferido em 01/01/2027 com pedidos sem chave e `Origin` de outra página. Falta conferir uma resposta 200 com chave válida.
 
@@ -223,15 +222,17 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 
 Critério do dono do produto (01/01/2027): o caminho principal é o de menos passos para quem usa. No LinkedIn, colar o endereço; baixar um PDF e enviar de novo não é.
 
-1. **Chaves:** uma tela para colar, testar e apagar a chave de cada serviço, uma vez só, com o que ela libera. Nunca no endereço, na exportação nem nos salvos.
+1. **Chaves:** uma tela para colar, trocar e remover a chave de cada serviço, uma vez só, com o que ela libera. Nunca no endereço, na exportação nem nos salvos.
 2. **LinkedIn pelo endereço, caminho principal:** colar e buscar. Primeiro a People Data Labs (ficha com a data do dado e a fonte); sem resultado, a Serper, com o que o Google mostra do perfil (em geral nome, cargo e empresa). Antes de construir, medir a cobertura com perfis brasileiros.
-3. **Busca no Dork Builder (Serper):** resultados no Webb, com título, domínio, tipo (PDF ou página) e endereço. O botão que abre o Google continua.
+3. **Busca avançada (Serper):** resultados no Webb, com título, domínio, tipo (PDF ou página) e endereço. O botão que abre o Google continua.
 4. **Da empresa para o resto:** na ficha, Buscar demonstrações (PDF) e Buscar pessoas por cargo, com os resultados no lugar. Só por clique, para não gastar a cota.
 5. **Lista de empresas:** completar site e LinkedIn das que faltam, com o custo em buscas antes de começar e confirmação de cada sugestão.
 
 O PDF do perfil e a extensão ficam em segundo plano, para quem não tem chave ou quer o perfil completo.
 
-**Regras:** todo dado achado entra como sugestão, com fonte e data, e a pessoa confirma. Resultado de busca não prova que a pessoa continua no cargo. Antes do passo 2, ler os termos de uso e a base legal (LGPD).
+**Regras:** todo dado achado entra como sugestão, com fonte e data, e a pessoa confirma. Resultado de busca não prova que a pessoa continua no cargo. Contatos reais da empresa só depois da avaliação do jurídico (LGPD).
+
+**Para a 1.0.0** (combinado com o dono do produto em 01/01/2027): respostas conferidas com chaves reais; cobertura de executivos brasileiros medida; alguns dias de uso da barra nova, com os ajustes; filtros e paginação nas telas do grupo Salvo.
 
 **Outras ferramentas,** cada uma com código e chave próprios: a que estima gastos pode usar o número de funcionários da empresa e os PDF de demonstrações; a de limpeza de planilhas não deve enviar linhas reais a serviços de fora sem autorização da empresa; no sistema principal, só quando houver servidor, que guarda a chave.
 

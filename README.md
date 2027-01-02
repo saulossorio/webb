@@ -2,10 +2,10 @@
 
 Ferramentas para levantar dados de empresas, num único arquivo HTML: https://saulossorio.github.io/webb/
 
-- **APIs > Empresas.** Ficha de uma empresa por país e documento (Brasil, CNPJ; Argentina, CUIT; Chile e Uruguai, RUT; Colômbia e Bolívia, NIT; México, RFC; Peru e Paraguai, RUC), com cadastro, segmento e subsegmento (pela atividade principal), situação, receita, dívidas, sanções e grupo econômico, de APIs e bases públicas; lista de CNPJs; salva no navegador e exportável em Excel ou JSON.
-- **Scraper.** Perfis do LinkedIn pela extensão Webb · LinkedIn (`extensao/`; instalação em Ajuda > Extensão do LinkedIn) ou pelo PDF do perfil (Mais > Salvar em PDF), lido no navegador.
-- **Crawler.** Em breve.
-- **Dork Builder.** Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link pronto.
+- **Pessoas.** Ficha de um profissional pelo endereço do perfil no LinkedIn: People Data Labs (com chave), extensão Webb · LinkedIn (`extensao/`) ou Google, pela Serper (com chave). Aceita também o PDF do perfil, lido no navegador.
+- **Empresas.** Ficha de uma empresa por país e documento (Brasil, CNPJ; Argentina, CUIT; Chile e Uruguai, RUT; Colômbia e Bolívia, NIT; México, RFC; Peru e Paraguai, RUC), com cadastro, segmento e subsegmento (pela atividade principal), situação, receita, dívidas, sanções e grupo econômico, de APIs e bases públicas; lista de CNPJs; salva no navegador e exportável em Excel ou JSON.
+- **Busca avançada.** Buscas do Google para achar demonstrações financeiras e a receita líquida de uma empresa, da mais precisa à mais ampla. Abrem no Google; com a chave da Serper, os resultados aparecem também no Webb.
+- **Chaves.** Opcionais, da conta de quem usa, guardadas só no navegador.
 
 Abra o `index.html` no navegador; não precisa instalar nada. Testes: `npm test`.
 

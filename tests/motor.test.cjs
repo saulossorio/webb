@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm'), assert = r
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const codigo = html.match(/<script id="motor">([\s\S]*?)<\/script>/)[1];
 const segmentos = html.match(/<script id="segmentos">([\s\S]*?)<\/script>/)[1];
-const ctx = vm.createContext({ module: { exports: {} } });
+const ctx = vm.createContext({ module: { exports: {} }, URL });
 vm.runInContext(segmentos, ctx);
 vm.runInContext(codigo, ctx);
 const M = ctx.module.exports;
@@ -476,6 +476,29 @@ t('LinkedIn: PDF do perfil', () => {
   assert.ok(f.fontes.pdf);
   // outro PDF: erro claro
   assert.throws(() => M.objetosPDF(new Uint8Array(Buffer.from('não é pdf'))), /não é um PDF/);
+});
+
+t('pessoa pelo endereço: People Data Labs e resultado do Google viram a mesma ficha', () => {
+  assert.strictEqual(M.idLinkedIn('https://br.linkedin.com/in/Ana-Exemplo/?x=1'), 'ana-exemplo');
+  assert.strictEqual(M.idLinkedIn('https://www.linkedin.com/company/exemplo'), '');
+  const f = M.organizarPDL({ full_name: 'ana de souza', job_last_verified: '2026-11-03', work_email: true, emails: true, location_name: 'são paulo, brazil', experience: [
+    { title: { name: 'diretora de ti' }, company: { name: 'empresa exemplo', linkedin_url: 'linkedin.com/company/exemplo' }, start_date: '2023-03', end_date: null, is_primary: true },
+    { title: { name: 'gerente' }, company: { name: 'outra' }, start_date: '2018', end_date: '2023-02', is_primary: false }] }, 'ana-exemplo');
+  assert.strictEqual(f.nome, 'Ana de Souza'); assert.strictEqual(f.atual.length, 1);
+  assert.strictEqual(f.atual[0].cargo, 'Diretora de TI'); assert.strictEqual(f.atual[0].inicio, '03/2023');
+  assert.strictEqual(f.contato, null, 'contato oculto vem como true e não vira dado'); assert.strictEqual(f.fontes.contatoOculto, true);
+  assert.strictEqual(f.situacao.rotulo, 'Cargo conferido em 11/2026');
+  assert.strictEqual(M.organizarPDL({}, 'x').nome, 'x', 'resposta vazia não quebra');
+  const r = { organic: [{ link: 'https://br.linkedin.com/in/outra-ana', title: 'Outra' }, { link: 'https://br.linkedin.com/in/ana-exemplo', title: 'Ana Souza - Diretora de TI - Empresa Exemplo | LinkedIn', snippet: 'Trecho' }] };
+  const g = M.organizarSerper(r, 'ana-exemplo');
+  assert.strictEqual(g.nome, 'Ana Souza'); assert.strictEqual(g.headline, 'Diretora de TI · Empresa Exemplo');
+  assert.strictEqual(M.organizarSerper(r, 'ninguem'), null, 'perfil parecido não serve');
+});
+
+t('resultados do Google: só endereços http, com o PDF marcado', () => {
+  const l = M.resultadosSerper({ organic: [{ link: 'https://www.exemplo.com.br/a/DF2024.pdf?x=1', title: 'Balanço' }, { link: 'javascript:alert(1)', title: 'x' }, { title: 'sem link' }] });
+  assert.strictEqual(l.length, 1); assert.strictEqual(l[0].pdf, true); assert.strictEqual(l[0].dominio, 'exemplo.com.br');
+  assert.strictEqual(M.resultadosSerper(null).length, 0);
 });
 
 console.log(`motor: ${n} testes ok`);

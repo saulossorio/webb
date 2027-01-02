@@ -4421,16 +4421,11 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
   .escolha-pais { grid-template-columns: 1fr; }
   .escolha-pais .mapa-pais { grid-row: 1; max-width: 300px; max-height: 190px; }
 }
-.nav-item.em-breve { opacity: .55; cursor: default; }
-.nav-item.em-breve:hover { background: transparent; }
 .fontes { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .fontes .action-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 .busca-cnpj { display: flex; gap: var(--space-3); align-items: flex-end; flex-wrap: wrap; max-width: 560px; }
 .busca-cnpj .field { flex: 1 1 260px; }
 .ext-estado { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0 0 var(--space-4); }
-.li-aberto { max-width: 560px; margin-top: var(--space-5); }
-.li-aberto .field-hint { margin: var(--space-1) 0 0; }
-.li-pdf { margin-top: var(--space-3); }
 /* descrição do cargo (PDF do perfil): fechada por padrão, abre na própria linha */
 .li-desc { margin-top: var(--space-1); }
 .li-desc summary { cursor: pointer; color: var(--muted-foreground); font-size: var(--text-sm); width: fit-content; }
@@ -4474,6 +4469,13 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .form-dorks .segmented { margin-top: var(--space-1); }
 .form-dorks .campo-tipo { grid-column: 1 / -1; }
 .form-dorks .segmented { width: fit-content; max-width: 100%; }
+.resultados { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+.resultados li { display: grid; gap: var(--space-1); }
+.resultados li > a { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
+.resultados li > span { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); font-size: var(--text-sm); }
+.resultados p { margin: 0; }
+.botao-arquivo { position: relative; cursor: pointer; }
+.botao-arquivo:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
 .dorks { display: grid; gap: var(--space-3); margin-top: var(--space-6); max-width: 960px; }
 .dork code { display: block; font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--muted); }
 .dork .card-description { margin-top: var(--space-1); }
@@ -4553,6 +4555,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
       <div>
         <button type="button" class="nav-item small" data-theme-toggle><i data-icon="moon"></i><span class="label">Tema escuro</span></button>
         <button type="button" class="nav-item small" aria-expanded="false" data-popover="painel-aparencia"><i data-icon="sliders"></i><span class="label">Aparência</span></button>
+        <a class="nav-item small" href="#/chaves" id="nav-chaves"><i data-icon="lock"></i><span class="label">Chaves</span></a>
         <a class="nav-item small" href="#/ajuda" id="nav-ajuda"><i data-icon="help-circle"></i><span class="label">Ajuda</span></a>
       </div>
     </div>
@@ -4562,6 +4565,7 @@ td > .surge { display: inline-block; animation-duration: var(--dur); }
 </div>
 <div class="popover painel-dados" id="painel-dados" role="dialog" aria-label="Dados buscados"></div>
 <dialog class="dialog wide gaveta-ficha" id="gaveta-ficha" aria-labelledby="ficha-titulo"></dialog>
+<dialog class="dialog" id="dlg-chave" aria-labelledby="dlg-chave-t"></dialog>
 <dialog class="dialog" id="dlg-confirmar" aria-labelledby="dlg-titulo">
   <form method="dialog">
     <div class="dialog-header"><h2 id="dlg-titulo"></h2></div>
@@ -4657,7 +4661,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.40.1';
+const VERSAO_APP = '0.41.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos e as fontes usados nos dorks. Um país novo é só uma entrada nova aqui.
@@ -5294,7 +5298,7 @@ function fichaTexto(f) {
   return l.join('\n').trim();
 }
 
-/* LinkedIn (Scraper): organiza o que a extensão Webb · LinkedIn traz.
+/* LinkedIn (Pessoas): organiza o que a extensão Webb · LinkedIn traz.
    Página pública: o JSON-LD do schema.org que o LinkedIn publica no perfil. Person.worksFor são os cargos atuais, na
    mesma ordem de Person.jobTitle; Person.alumniOf mistura formação (EducationalOrganization) e empresas anteriores
    (Organization, sem o cargo); os posts são DiscussionForumPosting e os artigos, Article.
@@ -5429,6 +5433,36 @@ function organizarPerfil(r) {
     situacao: { tom: 'ok', rotulo: r.pdf ? 'PDF do perfil' : pgUtil ? 'Perfil aberto no LinkedIn' : 'Perfil público' },
     buscado: r.buscado || '',
   };
+}
+/* Perfil pela People Data Labs e pelo Google (Serper), no mesmo formato de organizarPerfil. fontes.base diz de onde veio. */
+const idLinkedIn = (u) => { const m = String(u || '').match(/linkedin\.com\/in\/([^/?#\s]+)/i); if (!m) return ''; try { return decodeURIComponent(m[1]).toLowerCase(); } catch (e) { return m[1].toLowerCase(); } };
+const SIGLAS_PDL = new Set(['ti', 'it', 'ceo', 'cio', 'cto', 'cfo', 'coo', 'cmo', 'ciso', 'cdo', 'rh', 'hr', 'vp', 'sap', 'erp', 'usp', 'fgv', 'puc', 'mba', 'sa', 'ibm', 'bi', 'ux', 'ui']);
+// a People Data Labs devolve tudo em minúsculas
+const maiusculasPDL = (t) => (typeof t === 'string' ? t : '').split(' ').map((p, i) => { const n = p.replace(/[^\p{L}\p{N}]/gu, '').toLowerCase(); return SIGLAS_PDL.has(n) ? p.toUpperCase() : i && /^(de|da|do|das|dos|e|em|a|o|of|and|the|in|y|del|la)$/.test(n) ? p : p.replace(/\p{L}/u, (c) => c.toUpperCase()); }).join(' ');
+const dataPDL = (d) => { const m = /^(\d{4})(?:-(\d{2}))?/.exec(typeof d === 'string' ? d : ''); return m ? (m[2] ? `${m[2]}/${m[1]}` : m[1]) : ''; };
+const perfilVazio = (id, buscado) => ({ id, url: `https://www.linkedin.com/in/${id}/`, nome: id, headline: '', local: '', sobre: '', foto: '', seguidores: null, setor: '', idiomas: [], premios: [], experiencia: [], atual: [], formacao: [], habilidades: [], certificacoes: [], posts: [], ultimoPost: null, contato: null, buscado });
+function organizarPDL(d, id, buscado = '') {
+  const M = maiusculasPDL, L = (x) => (Array.isArray(x) ? x : []), txt = (x) => (typeof x === 'string' ? x : ''), nome = (x) => M(x && (typeof x === 'string' ? x : x.name));
+  const experiencia = L(d.experience).map((x) => ({ cargo: nome(x.title), empresa: nome(x.company), url: x.company && txt(x.company.linkedin_url) ? 'https://www.' + x.company.linkedin_url.replace(/^(https?:\/\/)?(www\.)?/, '') : '', inicio: dataPDL(x.start_date), fim: dataPDL(x.end_date), atual: !x.end_date && !!x.is_primary, local: M(L(x.location_names)[0]).replace(/Brazil$/, 'Brasil'), descricao: '' }));
+  if (!experiencia.some((x) => x.atual) && txt(d.job_title)) experiencia.unshift({ cargo: M(d.job_title), empresa: M(d.job_company_name), url: '', inicio: dataPDL(d.job_start_date), fim: '', atual: true, local: '', descricao: '' });
+  const emails = [...new Set([txt(d.work_email), ...L(d.emails).map((e) => txt(e && e.address))].filter(Boolean))], telefones = [...new Set([txt(d.mobile_phone), ...L(d.phone_numbers).map(txt)].filter(Boolean))].map((numero) => ({ numero, tipo: '' }));
+  const atual = experiencia.filter((x) => x.atual), conferido = dataPDL(d.job_last_verified);
+  return { ...perfilVazio(id, buscado), nome: M(d.full_name) || id, headline: atual[0] ? [atual[0].cargo, atual[0].empresa].filter(Boolean).join(' · ') : '', local: M(d.location_name).replace(/Brazil$/, 'Brasil'), sobre: txt(d.summary), setor: M(d.industry),
+    idiomas: L(d.languages).map(nome).filter(Boolean), experiencia, atual,
+    formacao: L(d.education).map((x) => ({ instituicao: nome(x.school), url: '', curso: [...L(x.degrees), ...L(x.majors)].map(M).filter(Boolean).join(', '), inicio: dataPDL(x.start_date), fim: dataPDL(x.end_date) })),
+    habilidades: L(d.skills).map(txt).filter(Boolean), certificacoes: L(d.certifications).map((x) => ({ nome: nome(x), emissor: M(x && x.organization) })).filter((x) => x.nome),
+    contato: emails.length || telefones.length ? { emails, telefones, sites: [], twitter: [] } : null,
+    fontes: { base: 'pdl', contatoOculto: [d.work_email, d.mobile_phone, d.emails, d.phone_numbers].includes(true) },
+    situacao: { tom: 'ok', rotulo: conferido ? `Cargo conferido em ${conferido}` : 'Sem data do dado' } };
+}
+// só o resultado do próprio endereço: o Google também traz perfis parecidos
+function organizarSerper(r, id, buscado = '') {
+  const x = ((r && r.organic) || []).find((o) => idLinkedIn(o.link) === id); if (!x) return null;
+  const [nome, ...resto] = String(x.title || '').replace(/\s*[|–-]\s*LinkedIn.*$/i, '').split(/\s+[-–]\s+/);
+  return { ...perfilVazio(id, buscado), nome: nome || id, headline: resto.join(' · '), sobre: x.snippet || '', fontes: { base: 'serper' }, situacao: { tom: 'warn', rotulo: 'Só o resultado do Google' } };
+}
+function resultadosSerper(r) {
+  return ((r && r.organic) || []).filter((x) => /^https?:\/\//i.test(x.link || '')).map((x) => { let u; try { u = new URL(x.link); } catch (e) { return null; } return { titulo: x.title || x.link, url: x.link, dominio: u.hostname.replace(/^www\./, ''), pdf: /\.pdf$/i.test(u.pathname), trecho: x.snippet || '', data: x.date || '' }; }).filter(Boolean);
 }
 /* PDF do perfil do LinkedIn (Mais > Salvar em PDF). O LinkedIn gera o PDF com o Apache FOP: PDF 1.4, sem object streams,
    uma fonte Type0 com ToUnicode e o conteúdo marcado. Leitura sem biblioteca, em três passos:
@@ -5593,7 +5627,7 @@ function perfilDoPDF(itens) {
   if (!pg.nome || !(pg.experiencia.length || pg.formacao.length || pg.headline)) throw new Error('Este PDF não tem o formato do PDF de perfil do LinkedIn (Mais > Salvar em PDF, no perfil).');
   return { id, pagina: pg };
 }
-if (typeof module !== 'undefined') module.exports = { gruposMarcados, SEGMENTOS, segmentoCNPJ, segmentoCIIU, objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, dvRUTUY, validarRUTUY, organizarRUTUY, dvRUCPY, validarRUCPY, formatarRUCPY, organizarRUCPY, validarNITBO, organizarNITBO, organizarLEI, demonstracoesDe, rotuloPeriodo, organizarPerfil, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { gruposMarcados, SEGMENTOS, segmentoCNPJ, segmentoCIIU, objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, dvRUTUY, validarRUTUY, organizarRUTUY, dvRUCPY, validarRUCPY, formatarRUCPY, organizarRUCPY, validarNITBO, organizarNITBO, organizarLEI, demonstracoesDe, rotuloPeriodo, organizarPerfil, idLinkedIn, organizarPDL, organizarSerper, resultadosSerper, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -5701,8 +5735,6 @@ async function copiar(texto, msg) {
 }
 function baixar(nome, conteudo, tipo) { baixarBlob(nome, new Blob([conteudo], { type: tipo })); }
 
-/* Ícone próprio do Webb, no traço dos ícones do Grin (que não tem aranha): entra no Grin.ICONS e vale como data-icon="aranha" */
-if (window.Grin && Grin.ICONS) Grin.ICONS.aranha = '<circle cx="12" cy="14" r="3.5"/><circle cx="12" cy="8.2" r="2.2"/><path d="M8.8 12.6 5.5 10 4 5"/><path d="M8.5 14H4.5L2.5 11"/><path d="M8.8 15.6 5.5 18 4 22"/><path d="M15.2 12.6 18.5 10 20 5"/><path d="M15.5 14h4l2-3"/><path d="M15.2 15.6 18.5 18 20 22"/>';
 
 /* Situação: badge com cor, ícone e texto */
 const ICONE_TOM = { ok: 'check-circle', warn: 'alert-triangle', crit: 'alert-circle' };
@@ -5824,7 +5856,7 @@ const campoF = (f, sec, rot) => (f.secoes.find((s) => s.id === sec).campos.find(
 // h(f, x, i): célula da tabela (sem h, a coluna fica só no Excel); q: a célula quebra a linha
 const COLUNAS = [
   { t: 'CNPJ', l: 20, v: (f, x) => formatarCNPJ(x.cnpj), h: (f, x) => `<span class="mono">${esc(formatarCNPJ(x.cnpj))}</span>` },
-  { t: 'Razão social', l: 40, q: 1, v: (f) => f.razao, h: (f, x, i) => `<a href="#/apis/empresas/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` },
+  { t: 'Razão social', l: 40, q: 1, v: (f) => f.razao, h: (f, x, i) => `<a href="#/empresas/cnpj" data-acao="abrir-item" data-i="${i}">${esc(f.razao)}</a>` },
   { g: 'identificacao', t: 'Nome fantasia', l: 26, v: (f) => f.fantasia },
   { g: 'situacao', t: 'Situação geral', l: 22, v: (f) => situacaoTexto(f.situacao), h: (f, x, i, muda) => `<span class="${muda ? 'surge' : ''}">${badgeSituacao(f.situacao)}</span>` },
   { g: 'situacao', t: 'Cor da situação', l: 12, v: (f) => ({ ok: 'Verde', warn: 'Amarelo', crit: 'Vermelho' }[f.situacao.tom]) },
@@ -5899,8 +5931,8 @@ const trocarSuave = (fn, direction = 'forward') => Grin.swapView(fn, { direction
 function renderAqui() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
 /* Rotas */
-// A barra segue a escada de busca: primeiro as APIs (dado estruturado e oficial); sem API, um scraper feito sob medida;
-// sem scraper, um crawler para achar onde está o dado; e, por último, o Dork Builder para a busca à mão.
+// A barra mostra a utilidade (Pessoas, Empresas, Busca avançada), não a técnica. Dentro de cada uma, o Webb tenta primeiro
+// a fonte mais confiável e passa à seguinte; a técnica aparece só como fonte do dado, na ficha.
 /* Glossário: siglas e termos, com a mesma definição na tela Ajuda > Glossário e na janelinha dos termos do texto (como no Vezen).
    Fonte única. { id, t: termo, n: nome por extenso, c: categoria, d: definição, s: site oficial (só endereço já usado no Webb),
    a: outras grafias que também abrem o termo, ci: ignora maiúsculas, auto: false para não virar link no texto }.
@@ -6118,50 +6150,52 @@ document.addEventListener('click', (e) => {
 }, true);
 glObservar();
 
-// O Crawler ainda não existe: fica na barra como "Em breve", para lembrar a ordem (pedido do dono do produto).
 const NAV = [
-  { rota: '#/apis', icone: 'database', rotulo: 'APIs' },
-  { rota: '#/scraper', icone: 'aranha', rotulo: 'Scraper' },
-  { icone: 'globe', rotulo: 'Crawler', embreve: true },
-  { rota: '#/dorks', icone: 'search', rotulo: 'Dork Builder' },
+  { rota: '#/pessoas', icone: 'users', rotulo: 'Pessoas' },
+  { rota: '#/empresas', icone: 'building', rotulo: 'Empresas' },
+  { rota: '#/busca', icone: 'search', rotulo: 'Busca avançada' },
 ];
 const TELAS = {
   '#/inicio': telaInicio,
-  '#/apis': telaApis,
-  '#/apis/empresas': telaEmpresas,
-  '#/apis/empresas/cnpj': telaCNPJ,
-  '#/apis/empresas/cuit': () => telaDoc('cuit'),
-  '#/apis/empresas/nit': () => telaDoc('nit'),
-  '#/apis/empresas/rut': () => telaDoc('rut'),
-  '#/apis/empresas/nitbo': () => telaDoc('nitbo'),
-  '#/apis/empresas/rucpy': () => telaDoc('rucpy'),
-  '#/apis/empresas/rutuy': () => telaDoc('rutuy'),
-  '#/apis/empresas/rfc': () => telaDoc('rfc'),
-  '#/apis/empresas/ruc': () => telaDoc('ruc'),
+  '#/empresas': telaEmpresas,
+  '#/empresas/cnpj': telaCNPJ,
+  '#/empresas/cuit': () => telaDoc('cuit'),
+  '#/empresas/nit': () => telaDoc('nit'),
+  '#/empresas/rut': () => telaDoc('rut'),
+  '#/empresas/nitbo': () => telaDoc('nitbo'),
+  '#/empresas/rucpy': () => telaDoc('rucpy'),
+  '#/empresas/rutuy': () => telaDoc('rutuy'),
+  '#/empresas/rfc': () => telaDoc('rfc'),
+  '#/empresas/ruc': () => telaDoc('ruc'),
   '#/salvos/empresas': () => telaSalvas('cnpj'),
   '#/salvos/listas': () => telaSalvas('lista'),
-  '#/scraper': telaScraper,
-  '#/scraper/linkedin': telaLinkedIn,
+  '#/pessoas': telaLinkedIn,
   '#/salvos/perfis': () => telaSalvas('li'),
-  '#/dorks': telaDorks,
+  '#/busca': telaDorks,
+  '#/chaves': telaChaves,
   '#/ajuda': telaAjuda,
   '#/ajuda/dados': telaAjudaDados,
   '#/ajuda/extensao': telaAjudaExtensao,
   '#/ajuda/glossario': telaGlossario,
 };
-// endereços antigos: #/salvos (até a 0.4.1) e #/scraper... (até a 0.18.1, quando a seção se chamava Scraper)
+// endereços antigos continuam valendo: #/salvos (até a 0.4.1), #/scraper... (até a 0.18.1 e, para o LinkedIn, até a 0.40),
+// #/apis... e #/dorks (até a 0.40, quando a barra seguia a técnica e não a utilidade)
 function rotaAtual() {
   let h = location.hash;
   if (TELAS[h]) return h;
   if (h.startsWith('#/ajuda/glossario/')) return '#/ajuda/glossario'; // termo do texto: a tela rola até ele
   if (h === '#/salvos') h = '#/salvos/empresas';
+  else if (h === '#/scraper' || h === '#/scraper/linkedin') h = '#/pessoas';
   else if (/^#\/scraper\/(empresas|listas)$/.test(h)) h = h.replace('#/scraper', '#/salvos');
-  else if (h.startsWith('#/scraper')) h = h.replace('#/scraper', '#/apis/empresas');
+  else if (h.startsWith('#/scraper')) h = h.replace('#/scraper', '#/empresas');
+  else if (h === '#/apis') h = '#/empresas';
+  else if (h.startsWith('#/apis/')) h = h.replace('#/apis/', '#/');
+  else if (h === '#/dorks') h = '#/busca';
   return TELAS[h] ? h : '#/inicio';
 }
 
 // Os salvos ficam no fim da barra, num grupo próprio com título (como Gestão no Canis), em telas próprias: a tela de
-// busca é só para buscar. Juntam o que veio de qualquer ferramenta (APIs, Scraper).
+// busca é só para buscar. Juntam o que veio de qualquer tela de busca.
 const NAV_SALVOS = [
   { rota: '#/salvos/perfis', icone: 'users', rotulo: 'Pessoas', tipo: 'li' },
   { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas', tipo: 'cnpj' },
@@ -6194,10 +6228,9 @@ function renderNav() {
   const r = rotaAtual();
   const ic = (nome) => (window.Grin && Grin.icon ? Grin.icon(nome) : `<i data-icon="${nome}"></i>`);
   const item = (n, atual) => `<a class="nav-item" href="${n.rota}"${atual ? ' aria-current="page"' : ''}>${ic(n.icone)}<span class="label">${n.rotulo}</span>${n.tipo && UI.salvos ? `<span class="nav-count">${UI.salvos.filter((s) => doTipo(s, n.tipo)).length || ''}</span>` : ''}</a>`;
-  const emBreve = (n) => `<span class="nav-item em-breve" aria-disabled="true" title="${n.rotulo}: em breve">${ic(n.icone)}<span class="label">${n.rotulo}</span><span class="nav-count">Em breve</span></span>`;
-  const html = NAV.map((n) => (n.embreve ? emBreve(n) : item(n, r.startsWith(n.rota) && !r.startsWith('#/salvos')))).join('')
+  const html = '<span class="nav-heading">Buscar</span>' + NAV.map((n) => item(n, r.startsWith(n.rota))).join('')
     + `<span class="nav-heading">Salvo</span>${NAV_SALVOS.map((x) => item(x, r === x.rota)).join('')}`;
-  const aj = $('#nav-ajuda'); if (aj) { if (r.startsWith('#/ajuda')) aj.setAttribute('aria-current', 'page'); else aj.removeAttribute('aria-current'); } // Ajuda: último item do rodapé (Grin 3.27)
+  for (const [id, rota] of [['#nav-ajuda', '#/ajuda'], ['#nav-chaves', '#/chaves']]) { const a = $(id); if (a) { if (r.startsWith(rota)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } } // Ajuda: último item do rodapé (Grin 3.27)
   const nav = $('#nav');
   if (nav.dataset.html === html) return;
   if (nav.dataset.html === undefined) nav.innerHTML = html; else { const t = document.createElement('template'); t.innerHTML = html; morfarNav(nav, t.content); }
@@ -6223,22 +6256,22 @@ function cabecalho({ trilha, titulo, meta, desc, acoes = '', abas = '' }) {
   </div>`;
 }
 
-/* APIs > Empresas: escolha do país e do documento */
+/* Empresas: escolha do país e do documento */
 // Países de Empresas. Cada país tem os seus documentos; o que ainda não existe aparece como em preparação.
 // O país escolhido fica no navegador (webb.pais). Como no Vezen: primeiro o país (lista e mapa), depois as fontes dele.
 const PAISES_WEBB = [['AR', 'Argentina'], ['BO', 'Bolívia'], ['BR', 'Brasil'], ['CL', 'Chile'], ['CO', 'Colômbia'], ['MX', 'México'], ['PY', 'Paraguai'], ['PE', 'Peru'], ['UY', 'Uruguai']];
 const FONTES_PAIS = {
   BR: [
-    { id: 'cnpj', rota: '#/apis/empresas/cnpj', icone: 'building', nome: 'CNPJ', desc: 'Ficha da Receita Federal, situação, receita líquida e demonstrações (CVM, ANS e SUSEP), grupo econômico, inscrições estaduais e diários oficiais. Um CNPJ ou uma lista.' },
+    { id: 'cnpj', rota: '#/empresas/cnpj', icone: 'building', nome: 'CNPJ', desc: 'Ficha da Receita Federal, situação, receita líquida e demonstrações (CVM, ANS e SUSEP), grupo econômico, inscrições estaduais e diários oficiais. Um CNPJ ou uma lista.' },
   ],
-  AR: [{ id: 'cuit', rota: '#/apis/empresas/cuit', icone: 'building', nome: 'CUIT', desc: 'Dívida da empresa em cada banco e situação de crédito, com 24 meses de histórico e cheques recusados (Banco Central, Central de Deudores).' }],
-  BO: [{ id: 'nitbo', rota: '#/apis/empresas/nitbo', icone: 'building', nome: 'NIT', desc: 'Empresas com código LEI: razão social, endereço e controladora (GLEIF). A Bolívia não tem base aberta de empresas.' }],
-  CL: [{ id: 'rut', rota: '#/apis/empresas/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
-  CO: [{ id: 'nit', rota: '#/apis/empresas/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
-  MX: [{ id: 'rfc', rota: '#/apis/empresas/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
-  PE: [{ id: 'ruc', rota: '#/apis/empresas/ruc', icone: 'building', nome: 'RUC', desc: 'Razão social, estado, condição do domicílio fiscal e endereço (SUNAT, padrón reducido de RUC), atualizado todo mês.' }],
-  PY: [{ id: 'rucpy', rota: '#/apis/empresas/rucpy', icone: 'building', nome: 'RUC', desc: 'Razão social e estado (DNIT), cadastro de fornecedor do Estado, sanções e licitações adjudicadas (DNCP) e grupo econômico (GLEIF).' }],
-  UY: [{ id: 'rutuy', rota: '#/apis/empresas/rutuy', icone: 'building', nome: 'RUT', desc: 'Fornecedores do Estado (RUPE) e indústrias (DEI): razão social, domicílio, atividade e contato; grupo econômico (GLEIF).' }],
+  AR: [{ id: 'cuit', rota: '#/empresas/cuit', icone: 'building', nome: 'CUIT', desc: 'Dívida da empresa em cada banco e situação de crédito, com 24 meses de histórico e cheques recusados (Banco Central, Central de Deudores).' }],
+  BO: [{ id: 'nitbo', rota: '#/empresas/nitbo', icone: 'building', nome: 'NIT', desc: 'Empresas com código LEI: razão social, endereço e controladora (GLEIF). A Bolívia não tem base aberta de empresas.' }],
+  CL: [{ id: 'rut', rota: '#/empresas/rut', icone: 'building', nome: 'RUT', desc: 'Cadastro, porte pelas vendas e pelos trabalhadores, atividade e região (SII, nómina de empresas).' }],
+  CO: [{ id: 'nit', rota: '#/empresas/nit', icone: 'building', nome: 'NIT', desc: 'Registro mercantil (RUES), receita das demonstrações na Supersociedades e contratos públicos (SECOP II).' }],
+  MX: [{ id: 'rfc', rota: '#/empresas/rfc', icone: 'building', nome: 'RFC', desc: 'Situação nas listas públicas do SAT: notas fiscais de operações simuladas (69-B) e créditos fiscais (69).' }],
+  PE: [{ id: 'ruc', rota: '#/empresas/ruc', icone: 'building', nome: 'RUC', desc: 'Razão social, estado, condição do domicílio fiscal e endereço (SUNAT, padrón reducido de RUC), atualizado todo mês.' }],
+  PY: [{ id: 'rucpy', rota: '#/empresas/rucpy', icone: 'building', nome: 'RUC', desc: 'Razão social e estado (DNIT), cadastro de fornecedor do Estado, sanções e licitações adjudicadas (DNCP) e grupo econômico (GLEIF).' }],
+  UY: [{ id: 'rutuy', rota: '#/empresas/rutuy', icone: 'building', nome: 'RUT', desc: 'Fornecedores do Estado (RUPE) e indústrias (DEI): razão social, domicílio, atividade e contato; grupo econômico (GLEIF).' }],
 };
 const prontas = (p) => (FONTES_PAIS[p] || []).filter((f) => f.rota);
 const nomePais = (p) => (PAISES_WEBB.find(([c]) => c === p) || [])[1] || '';
@@ -6255,32 +6288,21 @@ function mapaPaises(sel = '') {
   return `<svg class="mapa-pais" viewBox="0 0 ${M.W} ${M.H}" aria-hidden="true" focusable="false"><path class="mapa-fundo" d="${M.fundo} ${M.paises.US}"/>${PAISES_WEBB.map(([p, n]) => `<path class="mapa-p${p === sel ? ' sel' : ''}" data-acao="escolher-pais" data-p="${p}" d="${M.paises[p]}"><title>${n}</title></path>`).join('')}</svg>`;
 }
 
-/* APIs: a pessoa escolhe a finalidade. Hoje só Empresas; outros usos virão (dados de pessoas não entram). */
-// Página inicial (logo da barra lateral): visão geral das opções da barra, em cards clicáveis, na mesma ordem da escada de busca
+// Página inicial (logo da barra lateral): as opções da barra, em cards clicáveis, na mesma ordem
 function telaInicio() { // tela de opções do Grin (3.23): uma escolha por card, no centro
-  return `<main class="option-screen"><h1>Webb</h1><p class="page-description">Dados de empresas em fontes públicas.</p>
-    <div class="option-cards" style="--option-cols:4">
-      <a class="option-card" href="#/apis"><i data-icon="database"></i><b>APIs</b><span>Fontes oficiais e abertas</span></a>
-      <a class="option-card" href="#/scraper"><i data-icon="aranha"></i><b>Scraper</b><span>Perfis do LinkedIn</span></a>
-      <div class="option-card" aria-disabled="true"><i data-icon="globe"></i><b>Crawler</b><span>Em breve</span></div>
-      <a class="option-card" href="#/dorks"><i data-icon="search"></i><b>Dork Builder</b><span>Buscas do Google</span></a>
-    </div>
-  </main>`;
-}
-function telaApis() {
-  return cabecalho({ titulo: 'APIs', desc: 'Dados estruturados de fontes oficiais e abertas.' }) + `
-  <main class="page-content">
-    <div class="escolha-topo"><h2>Finalidade</h2></div>
-    <div class="fontes">
-      <a class="action-card primary" href="#/apis/empresas"><i data-icon="building"></i><b>Empresas</b><span>Ficha da empresa por país e documento: cadastro, situação, receita, dívidas, sanções e grupo econômico.</span></a>
+  return `<main class="option-screen"><h1>Webb</h1><p class="page-description">Dados de pessoas e empresas em fontes externas.</p>
+    <div class="option-cards" style="--option-cols:3">
+      <a class="option-card" href="#/pessoas"><i data-icon="users"></i><b>Pessoas</b><span>Cargo, empresa e trajetória</span></a>
+      <a class="option-card" href="#/empresas"><i data-icon="building"></i><b>Empresas</b><span>Cadastro, balanços, dívidas e sanções</span></a>
+      <a class="option-card" href="#/busca"><i data-icon="search"></i><b>Busca avançada</b><span>Páginas e documentos no Google</span></a>
     </div>
   </main>`;
 }
 
-/* APIs > Empresas: primeiro o país, depois os documentos dele */
-const TRILHA_EMPRESAS = '<i data-icon="database"></i><a href="#/apis">APIs</a><i data-icon="chevron-right"></i><a href="#/apis/empresas">Empresas</a>';
+/* Empresas: primeiro o país, depois os documentos dele */
+const TRILHA_EMPRESAS = '<i data-icon="building"></i><a href="#/empresas">Empresas</a>';
 function telaEmpresas() {
-  const cab = cabecalho({ trilha: `<i data-icon="database"></i><a href="#/apis">APIs</a><i data-icon="chevron-right"></i><span aria-current="page">Empresas</span>`, titulo: 'Empresas', desc: 'Dados de uma empresa a partir do documento dela, em APIs e bases públicas de cada país.' });
+  const cab = cabecalho({ titulo: 'Empresas', desc: 'Cadastro, balanços, dívidas e sanções a partir do documento da empresa.' });
   const f = UI.pais;
   if (!f) {
     const lista = PAISES_WEBB.map(([p, n]) => { const k = prontas(p).length;
@@ -6375,7 +6397,7 @@ DOCS.ruc = {
   desc: 'Razão social, estado, condição do domicílio fiscal e endereço das empresas (SUNAT, padrón reducido de RUC).',
   invalido: (d) => (d.length === 11 ? 'RUC inválido: o dígito verificador não confere.' : 'RUC com 11 dígitos.'),
   aviso() {
-    if (UI.padraoPE === undefined) { UI.padraoPE = null; lerBloco('pe', 'info').then((x) => { UI.padraoPE = x || false; if (rotaAtual() === '#/apis/empresas/ruc') renderAqui(); }); }
+    if (UI.padraoPE === undefined) { UI.padraoPE = null; lerBloco('pe', 'info').then((x) => { UI.padraoPE = x || false; if (rotaAtual() === '#/empresas/ruc') renderAqui(); }); }
     const i = UI.padraoPE;
     if (!i) return '';
     return `<div class="aviso-padrao"><p>Padrón de ${esc(fmtData(i.atualizado))}. ${plural(i.empresas, 'empresa', 'empresas')} sem baixa. A atualização é mensal e automática.</p></div>`;
@@ -6457,7 +6479,7 @@ const empresaLEI = (x) => (x ? `${x.nome}${x.pais ? ' (' + x.pais + ')' : ''}` :
 const camposLEI = (g) => (g ? [['Código LEI', g.lei], ['Controladora direta', empresaLEI(g.mae)], ['Controladora final', empresaLEI(g.final)]] : []);
 const dlCampos = (cs) => `<dl>${cs.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v ? esc(v) : 'Sem dado'}</dd>`).join('')}</dl>`;
 const cartaoLEI = (g) => cartaoP('Grupo econômico', g ? dlCampos(camposLEI(g)) : '<p class="vazio">Sem código LEI. A GLEIF só registra empresas com LEI: em geral grandes, financeiras ou com títulos no exterior.</p>', g && !g.mae ? 'Sem controladora declarada na GLEIF.' : '', fonteP(`https://search.gleif.org/${g ? '#/record/' + esc(g.lei) : ''}`, 'GLEIF, registro mundial de códigos LEI'));
-const rodapeDorks = '<div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>';
+const rodapeDorks = '<div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar balanços</button><!--rodape--></div>';
 function htmlFichaUY(f) {
   const mes = /^\d{4}-\d{2}$/.test(f.atualizado) ? `${f.atualizado.slice(5)}/${f.atualizado.slice(0, 4)}` : '';
   return `${cabFicha(f.razao || f.rut, `RUT ${esc(f.rut)} · Uruguai`, f.situacao)}
@@ -6490,7 +6512,7 @@ function htmlFichaPE(f) {
   const dl = `<dl>${f.campos.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v ? esc(v) : 'Sem dado'}</dd>`).join('')}</dl>`;
   return `${cabFicha(f.razao || f.ruc, `RUC ${esc(f.ruc)} · Peru`, f.situacao)}
     <div class="drawer-body ficha">${cartaoP('Cadastro', dl, 'Não habido: a SUNAT não achou a empresa no domicílio fiscal declarado. O padrón não traz receita nem atividade; para dados financeiros, a busca é pelos dorks.', fon)}</div>
-    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>`;
+    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar balanços</button><!--rodape--></div>`;
 }
 const fonteP = (href, nome) => `<p class="card-description fonte"><i data-icon="database"></i>Fonte: <a href="${href}" target="_blank" rel="noopener">${nome}</a></p>`;
 const cartaoP = (t, corpo, desc, fon) => `<article class="card"><header class="card-header"><div><h3 class="card-title">${t}</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fon}</div></header><div class="card-body">${corpo}</div></article>`;
@@ -6504,7 +6526,7 @@ function htmlFichaCL(f) {
       ${cartaoP('Porte', porte, 'O SII publica as vendas por faixa, em unidades de fomento (UF), não o valor exato. Trabalhadores com contrato no ano.', fon)}
       ${cartaoP('Cadastro', dl(f.campos), '', fon)}
     </div>
-    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>`;
+    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar balanços</button><!--rodape--></div>`;
 }
 function htmlFichaMX(f) {
   const fon = fonteP('http://omawww.sat.gob.mx/cifras_sat/Paginas/inicio.html', 'SAT, listas públicas de contribuintes (artigos 69 e 69-B)');
@@ -6513,14 +6535,14 @@ function htmlFichaMX(f) {
   const desc = `Listas de ${esc(fmtData(f.atualizado))}. 69-B definitivo: o SAT concluiu que as notas fiscais da empresa acobertam operações inexistentes. Presunto: em análise. Desvirtuado ou sentença favorável: a empresa provou o contrário.`;
   return `${cabFicha(f.razao || f.rfc, `RFC ${esc(f.rfc)} · México`, f.situacao)}
     <div class="drawer-body ficha">${cartaoP('Listas do SAT', corpo, desc, fon)}</div>
-    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button><!--rodape--></div>`;
+    <div class="drawer-footer"><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar balanços</button><!--rodape--></div>`;
 }
 const estadoDoc = (t) => (UI.docs[t] = UI.docs[t] || { entrada: '', carregando: false, erro: '', ficha: null, bruto: null, salvoId: null });
 function telaDoc(t) {
   const D = DOCS[t], c = estadoDoc(t);
   const msg = c.erro ? `<p class="field-message" id="doc-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
   return cabecalho({
-    trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/apis/empresas">${D.pais}</a><i data-icon="chevron-right"></i><span aria-current="page">${D.rotulo}</span>`,
+    trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/empresas">${D.pais}</a><i data-icon="chevron-right"></i><span aria-current="page">${D.rotulo}</span>`,
     titulo: D.rotulo, desc: D.desc,
   }) + `<main class="page-content">
     ${D.aviso ? D.aviso() : ''}
@@ -6556,7 +6578,7 @@ function htmlFichaCO(f) {
   const cartao = (t, corpo, desc, fon) => `<article class="card"><header class="card-header"><div><h3 class="card-title">${t}</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fon}</div></header><div class="card-body">${corpo}</div></article>`;
   const reg = f.registro.length ? `<dl>${f.registro.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v ? esc(v) : 'Sem dado'}</dd>`).join('')}</dl>` : '<p class="vazio">Sem matrícula no RUES.</p>';
   const rec = f.receitas.length ? `<table class="table"><thead><tr><th scope="col">Ano</th><th scope="col">Consolidada (grupo)</th><th scope="col">Separada ou individual</th></tr></thead><tbody>${f.receitas.map((x) => `<tr><td class="mono">${x.ano}</td><td>${x.cons ? esc(fmtCOP(x.cons)) : '<span class="text-secondary">—</span>'}</td><td>${x.ind ? esc(fmtCOP(x.ind)) : '<span class="text-secondary">—</span>'}</td></tr>`).join('')}</tbody></table>`
-    : '<p>Sem demonstrações na Supersociedades. Só entregam as sociedades supervisionadas por ela; bancos, seguradoras e companhias com ações em bolsa entregam à Superfinanciera.</p><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar nos dorks</button>';
+    : '<p>Sem demonstrações na Supersociedades. Só entregam as sociedades supervisionadas por ela; bancos, seguradoras e companhias com ações em bolsa entregam à Superfinanciera.</p><button type="button" class="btn" data-acao="doc-dorks"><i data-icon="search"></i>Buscar balanços</button>';
   const c = f.contratos;
   const cont = c.erro ? '<p class="vazio">O SECOP II não respondeu.</p>' : c.n ? `<table class="table"><thead><tr><th scope="col">Data</th><th scope="col">Entidade e objeto</th><th scope="col">Valor</th></tr></thead><tbody>${c.itens.map((x) => `<tr><td>${esc(fmtData(x.data))}</td><td class="quebra"><b>${esc(x.entidade)}</b><br><small class="text-secondary">${esc(x.objeto.slice(0, 180))}${x.objeto.length > 180 ? '…' : ''}</small>${x.url ? `<br><a href="${esc(x.url)}" target="_blank" rel="noopener">Processo no SECOP</a>` : ''}</td><td>${esc(fmtCOP(x.valor))}</td></tr>`).join('')}</tbody></table>` : '<p class="vazio">Nenhum contrato público no SECOP II com este NIT.</p>';
   return `<div class="drawer-header">
@@ -6612,18 +6634,6 @@ function abasExcelAR(f) {
   ];
 }
 
-/* Scraper: dados lidos das páginas, onde não há API. Hoje: perfis do LinkedIn, pela extensão Webb · LinkedIn. */
-function telaScraper() {
-  return cabecalho({ titulo: 'Scraper', desc: 'Dados lidos direto das páginas de um site, quando ele não tem API aberta.' }) + `
-  <main class="page-content">
-    <div class="escolha-topo"><h2>Fonte</h2></div>
-    <div class="fontes">
-      <a class="action-card primary" href="#/scraper/linkedin"><i data-icon="users"></i><b>LinkedIn: perfis</b><span>Cargo e empresa atuais, experiência, formação e posts de um profissional, a partir do endereço do perfil. Usa a extensão Webb · LinkedIn.</span></a>
-      <div class="action-card" aria-disabled="true"><i data-icon="building"></i><b>LinkedIn: empresas</b><span>Em preparação.</span></div>
-    </div>
-  </main>`;
-}
-
 /* Conversa com a extensão: a ponte.js dela roda nesta página e responde por window.postMessage.
    'presente' chega quando a extensão está instalada (e em resposta a 'ping'); 'resposta' traz o resultado de um pedido. */
 const EXT = { versao: null, espera: new Map(), n: 0 };
@@ -6641,18 +6651,18 @@ window.addEventListener('message', (ev) => {
   if (ev.source !== window || ev.origin !== location.origin || !ev.data) return;
   if (ev.data.webbExt === 'presente') {
     const mudou = EXT.versao !== ev.data.versao; EXT.versao = String(ev.data.versao || '');
-    if (mudou && /^#\/(scraper|ajuda\/extensao)/.test(rotaAtual())) renderAqui();
+    if (mudou && /^#\/(pessoas|ajuda\/extensao)/.test(rotaAtual())) renderAqui();
   }
   if (ev.data.webbExt === 'resposta') { const r = EXT.espera.get(ev.data.id); if (r) { EXT.espera.delete(ev.data.id); r(ev.data.resp); } }
   if (ev.data.webbExt === 'perfil-aberto') receberPerfilAberto(ev.data.dados);
 });
-// perfil lido no LinkedIn pelo ícone da extensão: vai para Scraper > LinkedIn e abre a ficha
+// perfil lido no LinkedIn pelo ícone da extensão: vai para Pessoas e abre a ficha
 function receberPerfilAberto(r) {
   const c = estadoDoc('li');
-  if (r.erro) { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: null, carregando: false, erro: r.erro }); if (rotaAtual() !== '#/scraper/linkedin') location.hash = '#/scraper/linkedin'; else renderAqui(); return; }
+  if (r.erro) { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: null, carregando: false, erro: r.erro }); if (rotaAtual() !== '#/pessoas') location.hash = '#/pessoas'; else renderAqui(); return; }
   try { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: organizarPerfil(r), bruto: r, carregando: false, erro: '', salvoId: null }); }
   catch (e) { Object.assign(c, { entrada: `https://www.linkedin.com/in/${r.id}/`, ficha: null, carregando: false, erro: e.message || 'O perfil não trouxe dados.' }); }
-  if (rotaAtual() !== '#/scraper/linkedin') location.hash = '#/scraper/linkedin'; else renderAqui();
+  if (rotaAtual() !== '#/pessoas') location.hash = '#/pessoas'; else renderAqui();
   if (c.ficha) setTimeout(() => abrirFichaDoc('li'), 50);
 }
 window.postMessage({ webbExt: 'ping' }, location.origin);
@@ -6667,13 +6677,11 @@ function pedirExtensao(url) {
 
 function telaLinkedIn() {
   const c = estadoDoc('li');
-  const msg = c.erro ? `<p class="field-message" id="li-msg"><i data-icon="alert-circle"></i>${esc(c.erro)}</p>` : '';
-  const ext = htmlEstadoExt();
+  const msg = c.erro ? `<p class="field-message" id="li-msg"><i data-icon="alert-circle"></i><span>${esc(c.erro)}${c.faltaChave ? ' <a href="#/chaves">Adicionar em Chaves</a>' : ''}</span></p>` : '';
   return cabecalho({
-    trilha: '<i data-icon="aranha"></i><a href="#/scraper">Scraper</a><i data-icon="chevron-right"></i><span aria-current="page">LinkedIn</span>',
-    titulo: 'LinkedIn', desc: 'Dados de um profissional a partir do endereço do perfil.',
+    titulo: 'Pessoas', desc: 'Cargo, empresa e trajetória a partir do LinkedIn.',
+    acoes: '<label class="btn botao-arquivo" data-drop="pdf"><i data-icon="upload"></i>Enviar PDF<input type="file" class="sr-only" accept=".pdf,application/pdf" data-arquivo="pdf" aria-label="PDF do perfil do LinkedIn"></label>',
   }) + `<main class="page-content">
-    <p class="ext-estado">${ext}</p>
     <form class="busca-cnpj" data-form="linkedin" novalidate>
       <div class="field">
         <label class="field-label" for="li-url">Endereço do perfil</label>
@@ -6681,28 +6689,77 @@ function telaLinkedIn() {
         ${msg}
       </div>
     </form>
-    <div class="li-aberto">
-      <h2 class="ajuda-sub">Com o perfil aberto no LinkedIn</h2>
-      <p class="field-hint">Ícone do Webb na barra do navegador. <a href="#/ajuda/extensao">Extensão do LinkedIn</a></p>
-    </div>
-    <div class="li-aberto">
-      <h2 class="ajuda-sub">PDF do perfil</h2>
-      <label class="dropzone li-pdf" data-drop="pdf"><i data-icon="upload"></i><b>PDF do perfil do LinkedIn</b><small>Arrastar o arquivo para cá ou escolher.</small><span class="dropzone-actions"><span class="btn">Escolher arquivo</span></span><input type="file" accept=".pdf,application/pdf" data-arquivo="pdf"></label>
-    </div>
   </main>`;
 }
+/* Busca pelo endereço: as fontes disponíveis, da mais completa à mais simples. A seguinte só é usada quando a anterior não
+   tem a pessoa; chave recusada, cota no fim e rede fora do ar param e aparecem no campo. */
 async function buscarLinkedIn() {
-  const c = estadoDoc('li'), u = c.entrada.trim();
-  if (!/linkedin\.com\/in\/[^/?#\s]+/i.test(u)) { c.erro = 'Colar o endereço de um perfil do LinkedIn (linkedin.com/in/...).'; render(); return; }
-  if (!EXT.versao) { c.erro = 'A extensão Webb · LinkedIn não está instalada neste navegador. Ajuda > Extensão do LinkedIn explica como instalar.'; render(); return; }
-  Object.assign(c, { carregando: true, erro: '' }); render();
-  try {
-    const r = await pedirExtensao(u);
-    if (r.erro) throw new Error(r.erro);
-    Object.assign(c, { ficha: organizarPerfil(r), bruto: r, carregando: false, salvoId: null });
-  } catch (e) { Object.assign(c, { carregando: false, erro: e.message || 'A extensão não respondeu.', ficha: null }); }
+  const c = estadoDoc('li'), id = idLinkedIn(c.entrada);
+  Object.assign(c, { erro: '', faltaChave: false });
+  if (!id) { c.erro = 'Colar o endereço de um perfil do LinkedIn (linkedin.com/in/...).'; render(); return; }
+  const fontes = [CHAVES.pdl && (() => perfilPDL(id)), EXT.versao && (() => perfilExtensao(c.entrada.trim())), CHAVES.serper && (() => perfilSerper(id))].filter(Boolean);
+  if (!fontes.length) { Object.assign(c, { erro: 'Falta a chave da People Data Labs.', faltaChave: true }); render(); return; }
+  Object.assign(c, { carregando: true }); render();
+  let achado = null, erro = '';
+  for (const buscar of fontes) {
+    try { achado = await buscar(); if (achado) break; } catch (e) { erro = e.message || 'A fonte não respondeu.'; if (e.parar) break; }
+  }
+  Object.assign(c, achado ? { ficha: achado.ficha, bruto: achado.bruto, carregando: false, salvoId: null } : { carregando: false, ficha: null, erro: erro || 'Perfil não encontrado nas fontes. O PDF do perfil também serve, em Enviar PDF.' });
   renderAqui();
   if (c.ficha) abrirFichaDoc('li');
+}
+async function perfilPDL(id) {
+  const r = await pedirComChave('pdl', `https://api.peopledatalabs.com/v5/person/enrich?profile=${encodeURIComponent('linkedin.com/in/' + id)}`, { headers: { 'X-Api-Key': CHAVES.pdl } });
+  return r && r.data ? { ficha: organizarPDL(r.data, id, new Date().toISOString()), bruto: r } : null;
+}
+async function perfilExtensao(url) {
+  const r = await pedirExtensao(url);
+  if (r.erro) throw new Error(r.erro);
+  return { ficha: organizarPerfil(r), bruto: r };
+}
+async function perfilSerper(id) {
+  const r = await buscarSerper(`site:linkedin.com/in/${id}`), ficha = organizarSerper(r, id, new Date().toISOString());
+  return ficha ? { ficha, bruto: r } : null;
+}
+
+/* Chaves: serviços que pedem uma conta de quem usa. A chave fica só no localStorage deste navegador (webb.chaves), vai só ao
+   próprio serviço, no cabeçalho do pedido, e nunca entra nos salvos nem na exportação. Limpar cache também a apaga. */
+const SERVICOS = {
+  pdl: { nome: 'People Data Labs', uso: 'Pessoas, pelo endereço do LinkedIn', conta: 'https://dashboard.peopledatalabs.com/signup' },
+  serper: { nome: 'Serper', uso: 'Busca avançada, com os resultados do Google no Webb', conta: 'https://serper.dev/signup' },
+};
+const CHAVES = (() => { try { return JSON.parse(localStorage.getItem('webb.chaves')) || {}; } catch (e) { return {}; } })();
+function gravarChave(id, v) {
+  if (v) CHAVES[id] = v; else delete CHAVES[id];
+  try { localStorage.setItem('webb.chaves', JSON.stringify(CHAVES)); } catch (e) { /* sem armazenamento: vale até fechar a página */ }
+}
+// devolve o JSON; null quando o serviço não tem o dado (404). Os outros erros param a busca
+async function pedirComChave(id, url, op) {
+  const S = SERVICOS[id], parar = (t) => Object.assign(new Error(t), { parar: true });
+  let r;
+  try { r = await fetch(url, { ...op, signal: AbortSignal.timeout(30000) }); } catch (e) { throw parar(`${S.nome} não respondeu.`); }
+  if (r.status === 404) return null;
+  if (r.status === 401 || r.status === 403) throw parar(`Chave recusada pela ${S.nome}. A troca é feita em Chaves.`);
+  if (r.status === 402 || r.status === 429) throw parar(`Limite de buscas da ${S.nome} atingido.`);
+  if (r.status === 400 && id === 'serper') { const t = await r.text().catch(() => ''); if (/credit/i.test(t)) throw parar(`Limite de buscas da ${S.nome} atingido.`); }
+  if (!r.ok) throw parar(`${S.nome} não respondeu (erro ${r.status}).`);
+  return r.json();
+}
+const buscarSerper = (q) => pedirComChave('serper', 'https://google.serper.dev/search', { method: 'POST', headers: { 'X-API-KEY': CHAVES.serper, 'Content-Type': 'application/json' }, body: JSON.stringify({ q, gl: 'br', hl: 'pt-br' }) });
+function telaChaves() {
+  return cabecalho({ titulo: 'Chaves', desc: 'Serviços que pedem uma conta própria. As chaves ficam só neste navegador.' }) + `<main class="page-content">
+    <div class="lista-tabela"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Serviço</th><th scope="col">Uso no Webb</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
+      ${Object.entries(SERVICOS).map(([id, x]) => `<tr><td><b>${x.nome}</b></td><td class="quebra">${x.uso}</td><td>${CHAVES[id] ? '<span class="badge ok"><i data-icon="check-circle"></i>Adicionada</span>' : '<span class="text-secondary">Sem chave</span>'}</td><td class="numeric"><button type="button" class="btn xs" data-acao="chave" data-id="${id}" aria-label="${CHAVES[id] ? 'Trocar' : 'Adicionar'} a chave da ${x.nome}">${CHAVES[id] ? 'Trocar' : 'Adicionar'}</button></td></tr>`).join('')}
+    </tbody></table></div></div></main>`;
+}
+function abrirChave(id) {
+  const S = SERVICOS[id], d = $('#dlg-chave');
+  d.innerHTML = `<form data-form="chave" data-id="${id}" novalidate>
+    <div class="dialog-header"><h2 id="dlg-chave-t">Chave da ${S.nome}</h2><button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button></div>
+    <div class="dialog-body"><div class="field"><label class="field-label" for="chave-v">Chave</label><input class="input" id="chave-v" type="password" autocomplete="off" spellcheck="false" autofocus><p class="field-hint"><a href="${S.conta}" target="_blank" rel="noopener">Criar conta na ${S.nome}</a></p></div></div>
+    <div class="dialog-footer">${CHAVES[id] ? `<button type="button" class="btn" data-acao="chave-remover" data-id="${id}">Remover</button>` : '<button type="button" class="btn" data-close>Cancelar</button>'}<button type="submit" class="btn primary">Salvar</button></div></form>`;
+  if (window.Grin && Grin.paintIcons) Grin.paintIcons(d);
+  d.showModal();
 }
 
 // PDF do perfil (Mais > Salvar em PDF no LinkedIn): lido aqui, sem enviar o arquivo; abre a mesma ficha
@@ -6725,7 +6782,7 @@ async function lerPDFPerfil(arq) {
 
 const fmtNum = (n) => Number(n).toLocaleString('pt-BR');
 function htmlFichaLI(f) {
-  const fon = f.fontes.pdf ? (f.url ? fonteP(esc(f.url), 'LinkedIn, PDF do perfil') : '<p class="card-description fonte"><i data-icon="database"></i>Fonte: LinkedIn, PDF do perfil</p>') : fonteP(esc(f.url), f.fontes.pagina ? 'LinkedIn, perfil aberto e página pública' : 'LinkedIn, página pública do perfil');
+  const fon = f.fontes.base ? (f.fontes.base === 'serper' ? fonteP('https://serper.dev', 'Google, pela Serper') : fonteP('https://www.peopledatalabs.com', 'People Data Labs')) : f.fontes.pdf ? (f.url ? fonteP(esc(f.url), 'LinkedIn, PDF do perfil') : '<p class="card-description fonte"><i data-icon="database"></i>Fonte: LinkedIn, PDF do perfil</p>') : fonteP(esc(f.url), f.fontes.pagina ? 'LinkedIn, perfil aberto e página pública' : 'LinkedIn, página pública do perfil');
   const dl = (cs) => `<dl>${cs.map(([r, v]) => `<dt>${esc(r)}</dt><dd${v ? '' : ' class="vazio"'}>${v || 'Sem dado'}</dd>`).join('')}</dl>`;
   const lnk = (href, txt) => (href ? `<a href="${esc(href)}" target="_blank" rel="noopener">${esc(txt)}</a>` : esc(txt));
   const atual = f.atual.length
@@ -6736,6 +6793,7 @@ function htmlFichaLI(f) {
   const contato = ct && (ct.emails.length || ct.telefones.length || ct.sites.length || ct.twitter.length)
     ? dl([['E-mail', ct.emails.map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join('<br>')], ['Telefone', ct.telefones.map((t) => esc(t.numero + (t.tipo ? ` (${t.tipo.toLowerCase()})` : ''))).join('<br>')],
       ['Site', ct.sites.map((s) => lnk(s.url, s.url)).join('<br>')], ['X (Twitter)', ct.twitter.map((t) => lnk(`https://x.com/${t}`, '@' + t)).join('<br>')]])
+    : f.fontes.base ? `<p class="vazio">${f.fontes.contatoOculto ? 'Contato fora do plano da chave.' : 'Sem contato na fonte.'}</p>`
     : f.fontes.pdf ? '<p class="vazio">Sem contato no PDF.</p>'
     : f.fontes.janelaContato ? '<p class="vazio">Contato não visível no LinkedIn.</p>'
       : f.fontes.pagina ? '<p>A janela Informações de contato não estava aberta. Abrir no perfil, no LinkedIn, e clicar de novo no ícone do Webb.</p>'
@@ -6752,9 +6810,9 @@ function htmlFichaLI(f) {
       ${aviso}
       ${cartaoP('Cargo atual', atual, '', fon)}
       ${cartaoP('Contato', contato, '', fon)}
-      ${f.fontes.pdf ? '' : cartaoP('Atividade', posts, `${ult}A página pública mostra os posts e artigos mais recentes, não todos.`, fon)}
-      ${cartaoP('Experiência', exp, f.fontes.pagina ? '' : 'A página pública não traz o cargo das experiências anteriores, só a empresa e o período.', fon)}
-      ${cartaoP('Formação', form, f.fontes.pagina ? '' : 'A página pública não traz o curso.', fon)}
+      ${f.fontes.pdf || f.fontes.base ? '' : cartaoP('Atividade', posts, `${ult}A página pública mostra os posts e artigos mais recentes, não todos.`, fon)}
+      ${cartaoP('Experiência', exp, f.fontes.pagina || f.fontes.base ? '' : 'A página pública não traz o cargo das experiências anteriores, só a empresa e o período.', fon)}
+      ${cartaoP('Formação', form, f.fontes.pagina || f.fontes.base ? '' : 'A página pública não traz o curso.', fon)}
       ${f.sobre ? cartaoP('Sobre', `<p class="li-sobre">${esc(f.sobre)}</p>`, '', fon) : ''}
       ${cartaoP('Outros dados', outros, '', fon)}
     </div>
@@ -6767,7 +6825,7 @@ function abasExcelLI(f) {
       ['Nome', f.nome], ['Título', f.headline], ['Local', f.local], ['Cargo atual', f.atual[0] ? f.atual[0].cargo : ''], ['Empresa atual', f.atual[0] ? f.atual[0].empresa : ''], ['Desde', f.atual[0] ? f.atual[0].inicio : ''],
       ['E-mail', ct.emails.join(', ')], ['Telefone', ct.telefones.map((t) => t.numero).join(', ')], ['Site', ct.sites.map((s) => s.url).join(', ')], ['X (Twitter)', ct.twitter.join(', ')],
       ['Último post', f.ultimoPost ? fmtData(f.ultimoPost.data) : ''], ['Seguidores', f.seguidores == null ? '' : String(f.seguidores)], ['Setor', f.setor], ['Idiomas', f.idiomas.join(', ')],
-      ['Sobre', f.sobre], ['Endereço do perfil', f.url], ['Fonte', f.fontes.pdf ? 'LinkedIn, PDF do perfil' : f.fontes.pagina ? 'LinkedIn, perfil aberto e página pública' : 'LinkedIn, página pública'], ['Buscado em', fmtData(f.buscado)]] },
+      ['Sobre', f.sobre], ['Endereço do perfil', f.url], ['Fonte', f.fontes.base === 'serper' ? 'Google, pela Serper' : f.fontes.base ? 'People Data Labs' : f.fontes.pdf ? 'LinkedIn, PDF do perfil' : f.fontes.pagina ? 'LinkedIn, perfil aberto e página pública' : 'LinkedIn, página pública'], ['Buscado em', fmtData(f.buscado)]] },
     { nome: 'Experiência', colunas: [{ t: 'Cargo', l: 36 }, { t: 'Empresa', l: 32 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }, { t: 'Atual', l: 7 }, { t: 'Local', l: 26 }, { t: 'Descrição', l: 80 }],
       linhas: f.experiencia.map((x) => [x.cargo, x.empresa, x.inicio, x.fim, x.atual ? 'Sim' : 'Não', x.local, x.descricao || '']) },
     { nome: 'Formação', colunas: [{ t: 'Instituição', l: 40 }, { t: 'Curso', l: 36 }, { t: 'Início', l: 10 }, { t: 'Fim', l: 10 }], linhas: f.formacao.map((x) => [x.instituicao, x.curso, x.inicio, x.fim]) },
@@ -6786,13 +6844,13 @@ function telaAjudaExtensao() {
     <section aria-labelledby="t-ext-o"><h2 class="secao-titulo" id="t-ext-o">Para que serve</h2>
       <p>O navegador não deixa uma página, como o Webb, ler outro site que não autoriza, e o LinkedIn não autoriza. A extensão faz essa leitura de dois jeitos:</p>
       <ul class="ajuda-passos">
-        <li>Endereço colado em Scraper > LinkedIn: a extensão lê a página pública do perfil, sem abrir o LinkedIn e sem login. Traz cargos atuais, empresas, formação, sobre e posts.</li>
+        <li>Endereço colado em Pessoas: a extensão lê a página pública do perfil, sem abrir o LinkedIn e sem login. Traz cargos atuais, empresas, formação, sobre e posts.</li>
         <li>Perfil aberto no LinkedIn, com login: um clique no ícone do Webb na barra do navegador lê o que a página mostra e abre a ficha no Webb. Traz também os cargos anteriores com datas, aptidões, certificações e, com a janela Informações de contato aberta, o contato. No Safari, o ícone fica à esquerda do endereço; no Chrome e no Arc, fixar a extensão pelo ícone de peça de quebra-cabeça.</li>
       </ul>
       <p>A leitura sai deste navegador e desta conexão, como uma visita comum ao perfil.</p>
       <p>Com o perfil aberto, o contato entra quando a janela Informações de contato está aberta antes do clique. A pessoa vê a visita em "Quem viu seu perfil", como em qualquer visita.</p>
       <h3 class="ajuda-sub">Sem a extensão: PDF do perfil</h3>
-      <p>No LinkedIn, no perfil aberto, Mais > Salvar em PDF; o arquivo entra em Scraper > LinkedIn. O PDF tem o contato visível para quem o salvou, os cargos com datas e local, a formação, as principais aptidões, os idiomas e as certificações, sem foto, posts nem seguidores. A leitura do arquivo é feita neste navegador.</p>
+      <p>No LinkedIn, no perfil aberto, Mais > Salvar em PDF; o arquivo entra em Pessoas. O PDF tem o contato visível para quem o salvou, os cargos com datas e local, a formação, as principais aptidões, os idiomas e as certificações, sem foto, posts nem seguidores. A leitura do arquivo é feita neste navegador.</p>
       <p class="ext-estado">${htmlEstadoExt()}</p>
     </section>
     <section aria-labelledby="t-ext-i"><h2 class="secao-titulo" id="t-ext-i">Instalar</h2>
@@ -6803,7 +6861,7 @@ function telaAjudaExtensao() {
         <li>Abrir a página de extensões: chrome://extensions no Chrome, arc://extensions no Arc, edge://extensions no Edge, brave://extensions no Brave.</li>
         <li>Ligar o Modo do desenvolvedor, no canto superior direito.</li>
         <li>Clicar em Carregar sem compactação e escolher a pasta webb-linkedin.</li>
-        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão ${EXT_ATUAL} instalada".</li>
+        <li>Recarregar esta página. No alto dela aparece "Extensão ${EXT_ATUAL} instalada".</li>
       </ol>
       <h3 class="ajuda-sub">Safari (Mac)</h3>
       <p>No Safari, a extensão fora da App Store entra como extensão temporária: o Safari a tira ao ser fechado ou depois de 24 horas, e aí é preciso repetir os passos 3 a 6.</p>
@@ -6813,10 +6871,10 @@ function telaAjudaExtensao() {
         <li>Safari > Ajustes > Desenvolvedor: ligar Permitir extensões sem assinatura (o Safari desliga de novo ao ser fechado).</li>
         <li>Safari > Ajustes > Desenvolvedor: clicar em Adicionar extensão temporária e escolher a pasta webb-linkedin.</li>
         <li>Safari > Ajustes > Extensões > Webb · LinkedIn: em Permissões, permitir sempre em linkedin.com e em saulossorio.github.io. Para o ícone na barra: Safari > Ajustes > Extensões, ou Ajustar barra de ferramentas.</li>
-        <li>Recarregar esta página. Em Scraper > LinkedIn aparece "Extensão ${EXT_ATUAL} instalada".</li>
+        <li>Recarregar esta página. No alto dela aparece "Extensão ${EXT_ATUAL} instalada".</li>
       </ol>
       <h3 class="ajuda-sub">Atualizar ou reinstalar</h3>
-      <p>Uma página não pode instalar extensões: a troca é feita no navegador. Quando sai versão nova, Scraper > LinkedIn avisa e oferece o arquivo.</p>
+      <p>Uma página não pode instalar extensões: a troca é feita no navegador. Quando sai versão nova, esta página avisa e oferece o arquivo.</p>
       <ol class="ajuda-passos">
         <li>Baixar a versão nova (botão acima) e descompactar.</li>
         <li>Chrome, Arc, Edge e Brave: na página de extensões, remover a Webb · LinkedIn e Carregar sem compactação com a pasta nova. Safari: Ajustes > Extensões, desinstalar a Webb · LinkedIn; depois, Ajustes > Desenvolvedor > Adicionar extensão temporária com a pasta nova, e dar de novo as permissões.</li>
@@ -6834,7 +6892,7 @@ function telaAjudaExtensao() {
   </main>`;
 }
 
-/* APIs > Empresas > Brasil: CNPJ */
+/* Empresas > Brasil: CNPJ */
 function telaCNPJ() {
   const n = UI.lista.itens.length;
   // abas do Grin: o tabs.js do Grin troca aria-selected, mostra o painel (que entra com grin-fade) e desliza o indicador;
@@ -6842,7 +6900,7 @@ function telaCNPJ() {
   const aba = (m, rot) => `<button type="button" class="tab" role="tab" id="aba-${m}" aria-controls="painel-${m}" aria-selected="${UI.modo === m}" data-acao="modo" data-modo="${m}"${UI.modo === m ? '' : ' tabindex="-1"'}>${rot}</button>`;
   const abas = `<div class="tabs" role="tablist" aria-label="Forma de consulta">${aba('um', 'Empresa')}${aba('lista', `Lista${n ? ` <span class="nav-count">${n.toLocaleString('pt-BR')}</span>` : ''}`)}</div>`;
   return cabecalho({
-    trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/apis/empresas">Brasil</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>`,
+    trilha: `${TRILHA_EMPRESAS}<i data-icon="chevron-right"></i><a href="#/empresas">Brasil</a><i data-icon="chevron-right"></i><span aria-current="page">CNPJ</span>`,
     titulo: 'CNPJ',
     desc: 'Ficha da Receita Federal.',
     abas,
@@ -6881,7 +6939,7 @@ function htmlSancoes(f) {
 }
 
 // Cartão Dados financeiros: a receita líquida por ano, com a fonte e o documento. Sem dado aberto (empresa fechada, ou
-// ficha salva antes da 0.10.0), indica a busca pelos dorks, com o atalho para o Dork Builder.
+// ficha salva antes da 0.10.0), indica a busca pelos dorks, com o atalho para a Busca avançada.
 function htmlFinanceiro(f) {
   const fin = f.financeiro;
   const cab = (desc, fonte) => `<header class="card-header"><div><h3 class="card-title">Dados financeiros</h3>${desc ? `<p class="card-description">${desc}</p>` : ''}${fonte ? `<p class="card-description fonte"><i data-icon="database"></i>Fonte: ${fonte}</p>` : ''}</div></header>`;
@@ -6891,7 +6949,7 @@ function htmlFinanceiro(f) {
   const extra = htmlDemonstracoes(dem, 'cvm') + htmlDemonstracoes(f.ans, 'ans') + htmlDemonstracoes(f.susep, 'susep');
   const fontes = (base) => [base, temDem && FONTE_DEM, temAns && FONTE_ANS, temSusep && FONTE_SUSEP].filter(Boolean).join(' e ');
   if (!fin && (temDem || temAns || temSusep)) return `<article class="card">${cab(temDem ? 'Sem receita de vendas na DRE.' : '', fontes(''))}<div class="card-body">${extra}</div></article>`;
-  if (!fin) return `<article class="card">${cab('')}<div class="card-body"><p>Sem demonstrações numa base aberta. Companhias fechadas (Ltda. e S.A. fechada) não publicam na CVM; a receita pode estar num balanço publicado em jornal, diário oficial ou no site da empresa.</p><button type="button" class="btn" data-acao="ficha-dorks"><i data-icon="search"></i>Buscar nos dorks</button></div></article>`;
+  if (!fin) return `<article class="card">${cab('')}<div class="card-body"><p>Sem demonstrações numa base aberta. Companhias fechadas (Ltda. e S.A. fechada) não publicam na CVM; a receita pode estar num balanço publicado em jornal, diário oficial ou no site da empresa.</p><button type="button" class="btn" data-acao="ficha-dorks"><i data-icon="search"></i>Buscar balanços</button></div></article>`;
   const cvm = fin.fonte === 'cvm';
   const fonte = cvm ? (temDem ? '' : '<a href="https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp" target="_blank" rel="noopener">CVM, demonstrações financeiras padronizadas (DFP)</a>')
     : '<a href="https://www3.bcb.gov.br/ifdata/" target="_blank" rel="noopener">Banco Central, IF.data</a>';
@@ -7022,7 +7080,7 @@ function htmlGrupo(f) {
   const g = ex.grupo;
   if (!g) return `<article class="card">${cab('')}<div class="card-body"><p class="vazio">Sem código LEI. A GLEIF só registra empresas com LEI: em geral grandes, financeiras ou com títulos no exterior.</p></div></article>`;
   // empresa do grupo: com CNPJ brasileiro, o nome abre a ficha dela
-  const emp = (e) => { const c = soDigitos(e.doc); return `${c.length === 14 && validarCNPJ(c) ? `<a href="#/apis/empresas/cnpj" data-acao="abrir-cnpj" data-cnpj="${c}">${esc(e.nome)}</a>` : esc(e.nome)} <small class="text-secondary">${esc(e.pais)}${e.doc ? ' · ' + esc(c.length === 14 ? formatarCNPJ(c) : e.doc) : ''}</small>`; };
+  const emp = (e) => { const c = soDigitos(e.doc); return `${c.length === 14 && validarCNPJ(c) ? `<a href="#/empresas/cnpj" data-acao="abrir-cnpj" data-cnpj="${c}">${esc(e.nome)}</a>` : esc(e.nome)} <small class="text-secondary">${esc(e.pais)}${e.doc ? ' · ' + esc(c.length === 14 ? formatarCNPJ(c) : e.doc) : ''}</small>`; };
   const linhas = [];
   if (g.maeFinal && (!g.maeDireta || g.maeFinal.lei !== g.maeDireta.lei)) linhas.push(['Empresa mãe final', emp(g.maeFinal)]);
   if (g.maeDireta) linhas.push(['Empresa mãe direta', emp(g.maeDireta)]);
@@ -7100,7 +7158,7 @@ function htmlFicha(f, fonte) {
       <button type="button" class="btn" data-acao="copiar-ficha"><i data-icon="copy"></i>Copiar</button>
       ${botaoBaixar('um')}
       ${UI.cnpj.deLista ? '' : `<button type="button" class="btn" data-acao="salvar-um"${salvo ? ' disabled' : ''}><i data-icon="${salvo ? 'check' : 'save'}"></i>${salvo ? 'Salvo' : 'Salvar'}</button>`}
-      <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Montar dorks</button>
+      <button type="button" class="btn primary" data-acao="ficha-dorks"><i data-icon="search"></i>Buscar balanços</button>
     </div>`;
 }
 
@@ -7273,15 +7331,15 @@ function lerSalvos() {
   UI.lendoSalvos = true;
   BANCO.todos().then((l) => { l.forEach((c) => (c.itens || []).forEach(comSegmento)); UI.salvos = l.sort((a, b) => b.criada.localeCompare(a.criada)); })
     .catch(() => { UI.salvos = []; aviso('O navegador bloqueou o armazenamento: os salvos não podem ser lidos.', 'warn'); })
-    .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/salvos/') || rotaAtual() === '#/apis/empresas/cnpj') renderAqui(); else renderNav(); });
+    .finally(() => { UI.lendoSalvos = false; if (rotaAtual().startsWith('#/salvos/') || rotaAtual() === '#/empresas/cnpj') renderAqui(); else renderNav(); });
 }
 const SALVOS = {
   cnpj: { titulo: 'Empresas salvas', um: 'empresa salva', varios: 'empresas salvas', icone: 'building', vazio: 'Sem empresas salvas', texto: 'A ficha de um CNPJ vem para cá ao Salvar.',
-    acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="um"><i data-icon="search"></i>Buscar CNPJ</a>' },
-  lista: { titulo: 'Listas salvas', um: 'lista salva', varios: 'listas salvas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em APIs > Empresas vem para cá ao Salvar.',
-    acao: '<a class="btn primary" href="#/apis/empresas/cnpj" data-acao="ir-busca" data-modo="lista"><i data-icon="plus"></i>Nova lista</a>' },
+    acao: '<a class="btn primary" href="#/empresas/cnpj" data-acao="ir-busca" data-modo="um"><i data-icon="search"></i>Buscar CNPJ</a>' },
+  lista: { titulo: 'Listas salvas', um: 'lista salva', varios: 'listas salvas', icone: 'list', vazio: 'Sem listas salvas', texto: 'Uma lista buscada em Empresas vem para cá ao Salvar.',
+    acao: '<a class="btn primary" href="#/empresas/cnpj" data-acao="ir-busca" data-modo="lista"><i data-icon="plus"></i>Nova lista</a>' },
   li: { titulo: 'Pessoas salvas', um: 'pessoa salva', varios: 'pessoas salvas', icone: 'users', vazio: 'Sem pessoas salvas', texto: 'A ficha de um perfil do LinkedIn vem para cá ao Salvar.',
-    acao: '<a class="btn primary" href="#/scraper/linkedin"><i data-icon="search"></i>Buscar perfil</a>' },
+    acao: '<a class="btn primary" href="#/pessoas"><i data-icon="search"></i>Buscar perfil</a>' },
 };
 function telaSalvas(tipo) {
   lerSalvos();
@@ -7308,7 +7366,7 @@ function htmlSalvos(tipo, semTitulo = false) {
     const sit = tipo !== 'lista' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
       : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="search"></i>${erros}</span>` : '');
     return `<tr>
-      <td class="quebra"><a href="#/apis/empresas/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
+      <td class="quebra"><a href="#/empresas/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
       <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : DOCS[s.tipo] ? `<span class="mono">${esc(DOCS[s.tipo].formatar(s.itens[0].cnpj))}</span> <small class="text-secondary">${esc(DOCS[s.tipo].pais)}</small>` : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
       <td><div class="lista-resumo">${sit}</div></td>
       <td>${esc(agoraTexto(s.criada))}</td>
@@ -7350,18 +7408,21 @@ const ARQUIVOS_DADOS = [
 /* Ajuda (Grin 3.27): página de documentação, último item do rodapé da barra lateral, com o índice à esquerda. As páginas
    Dados públicos, Extensão do LinkedIn e Glossário continuam próprias e são abertas daqui. Cada fato precisa existir no código */
 function telaAjuda() {
-  const secs = [['visao', 'Visão geral'], ['empresas', 'APIs › Empresas'], ['scraper', 'Scraper'], ['dorks', 'Dork Builder'], ['salvos', 'Salvos'], ['dados', 'Dados públicos'], ['extensao', 'Extensão do LinkedIn'], ['glossario', 'Glossário'], ['sobre', 'Sobre']];
+  const secs = [['visao', 'Visão geral'], ['pessoas', 'Pessoas'], ['empresas', 'Empresas'], ['busca', 'Busca avançada'], ['salvos', 'Salvos'], ['chaves', 'Chaves'], ['dados', 'Dados públicos'], ['extensao', 'Extensão do LinkedIn'], ['glossario', 'Glossário'], ['sobre', 'Sobre']];
   const h2 = (id) => `<h2 id="aj-${id}">${secs.find((x) => x[0] === id)[1]}</h2>`;
   const abrir = (rota, rot) => `<p><a class="btn" href="${rota}">${rot}</a></p>`;
   return cabecalho({ titulo: 'Ajuda', meta: `<span>Webb ${VERSAO_APP}</span><span>Grin ${VERSAO_GRIN}</span>` }) + `<div class="page-content"><div class="with-toc toc-start">
     <nav class="toc" aria-label="Nesta página"><span class="toc-title">Nesta página</span>${secs.map(([id, t]) => `<a href="#/ajuda" data-aj="aj-${id}">${t}</a>`).join('')}</nav>
     <article class="prose">
-      ${h2('visao')}<p>O Webb reúne ferramentas para levantar dados de empresas: consulta de cadastros públicos por documento, leitura de perfis do LinkedIn e buscas do Google para achar demonstrações financeiras. Os resultados ficam salvos no navegador e saem em Excel ou JSON.</p>
+      ${h2('visao')}<p>O Webb reúne dados de pessoas e empresas em fontes externas: perfis profissionais, cadastros públicos por documento e buscas do Google para achar demonstrações financeiras. Os resultados ficam salvos no navegador e saem em Excel ou JSON.</p>
+      ${h2('pessoas')}<p>Ficha de um profissional pelo endereço do perfil no LinkedIn: cargo, empresa, experiência e formação. As fontes são usadas nesta ordem, conforme o que estiver configurado: People Data Labs (com chave), extensão Webb · LinkedIn e Google, pela Serper (com chave). A seguinte só é usada quando a anterior não tem a pessoa. O dado da People Data Labs vem da base dela e pode estar desatualizado; o do Google é só o que aparece no resultado da busca. Resultado de busca não confirma que a pessoa continua no cargo.</p>
+      <p>Enviar PDF lê o arquivo do perfil (no LinkedIn, Mais › Salvar em PDF), neste navegador.</p>
       ${h2('empresas')}<p>Ficha de uma empresa pelo documento do país: CNPJ (Brasil), CUIT (Argentina), NIT (Colômbia), RUT (Chile e Uruguai), RFC (México), RUC (Peru e Paraguai) e NIT (Bolívia). A ficha junta o cadastro, o segmento e o subsegmento pela atividade principal, a situação, a receita, as dívidas, as sanções e o grupo econômico, de APIs e bases públicas. Aceita também uma lista de CNPJs.</p>
       <p>Na tabela da lista e nas demonstrações financeiras da ficha, as células se marcam como numa planilha: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o título, a coluna inteira. Ctrl+C (⌘C no Mac) copia as células para colar no Excel, com os valores em reais, sem arredondar; numa coluna de números, aparecem a soma e a média. O botão direito abre um menu com a cópia e, na lista, a ficha da empresa.</p>
-      ${h2('scraper')}<p>Lê perfis do LinkedIn pela extensão Webb · LinkedIn ou pelo PDF do perfil (Mais › Salvar em PDF), lido no navegador.</p>
-      ${h2('dorks')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, do dork mais preciso ao mais amplo, cada um com o link da busca.</p>
+      ${h2('busca')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, da mais precisa à mais ampla. Cada busca abre no Google; com a chave da Serper, os resultados também aparecem no Webb. Cada clique em Buscar gasta uma busca da conta.</p>
       ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. Os salvos ficam no armazenamento local do navegador.</p>
+      ${h2('chaves')}<p>People Data Labs e Serper pedem uma conta própria. A chave fica neste navegador e é enviada só ao serviço dela; não entra nos salvos nem na exportação, e Limpar cache a apaga. Sem chaves, Empresas funciona igual, Pessoas usa o PDF ou a extensão, e Busca avançada abre o Google.</p>
+      <p>Com a People Data Labs, o endereço do perfil é enviado a uma empresa dos Estados Unidos.</p>${abrir('#/chaves', 'Abrir Chaves')}
       ${h2('dados')}<p>Arquivos gerados a partir de dados abertos (CVM, ANS, SUSEP, Banco Central, CGU, SII, SAT e SUNAT), com a data de atualização de cada um.</p>${abrir('#/ajuda/dados', 'Abrir Dados públicos')}
       ${h2('extensao')}<p>O que a extensão faz, como instalar e o que ela acessa.</p>${abrir('#/ajuda/extensao', 'Abrir Extensão do LinkedIn')}
       ${h2('glossario')}<p>Siglas e termos usados no Webb.</p>${abrir('#/ajuda/glossario', 'Abrir Glossário')}
@@ -7405,11 +7466,11 @@ function telaAjudaDados() {
   </main>`;
 }
 
-/* Dork Builder */
+/* Busca avançada: monta as buscas (dorks) e, com a chave da Serper, mostra os resultados no Webb */
 function telaDorks() {
   const e = UI.dorks;
   const campo = (id, rotulo, extra = '', dica = '') => `<div class="field"><label class="field-label" for="d-${id}">${rotulo}</label><input class="input" id="d-${id}" data-campo="${id}" value="${esc(e[id])}" autocomplete="off"${extra}>${dica ? `<p class="field-hint">${dica}</p>` : ''}</div>`;
-  return cabecalho({ titulo: 'Dork Builder', desc: 'Monta buscas do Google para achar demonstrações financeiras de uma empresa. País: Brasil.' }) + `
+  return cabecalho({ titulo: 'Busca avançada', desc: 'Buscas do Google para achar demonstrações financeiras de uma empresa no Brasil.' }) + `
   <main class="page-content">
     <form class="form-dorks" data-form="dorks" novalidate>
       <div class="field-grid">
@@ -7430,13 +7491,25 @@ function telaDorks() {
 
 function htmlDorks() {
   const lista = montarDorks(UI.dorks);
-  if (!lista.length) return '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem dorks</h3><p>Falta o nome da empresa.</p></div>';
-  return `<h2 class="secao-titulo">${lista.length} dorks</h2><p class="secao-desc">Do mais preciso para o mais amplo.</p>
+  if (!lista.length) return '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem buscas</h3><p>Falta o nome da empresa.</p></div>';
+  return `<h2 class="secao-titulo">${lista.length} buscas</h2><p class="secao-desc">Do mais preciso para o mais amplo.</p>
   <div class="dorks">${lista.map((d, i) => `<article class="card dork">
     <header class="card-header"><div><h3 class="card-title">${i + 1}. ${esc(d.titulo)}</h3><p class="card-description">${esc(d.desc)}</p></div></header>
     <div class="card-body"><code>${esc(d.dork)}</code></div>
-    <footer class="card-footer"><button type="button" class="btn xs" data-acao="copiar-dork" data-i="${i}"><i data-icon="copy"></i>Copiar dork</button><button type="button" class="btn xs" data-acao="copiar-link" data-i="${i}"><i data-icon="copy"></i>Copiar link</button><a class="btn xs primary" href="${esc(d.url)}" target="_blank" rel="noopener"><i data-icon="external-link"></i>Abrir no Google</a></footer>
+    <footer class="card-footer"><button type="button" class="btn xs" data-acao="copiar-dork" data-i="${i}"><i data-icon="copy"></i>Copiar busca</button><button type="button" class="btn xs" data-acao="copiar-link" data-i="${i}"><i data-icon="copy"></i>Copiar link</button><a class="btn xs${CHAVES.serper ? '' : ' primary'}" href="${esc(d.url)}" target="_blank" rel="noopener"><i data-icon="external-link"></i>Abrir no Google</a>${CHAVES.serper ? `<button type="button" class="btn xs primary" data-acao="buscar-dork" data-i="${i}"><i data-icon="search"></i>Buscar</button>` : ''}</footer>
   </article>`).join('')}</div>`;
+}
+
+// resultados de uma busca, no mesmo diálogo das fichas
+function abrirResultados(d, rs) {
+  const g = $('#gaveta-ficha');
+  UI.docAberto = '';
+  g.innerHTML = `<div class="drawer-header"><div class="drawer-heading"><h2 id="ficha-titulo">${esc(d.titulo)}</h2><span class="text-secondary">${rs.length ? plural(rs.length, 'resultado', 'resultados') + ' do Google' : 'Nenhum resultado no Google'}</span></div><button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button></div>
+    <div class="drawer-body">${rs.length ? `<ul class="resultados">${rs.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a><span class="text-secondary">${x.pdf ? '<span class="badge"><i data-icon="file"></i>PDF</span>' : ''}${esc([x.dominio, x.data].filter(Boolean).join(' · '))}</span><p>${esc(x.trecho)}</p></li>`).join('')}</ul>` : '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem resultados</h3><p>As buscas seguintes são mais amplas.</p></div>'}</div>
+    <div class="drawer-footer"><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener"><i data-icon="external-link"></i>Abrir no Google</a></div>`;
+  if (window.Grin && Grin.paintIcons) Grin.paintIcons(g);
+  if (!g.open) g.showModal();
+  g.querySelector('.drawer-body').scrollTop = 0;
 }
 
 /* Ações */
@@ -7483,7 +7556,7 @@ const ACOES = {
     const f = estadoDoc(UI.docAberto).ficha;
     $('#gaveta-ficha').close();
     UI.dorks = { ...UI.dorks, nome: f.razao || '', outroNome: '', site: '' };
-    gravarDorks(); location.hash = '#/dorks';
+    gravarDorks(); location.hash = '#/busca';
   },
   'excel-um': () => baixarExcel(`webb-${UI.cnpj.ficha.cnpj}.xlsx`, abasExcel([itemUm()])),
   'json-um': () => baixar(`webb-${UI.cnpj.ficha.cnpj}.json`, jsonItens([itemUm()]), 'application/json'),
@@ -7501,7 +7574,7 @@ const ACOES = {
     $('#gaveta-ficha').close();
     UI.dorks = { ...UI.dorks, nome: f.razao, outroNome: f.fantasia, site: f.extras && f.extras.site && f.extras.site.confirmado !== false ? f.extras.site.dominio || '' : '' };
     gravarDorks();
-    location.hash = '#/dorks';
+    location.hash = '#/busca';
   },
   'buscar-lista': () => {
     const { cnpjs } = extrairCNPJs(textoLista());
@@ -7517,7 +7590,7 @@ const ACOES = {
   },
   // o tabs.js do Grin troca a aba; aqui só a contagem e o botão passam a valer para a entrada escolhida
   entrada: (el) => { UI.entrada = el.dataset.entrada; atualizarConta(); },
-  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) { voltarGruposGerais(); Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); } location.hash = '#/apis/empresas/cnpj'; },
+  'ir-busca': (el) => { UI.modo = el.dataset.modo; if (UI.modo === 'lista' && UI.lista.itens.length && UI.lista.salvoId) { voltarGruposGerais(); Object.assign(UI.lista, { texto: '', arquivo: '', arquivoTexto: '', itens: [], salvoId: null, nome: '' }); } location.hash = '#/empresas/cnpj'; },
   'abrir-item': (el) => {
     const x = UI.lista.itens[+el.dataset.i];
     Object.assign(UI.cnpj, { ficha: x.ficha, bruto: x.bruto, fonte: x.fonte, deLista: true, salvoId: null });
@@ -7549,7 +7622,7 @@ const ACOES = {
       abrirFicha();
       return;
     }
-    if (location.hash === '#/apis/empresas/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/apis/empresas/cnpj';
+    if (location.hash === '#/empresas/cnpj') trocarSuave(() => { render(); window.scrollTo(0, 0); }); else location.hash = '#/empresas/cnpj';
   },
   'apagar-salvo': async (el) => {
     const s = salvoPorId(el.dataset.id); if (!s) return;
@@ -7559,7 +7632,15 @@ const ACOES = {
     if (UI.cnpj.salvoId === s.id) UI.cnpj.salvoId = null;
     UI.salvos = UI.salvos.filter((x) => x.id !== s.id); renderAqui(); aviso('Excluído.');
   },
-  'copiar-dork': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].dork, 'Dork copiado.'),
+  chave: (el) => abrirChave(el.dataset.id),
+  'chave-remover': (el) => { gravarChave(el.dataset.id, ''); $('#dlg-chave').close(); renderAqui(); aviso('Chave removida.'); },
+  'buscar-dork': async (el) => {
+    const d = montarDorks(UI.dorks)[+el.dataset.i];
+    el.setAttribute('aria-busy', 'true');
+    try { abrirResultados(d, resultadosSerper(await buscarSerper(d.dork))); } catch (e) { aviso(e.message, 'warn'); }
+    el.removeAttribute('aria-busy');
+  },
+  'copiar-dork': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].dork, 'Busca copiada.'),
   'copiar-link': (el) => copiar(montarDorks(UI.dorks)[+el.dataset.i].url, 'Link copiado.'),
 };
 
@@ -7575,6 +7656,11 @@ document.addEventListener('submit', (ev) => {
   if (f.dataset.form === 'cnpj') buscarUm();
   if (f.dataset.form === 'doc') buscarDoc(f.dataset.tipo);
   if (f.dataset.form === 'linkedin') buscarLinkedIn();
+  if (f.dataset.form === 'chave') {
+    const v = $('#chave-v').value.trim();
+    if (!v) { $('#chave-v').focus(); return; }
+    gravarChave(f.dataset.id, v); Object.assign(estadoDoc('li'), { erro: '', faltaChave: false }); $('#dlg-chave').close(); renderAqui(); aviso('Chave salva.');
+  }
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.matches('[data-arquivo="pdf"]')) { lerPDFPerfil(ev.target.files[0]); ev.target.value = ''; }

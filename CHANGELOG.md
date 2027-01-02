@@ -2,6 +2,18 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.41.0] - 2027-01-01
+
+### Adicionado
+- Pessoas pelo endereço do perfil no LinkedIn, com a chave da People Data Labs; sem resultado nela, o que o Google mostra, pela Serper.
+- Busca avançada: com a chave da Serper, os resultados do Google aparecem no Webb.
+- Tela Chaves: serviços que pedem uma conta própria. As chaves ficam só no navegador, fora dos salvos e da exportação.
+
+### Mudado
+- Barra lateral por utilidade: Pessoas, Empresas e Busca avançada, no lugar de APIs, Scraper, Crawler e Dork Builder. Os endereços antigos continuam valendo.
+- Pessoas: um campo só; o envio do PDF fica no alto da tela.
+- "Buscar balanços" no lugar de "Buscar nos dorks".
+
 ## [0.40.1] - 2027-01-01
 
 ### Mudado
