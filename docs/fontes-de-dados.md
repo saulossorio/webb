@@ -221,14 +221,17 @@ Em ordem de valor para o Webb, pelo custo de cada passo. Os itens que precisam d
 | Tavily | Em dúvida: a resposta de erro veio sem o cabeçalho | 1.000 créditos por mês | Reserva; índice próprio |
 | SerpApi, Brave Search | Não | | Precisam de servidor: fora |
 
-1. **PDF do perfil como caminho principal do LinkedIn**, com os dois passos à vista; a extensão fica como opção. Sem chave.
-2. **Chaves:** uma tela para colar, testar e apagar a chave de cada serviço, com o que ela libera. Nunca no endereço, na exportação nem nos salvos.
-3. **Busca no Dork Builder (Serper):** resultados no Webb, com título, domínio, tipo (PDF ou página) e endereço. O botão que abre o Google continua.
-4. **LinkedIn pelo endereço (People Data Labs):** ficha com a data do dado e a fonte. Antes de construir, medir a cobertura com perfis brasileiros.
-5. **Da empresa para o resto:** na ficha, Buscar demonstrações (PDF) e Buscar pessoas por cargo, com os resultados no lugar. Só por clique, para não gastar a cota.
-6. **Lista de empresas:** completar site e LinkedIn das que faltam, com o custo em buscas antes de começar e confirmação de cada sugestão.
+Critério do dono do produto (01/01/2027): o caminho principal é o de menos passos para quem usa. No LinkedIn, colar o endereço; baixar um PDF e enviar de novo não é.
 
-**Regras:** todo dado achado entra como sugestão, com fonte e data, e a pessoa confirma. Resultado de busca não prova que a pessoa continua no cargo. Antes do passo 4, ler os termos de uso e a base legal (LGPD).
+1. **Chaves:** uma tela para colar, testar e apagar a chave de cada serviço, uma vez só, com o que ela libera. Nunca no endereço, na exportação nem nos salvos.
+2. **LinkedIn pelo endereço, caminho principal:** colar e buscar. Primeiro a People Data Labs (ficha com a data do dado e a fonte); sem resultado, a Serper, com o que o Google mostra do perfil (em geral nome, cargo e empresa). Antes de construir, medir a cobertura com perfis brasileiros.
+3. **Busca no Dork Builder (Serper):** resultados no Webb, com título, domínio, tipo (PDF ou página) e endereço. O botão que abre o Google continua.
+4. **Da empresa para o resto:** na ficha, Buscar demonstrações (PDF) e Buscar pessoas por cargo, com os resultados no lugar. Só por clique, para não gastar a cota.
+5. **Lista de empresas:** completar site e LinkedIn das que faltam, com o custo em buscas antes de começar e confirmação de cada sugestão.
+
+O PDF do perfil e a extensão ficam em segundo plano, para quem não tem chave ou quer o perfil completo.
+
+**Regras:** todo dado achado entra como sugestão, com fonte e data, e a pessoa confirma. Resultado de busca não prova que a pessoa continua no cargo. Antes do passo 2, ler os termos de uso e a base legal (LGPD).
 
 **Outras ferramentas,** cada uma com código e chave próprios: a que estima gastos pode usar o número de funcionários da empresa e os PDF de demonstrações; a de limpeza de planilhas não deve enviar linhas reais a serviços de fora sem autorização da empresa; no sistema principal, só quando houver servidor, que guarda a chave.
 
