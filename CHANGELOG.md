@@ -2,6 +2,15 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.43.0] - 2027-01-02
+
+### Adicionado
+- Busca avançada: alerta com o que a legislação do país determina sobre a divulgação de demonstrações financeiras e o endereço oficial correspondente.
+- `docs/fontes-de-dados.md`: controle de revisão, com a data da última conferência de cada pesquisa.
+
+### Mudado
+- Textos da Ajuda, de Chaves, da ficha de pessoas e da Busca avançada reescritos conforme as regras de escrita do Grin.
+
 ## [0.42.1] - 2027-01-02
 
 ### Mudado

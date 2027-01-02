@@ -4476,6 +4476,7 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .resultados p { margin: 0; }
 .botao-arquivo { position: relative; cursor: pointer; }
 .botao-arquivo:focus-within { outline: 2px solid var(--ring); outline-offset: 2px; }
+.aviso-pais { max-width: 960px; margin-top: var(--space-6); }
 .dorks { display: grid; gap: var(--space-3); margin-top: var(--space-6); max-width: 960px; }
 .dork code { display: block; font-family: var(--font-mono); font-size: var(--text-sm); white-space: pre-wrap; overflow-wrap: anywhere; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--muted); }
 .dork .card-description { margin-top: var(--space-1); }
@@ -4661,12 +4662,13 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.42.1';
+const VERSAO_APP = '0.43.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos, no idioma dele, e as fontes usados nas buscas. Um país novo é só uma entrada nova aqui.
 // termos.receita e termos.dfs: uma lista; os sinônimos entram juntos, com OR. regulador: onde as companhias abertas entregam;
-// bolsa: quando é ela que publica os arquivos. Termos conferidos em demonstrações reais em 02/01/2027 (docs/fontes-de-dados.md).
+// bolsa: quando é ela que publica os arquivos. Última conferência em
+// demonstrações reais: 02/01/2027 (docs/fontes-de-dados.md > Controle de revisão).
 // Formas societárias em espanhol: S.A., S.A.S., S.A.C., S.A.E.C.A., S.A.B. de C.V., S.R.L., SpA, Ltda. e por extenso
 const FORMAS_ES = /(?:^|[\s,])(?:SOCIEDAD\s+(?:AN[OÓ]NIMA|POR\s+ACCIONES|(?:COMERCIAL\s+)?DE\s+RESPONSABILIDAD\s+LIMITADA)(?:\s+(?:CERRADA|ABIERTA|EMISORA|SIMPLIFICADA|UNIPERSONAL|BURS[AÁ]TIL|DE\s+CAPITAL\s+(?:VARIABLE|ABIERTO)))*|S[\s.]{0,2}A(?:[\s.]{0,2}(?:E[\s.]{0,2}C[\s.]{0,2}A|P[\s.]{0,2}I(?:[\s.]{0,2}B)?|C[\s.]{0,2}I(?:[\s.]{0,2}F)?|A[\s.]{0,2}I|I[\s.]{0,2}C(?:[\s.]{0,2}F)?|[ABCESU]))?\.?(?:\s+DE\s+C[\s.]{0,2}V\.?)?|S\.?\s?DE\s+R[\s.]{0,2}L\.?(?:\s+DE\s+C[\s.]{0,2}V\.?)?|(?:E[\s.]{0,2}I|S)[\s.]{0,2}R[\s.]{0,2}L\.?|S\.?P\.?A\.?|LTDA\.?|LIMITADA)(?=\s|$|[,-])/gi;
 const termosES = (t) => ({ dfs: ['estados financieros'], balanco: 'estado de situación financiera', publicacao: ['memoria anual'], noticia: ['facturación', 'ventas'], ...t });
@@ -4693,6 +4695,22 @@ const PAISES = {
     },
     regulador: { rotulo: 'CVM', site: 'cvm.gov.br' },
   },
+};
+
+// O que a lei de cada país manda divulgar fora da bolsa: alerta da Busca avançada.
+// em: país com a preposição, para o título; d: o que a lei determina; l: [rótulo, endereço oficial]. Não aparece na tela: DIVULGACAO_CONFERIDA, a última vez que as
+// leis e os endereços foram abertos. Ao rever, trocar a data aqui e em docs/fontes-de-dados.md > Controle de revisão.
+const DIVULGACAO_CONFERIDA = '2027-01-02';
+const DIVULGACAO = {
+  AR: { em: 'na Argentina', d: 'A Lei 19.550 determina que as sociedades por ações entreguem as demonstrações financeiras ao órgão de controle da jurisdição. Em Buenos Aires, a Inspección General de Justicia fornece cópia mediante solicitação.', l: ['Solicitação de cópia à Inspección General de Justicia', 'https://www.argentina.gob.ar/servicio/solicitar-copias-de-balances-en-la-igj'] },
+  BO: { em: 'na Bolívia', d: 'O Código de Comercio obriga as sociedades anônimas a publicar o relatório anual, com o balanço e a demonstração de resultados, na Gaceta Electrónica del Registro de Comercio. As demais empresas entregam as demonstrações financeiras ao registro na renovação anual da matrícula.', l: ['Publicação do relatório anual no SEPREC', 'https://www.seprec.gob.bo/index.php/2025/06/24/sociedades-anonimas-con-cierre-fiscal-al-31-de-diciembre-deben-publicar-su-memoria-anual-hasta-el-30-de-junio/'] },
+  BR: { em: 'no Brasil', d: 'A Lei 6.404 obriga as sociedades anônimas a publicar as demonstrações financeiras. As sociedades limitadas estão dispensadas da publicação, inclusive as de grande porte, conforme decisão do Superior Tribunal de Justiça de 2023.', l: ['Central de Balanços', 'https://www.gov.br/centraldebalancos/'] },
+  CL: { em: 'no Chile', d: 'A Lei 18.046 obriga as sociedades anônimas abertas a publicar as demonstrações financeiras no próprio site e no da Comisión para el Mercado Financiero. As sociedades anônimas fechadas enviam o balanço somente aos acionistas que o solicitam.', l: ['Comisión para el Mercado Financiero', 'https://www.cmfchile.cl/'] },
+  CO: { em: 'na Colômbia', d: 'A Lei 222 de 1995 obriga as sociedades a depositar as demonstrações financeiras na Câmara de Comércio, que fornece cópia paga. As demonstrações entregues à Superintendencia de Sociedades estão disponíveis para consulta no Sistema Integrado de Información Societaria.', l: ['Sistema Integrado de Información Societaria', 'https://siis.ia.supersociedades.gov.co/'] },
+  MX: { em: 'no México', d: 'A Ley General de Sociedades Mercantiles prevê a publicação das demonstrações financeiras no sistema eletrônico da Secretaría de Economía quando os acionistas a solicitam. As emissoras registradas na bolsa divulgam as demonstrações na Bolsa Mexicana de Valores.', l: ['Publicaciones de Sociedades Mercantiles', 'https://psm.economia.gob.mx/PSM/'] },
+  PY: { em: 'no Paraguai', d: 'As sociedades emissoras de valores divulgam as demonstrações financeiras no site do Banco Central del Paraguay. As obrigações da Lei 5.810, do mercado de valores, não alcançam as demais sociedades.', l: ['Emissores registrados no Banco Central del Paraguay', 'https://www.bcp.gov.py/web/institucional/emisores'] },
+  PE: { em: 'no Peru', d: 'As empresas supervisionadas pela Superintendencia del Mercado de Valores divulgam as demonstrações financeiras auditadas. As demais empresas estão dispensadas dessa apresentação desde 2016, por decisão do Tribunal Constitucional.', l: ['Decisão do Tribunal Constitucional', 'https://www.tc.gob.pe/institucional/notas-de-prensa/not-7739e715f4915eae657a638f8e794bf9/'] },
+  UY: { em: 'no Uruguai', d: 'A Lei 16.060 obriga as sociedades com receita acima do limite legal a registrar as demonstrações financeiras na Auditoría Interna de la Nación. As demonstrações dos últimos três anos são de acesso público, com custo por arquivo.', l: ['Acesso às demonstrações registradas', 'https://www.gub.uy/tramites/compra-acceso-estados-contables-inscriptos'] },
 };
 
 const TIPOS = {
@@ -4781,12 +4799,12 @@ function montarDorks(e) {
   const add = (id, titulo, desc, dork) => lista.push({ id, titulo, desc, dork, pais: cod, url: urlGoogle(dork) + (br ? '' : `&gl=${pais.tld}`) });
 
   add('pdf', 'PDF com o dado', `PDFs com o nome da empresa e ${dito}.`, juntar(N, termo, ano, 'filetype:pdf'));
-  if (tipo === 'receita') add('pdf-dfs', 'PDF das demonstrações financeiras', br ? 'A DRE está dentro das demonstrações financeiras.' : 'A receita está dentro das demonstrações financeiras.', juntar(N, ou(T.dfs), ano, 'filetype:pdf'));
+  if (tipo === 'receita') add('pdf-dfs', 'PDF das demonstrações financeiras', br ? 'PDFs com “demonstrações financeiras”, que incluem a DRE.' : `PDFs com ${T.dfs.map((t) => `“${t}”`).join(' ou ')}.`, juntar(N, ou(T.dfs), ano, 'filetype:pdf'));
   else add('pdf-balanco', 'PDF do balanço', br ? 'Balanço patrimonial em PDF.' : `PDFs com “${T.balanco}”.`, juntar(N, aspas(T.balanco), ano, 'filetype:pdf'));
   if (dom) add('site-pdf', 'PDFs no site da empresa', `Arquivos de ${dom} com ${dito}.`, juntar(`site:${dom}`, termo, ano, 'filetype:pdf'));
   if (dom) add('site', 'Páginas do site da empresa', `Páginas de ${dom} com ${dito}.`, juntar(`site:${dom}`, termo, ano));
-  if (pais.bolsa) add('bolsa', `No site da ${pais.bolsa.rotulo}`, 'Demonstrações das empresas com ações ou títulos na bolsa.', juntar(`site:${pais.bolsa.site}`, N, ano));
-  add('regulador', `No site da ${pais.regulador.rotulo}`.replace('da BCU', 'do BCU').replace('da BCP', 'do BCP'), 'Companhias abertas e outras supervisionadas.', juntar(`site:${pais.regulador.site}`, N, ano));
+  if (pais.bolsa) add('bolsa', `No site da ${pais.bolsa.rotulo}`, 'Demonstrações financeiras das empresas com ações ou títulos registrados na bolsa.', juntar(`site:${pais.bolsa.site}`, N, ano));
+  add('regulador', `No site da ${pais.regulador.rotulo}`.replace('da BCU', 'do BCU').replace('da BCP', 'do BCP'), `Documentos das companhias registradas ${/^(BCU|BCP)$/.test(pais.regulador.rotulo) ? 'no' : 'na'} ${pais.regulador.rotulo}.`, juntar(`site:${pais.regulador.site}`, N, ano));
   if (br) {
     add('publicacao', 'Publicação legal', 'Sociedades anônimas e empresas de grande porte publicam o balanço em diário oficial ou jornal.', juntar(N, aspas(T.balanco), aspas(T.publicacao), ano));
     if (tipo === 'receita') add('release', 'Releases e notícias', 'Releases e notícias de resultado costumam citar a receita líquida.', juntar(N, aspas(T.release), termo, ano));
@@ -4794,7 +4812,7 @@ function montarDorks(e) {
   }
   add('publicacao', 'Relatório anual', `Páginas e arquivos com ${T.publicacao.map((t) => `“${t}”`).join(' ou ')}.`, juntar(N, ou(T.publicacao), ano));
   if (tipo === 'receita') add('release', 'Notícias', `Notícias com ${T.noticia.map((t) => `“${t}”`).join(' ou ')}.`, juntar(N, ou(T.noticia), ano));
-  add('pais', `Só em sites .${pais.tld}`, `Qualquer página do país com o nome da empresa, para separar de empresas com o mesmo nome.`, juntar(`site:${pais.tld}`, N, ano));
+  add('pais', `Sites do domínio .${pais.tld}`, 'Páginas do país com o nome da empresa.', juntar(`site:${pais.tld}`, N, ano));
   return lista;
 }
 
@@ -5480,7 +5498,7 @@ function organizarPDL(d, id, buscado = '') {
 function organizarSerper(r, id, buscado = '') {
   const x = ((r && r.organic) || []).find((o) => idLinkedIn(o.link) === id); if (!x) return null;
   const [nome, ...resto] = String(x.title || '').replace(/\s*[|–-]\s*LinkedIn.*$/i, '').split(/\s+[-–]\s+/);
-  return { ...perfilVazio(id, buscado), nome: nome || id, headline: resto.join(' · '), sobre: x.snippet || '', fontes: { base: 'serper' }, situacao: { tom: 'warn', rotulo: 'Só o resultado do Google' } };
+  return { ...perfilVazio(id, buscado), nome: nome || id, headline: resto.join(' · '), sobre: x.snippet || '', fontes: { base: 'serper' }, situacao: { tom: 'warn', rotulo: 'Dados do resultado do Google' } };
 }
 function resultadosSerper(r) {
   return ((r && r.organic) || []).filter((x) => /^https?:\/\//i.test(x.link || '')).map((x) => { let u; try { u = new URL(x.link); } catch (e) { return null; } return { titulo: x.title || x.link, url: x.link, dominio: u.hostname.replace(/^www\./, ''), pdf: /\.pdf$/i.test(u.pathname), trecho: x.snippet || '', data: x.date || '' }; }).filter(Boolean);
@@ -5648,7 +5666,7 @@ function perfilDoPDF(itens) {
   if (!pg.nome || !(pg.experiencia.length || pg.formacao.length || pg.headline)) throw new Error('Este PDF não tem o formato do PDF de perfil do LinkedIn (Mais > Salvar em PDF, no perfil).');
   return { id, pagina: pg };
 }
-if (typeof module !== 'undefined') module.exports = { gruposMarcados, SEGMENTOS, segmentoCNPJ, segmentoCIIU, objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, dvRUTUY, validarRUTUY, organizarRUTUY, dvRUCPY, validarRUCPY, formatarRUCPY, organizarRUCPY, validarNITBO, organizarNITBO, organizarLEI, demonstracoesDe, rotuloPeriodo, organizarPerfil, idLinkedIn, organizarPDL, organizarSerper, resultadosSerper, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
+if (typeof module !== 'undefined') module.exports = { gruposMarcados, SEGMENTOS, segmentoCNPJ, segmentoCIIU, objetosPDF, itensPDF, perfilDoPDF, dvRUC, validarRUC, organizarRUC, dvRUTUY, validarRUTUY, organizarRUTUY, dvRUCPY, validarRUCPY, formatarRUCPY, organizarRUCPY, validarNITBO, organizarNITBO, organizarLEI, demonstracoesDe, rotuloPeriodo, organizarPerfil, idLinkedIn, organizarPDL, organizarSerper, resultadosSerper, liPeriodoTexto, dvRUT, validarRUT, formatarRUT, organizarRUT, validarRFC, organizarRFC, sancoesDe, dvNIT, validarNIT, formatarNIT, organizarNIT, validarCUIT, formatarCUIT, organizarDeudas, cnpjMatriz, deOpenCNPJ, dominioDoEmail, cvmDe, financeiroDe, fmtCompacto, VERSAO_APP, PAISES, DIVULGACAO, DIVULGACAO_CONFERIDA, TIPOS, validarCNPJ, formatarCNPJ, limparNome, partesNome, nomesBusca, extrairCNPJs, classificarSituacao, dominio, montarDorks, urlGoogle, organizarFicha, fichaTexto, fmtCNAE, fmtTel };
 </script>
 
 <script id="ui-excel">
@@ -6725,7 +6743,7 @@ async function buscarLinkedIn() {
   for (const buscar of fontes) {
     try { achado = await buscar(); if (achado) break; } catch (e) { erro = e.message || 'A fonte não respondeu.'; if (e.parar) break; }
   }
-  Object.assign(c, achado ? { ficha: achado.ficha, bruto: achado.bruto, carregando: false, salvoId: null } : { carregando: false, ficha: null, erro: erro || 'Perfil não encontrado nas fontes. O PDF do perfil também serve, em Enviar PDF.' });
+  Object.assign(c, achado ? { ficha: achado.ficha, bruto: achado.bruto, carregando: false, salvoId: null } : { carregando: false, ficha: null, erro: erro || 'Perfil não encontrado nas fontes consultadas.' });
   renderAqui();
   if (c.ficha) abrirFichaDoc('li');
 }
@@ -6768,7 +6786,7 @@ async function pedirComChave(id, url, op) {
 }
 const buscarSerper = (q, pais = 'BR') => pedirComChave('serper', 'https://google.serper.dev/search', { method: 'POST', headers: { 'X-API-KEY': CHAVES.serper, 'Content-Type': 'application/json' }, body: JSON.stringify({ q, gl: pais.toLowerCase(), hl: pais === 'BR' ? 'pt-br' : 'es' }) });
 function telaChaves() {
-  return cabecalho({ titulo: 'Chaves', desc: 'Serviços que pedem uma conta própria. As chaves ficam só neste navegador.' }) + `<main class="page-content">
+  return cabecalho({ titulo: 'Chaves', desc: 'Chaves de acesso aos serviços externos. O armazenamento é local, neste navegador.' }) + `<main class="page-content">
     <div class="lista-tabela"><div class="table-wrap"><table class="table"><thead><tr><th scope="col">Serviço</th><th scope="col">Uso no Webb</th><th scope="col">Situação</th><th scope="col"><span class="sr-only">Ações</span></th></tr></thead><tbody>
       ${Object.entries(SERVICOS).map(([id, x]) => `<tr><td><b>${x.nome}</b></td><td class="quebra">${x.uso}</td><td>${CHAVES[id] ? '<span class="badge ok"><i data-icon="check-circle"></i>Adicionada</span>' : '<span class="text-secondary">Sem chave</span>'}</td><td class="numeric"><button type="button" class="btn xs" data-acao="chave" data-id="${id}" aria-label="${CHAVES[id] ? 'Trocar' : 'Adicionar'} a chave da ${x.nome}">${CHAVES[id] ? 'Trocar' : 'Adicionar'}</button></td></tr>`).join('')}
     </tbody></table></div></div></main>`;
@@ -6814,7 +6832,7 @@ function htmlFichaLI(f) {
   const contato = ct && (ct.emails.length || ct.telefones.length || ct.sites.length || ct.twitter.length)
     ? dl([['E-mail', ct.emails.map((e) => `<a href="mailto:${esc(e)}">${esc(e)}</a>`).join('<br>')], ['Telefone', ct.telefones.map((t) => esc(t.numero + (t.tipo ? ` (${t.tipo.toLowerCase()})` : ''))).join('<br>')],
       ['Site', ct.sites.map((s) => lnk(s.url, s.url)).join('<br>')], ['X (Twitter)', ct.twitter.map((t) => lnk(`https://x.com/${t}`, '@' + t)).join('<br>')]])
-    : f.fontes.base ? `<p class="vazio">${f.fontes.contatoOculto ? 'Contato fora do plano da chave.' : 'Sem contato na fonte.'}</p>`
+    : f.fontes.base ? `<p class="vazio">${f.fontes.contatoOculto ? 'O plano da chave não inclui os dados de contato.' : 'Sem contato na fonte.'}</p>`
     : f.fontes.pdf ? '<p class="vazio">Sem contato no PDF.</p>'
     : f.fontes.janelaContato ? '<p class="vazio">Contato não visível no LinkedIn.</p>'
       : f.fontes.pagina ? '<p>A janela Informações de contato não estava aberta. Abrir no perfil, no LinkedIn, e clicar de novo no ícone do Webb.</p>'
@@ -7436,14 +7454,17 @@ function telaAjuda() {
     <nav class="toc" aria-label="Nesta página"><span class="toc-title">Nesta página</span>${secs.map(([id, t]) => `<a href="#/ajuda" data-aj="aj-${id}">${t}</a>`).join('')}</nav>
     <article class="prose">
       ${h2('visao')}<p>O Webb reúne dados de pessoas e empresas em fontes externas: perfis profissionais, cadastros públicos por documento e buscas do Google para achar demonstrações financeiras. Os resultados ficam salvos no navegador e saem em Excel ou JSON.</p>
-      ${h2('pessoas')}<p>Ficha de um profissional pelo endereço do perfil no LinkedIn: cargo, empresa, experiência e formação. As fontes são usadas nesta ordem, conforme o que estiver configurado: People Data Labs (com chave), extensão Webb · LinkedIn e Google, pela Serper (com chave). A seguinte só é usada quando a anterior não tem a pessoa. O dado da People Data Labs vem da base dela e pode estar desatualizado; o do Google é só o que aparece no resultado da busca. Resultado de busca não confirma que a pessoa continua no cargo.</p>
-      <p>Enviar PDF lê o arquivo do perfil (no LinkedIn, Mais › Salvar em PDF), neste navegador.</p>
+      ${h2('pessoas')}<p>A tela Pessoas monta a ficha de um profissional a partir do endereço do perfil no LinkedIn, com cargo, empresa, experiência e formação. A consulta começa pela People Data Labs. Quando a pessoa não consta nessa base, o Webb consulta a extensão Webb · LinkedIn, se estiver instalada, e depois o Google, por meio da Serper. A People Data Labs e a Serper exigem chave.</p>
+      <p>A ficha mostra a fonte e, quando a People Data Labs a fornece, a data da última verificação do cargo. Os dados obtidos no Google correspondem ao título e ao resumo do resultado da busca.</p>
+      <p>O botão Enviar PDF lê o arquivo gerado pelo LinkedIn em Mais › Salvar em PDF. A leitura ocorre no navegador.</p>
       ${h2('empresas')}<p>Ficha de uma empresa pelo documento do país: CNPJ (Brasil), CUIT (Argentina), NIT (Colômbia), RUT (Chile e Uruguai), RFC (México), RUC (Peru e Paraguai) e NIT (Bolívia). A ficha junta o cadastro, o segmento e o subsegmento pela atividade principal, a situação, a receita, as dívidas, as sanções e o grupo econômico, de APIs e bases públicas. Aceita também uma lista de CNPJs.</p>
       <p>Na tabela da lista e nas demonstrações financeiras da ficha, as células se marcam como numa planilha: um clique marca uma célula; arrastar ou Shift+clique, um retângulo; o título, a coluna inteira. Ctrl+C (⌘C no Mac) copia as células para colar no Excel, com os valores em reais, sem arredondar; numa coluna de números, aparecem a soma e a média. O botão direito abre um menu com a cópia e, na lista, a ficha da empresa.</p>
-      ${h2('busca')}<p>Monta buscas do Google para achar as demonstrações financeiras e a receita líquida de uma empresa, da mais precisa à mais ampla, com os termos contábeis e o regulador do país dela. Cada busca abre no Google; com a chave da Serper, os resultados também aparecem no Webb. Cada clique em Buscar gasta uma busca da conta.</p>
+      ${h2('busca')}<p>A Busca avançada monta pesquisas do Google para localizar as demonstrações financeiras e a receita de uma empresa. Os termos contábeis, as formas societárias e o órgão regulador correspondem ao país selecionado. A tela informa também o que a legislação do país determina sobre a divulgação dessas demonstrações.</p>
+      <p>As pesquisas abrem no Google. Com a chave da Serper, o botão Buscar exibe os resultados no Webb, e cada pesquisa consome um crédito da conta.</p>
       ${h2('salvos')}<p>Pessoas, Empresas e Listas guardam o que foi salvo em qualquer ferramenta, com exportação em Excel ou JSON. Os salvos ficam no armazenamento local do navegador.</p>
-      ${h2('chaves')}<p>People Data Labs e Serper pedem uma conta própria. A chave fica neste navegador e é enviada só ao serviço dela; não entra nos salvos nem na exportação, e Limpar cache a apaga. Sem chaves, Empresas funciona igual, Pessoas usa o PDF ou a extensão, e Busca avançada abre o Google.</p>
-      <p>Com a People Data Labs, o endereço do perfil é enviado a uma empresa dos Estados Unidos.</p>${abrir('#/chaves', 'Abrir Chaves')}
+      ${h2('chaves')}<p>A People Data Labs e a Serper exigem uma conta e uma chave de acesso. O Webb armazena a chave no navegador e a envia somente ao serviço correspondente. Os registros salvos e os arquivos exportados não contêm a chave. O comando Limpar cache a remove.</p>
+      <p>Sem as chaves, a tela Pessoas funciona com o PDF do perfil ou com a extensão, e a Busca avançada abre as pesquisas no Google. A tela Empresas não utiliza chaves.</p>
+      <p>A consulta à People Data Labs envia o endereço do perfil a uma empresa sediada nos Estados Unidos.</p>${abrir('#/chaves', 'Abrir Chaves')}
       ${h2('dados')}<p>Arquivos gerados a partir de dados abertos (CVM, ANS, SUSEP, Banco Central, CGU, SII, SAT e SUNAT), com a data de atualização de cada um.</p>${abrir('#/ajuda/dados', 'Abrir Dados públicos')}
       ${h2('extensao')}<p>O que a extensão faz, como instalar e o que ela acessa.</p>${abrir('#/ajuda/extensao', 'Abrir Extensão do LinkedIn')}
       ${h2('glossario')}<p>Siglas e termos usados no Webb.</p>${abrir('#/ajuda/glossario', 'Abrir Glossário')}
@@ -7507,10 +7528,15 @@ function telaDorks() {
         </div>
       </div>
     </form>
+    ${htmlDivulgacao(e.pais)}
     <div id="lista-dorks">${htmlDorks()}</div>
   </main>`;
 }
 
+function htmlDivulgacao(pais) {
+  const a = DIVULGACAO[pais];
+  return `<div class="alert neutral aviso-pais" role="note"><i data-icon="info"></i><div class="alert-body"><p class="alert-title">Divulgação de demonstrações financeiras ${a.em}</p><p>${a.d}</p><p><a href="${a.l[1]}" target="_blank" rel="noopener">${a.l[0]}</a></p></div></div>`;
+}
 function htmlDorks() {
   const lista = montarDorks(UI.dorks);
   if (!lista.length) return '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem buscas</h3><p>Falta o nome da empresa.</p></div>';
@@ -7527,7 +7553,7 @@ function abrirResultados(d, rs) {
   const g = $('#gaveta-ficha');
   UI.docAberto = '';
   g.innerHTML = `<div class="drawer-header"><div class="drawer-heading"><h2 id="ficha-titulo">${esc(d.titulo)}</h2><span class="text-secondary">${rs.length ? plural(rs.length, 'resultado', 'resultados') + ' do Google' : 'Nenhum resultado no Google'}</span></div><button type="button" class="btn icon ghost" aria-label="Fechar" data-close><i data-icon="x"></i></button></div>
-    <div class="drawer-body">${rs.length ? `<ul class="resultados">${rs.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a><span class="text-secondary">${x.pdf ? '<span class="badge"><i data-icon="file"></i>PDF</span>' : ''}${esc([x.dominio, x.data].filter(Boolean).join(' · '))}</span><p>${esc(x.trecho)}</p></li>`).join('')}</ul>` : '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem resultados</h3><p>As buscas seguintes são mais amplas.</p></div>'}</div>
+    <div class="drawer-body">${rs.length ? `<ul class="resultados">${rs.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.titulo)}</a><span class="text-secondary">${x.pdf ? '<span class="badge"><i data-icon="file"></i>PDF</span>' : ''}${esc([x.dominio, x.data].filter(Boolean).join(' · '))}</span><p>${esc(x.trecho)}</p></li>`).join('')}</ul>` : '<div class="empty-state"><span class="empty-state-icon"><i data-icon="search"></i></span><h3>Sem resultados</h3><p>O Google não encontrou páginas para esta busca.</p></div>'}</div>
     <div class="drawer-footer"><a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener"><i data-icon="external-link"></i>Abrir no Google</a></div>`;
   if (window.Grin && Grin.paintIcons) Grin.paintIcons(g);
   if (!g.open) g.showModal();

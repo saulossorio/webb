@@ -10,6 +10,20 @@ Cada fonte marcada como **testada** foi chamada daqui em 05/12/2026 com CNPJs de
 
 O que não foi testado vem das fontes citadas e pode ter mudado.
 
+## Controle de revisão
+
+**Última atualização deste documento: 02/01/2027.** Cada pesquisa tem a data da última conferência na fonte. Ao revisar: abrir a fonte de novo, corrigir o texto e o código, trocar a data aqui e no código, e anotar no `CHANGELOG.md`. Não trocar a data sem ter aberto a fonte.
+
+| Pesquisa | Última conferência | Rever | O que conferir | Onde está |
+|---|---|---|---|---|
+| APIs e bases do Brasil | 05/12/2026 | 06/2027 | Resposta, leitura pelo navegador, limites e chave | Brasil |
+| América Latina e global | 05/12/2026 | 06/2027 | O mesmo | América Latina; Global |
+| Uruguai, Paraguai e Bolívia: cadastro | 01/01/2027 | 06/2027 | Arquivos do RUPE, da DNIT e da DNCP; GLEIF; proteção do SEPREC | América Latina; Uruguai |
+| LinkedIn: meios de ler um perfil | 05/12/2026; PDF em 10/12/2026 | 06/2027 | Extensão, PDF do perfil, termos de uso | O que falta |
+| Serper e People Data Labs: cota grátis, preço e acesso pela página | 01/01/2027 | 04/2027 | Cota e preço no site oficial; resposta com chave real (pendente); cobertura de executivos brasileiros (pendente) | Plano de 01/01/2027 |
+| Termos contábeis por país | 02/01/2027 | 01/2028 | Demonstrações do último exercício; México, Paraguai, Bolívia e Uruguai têm poucas lidas | O que falta; `PAISES` no `index.html` |
+| Leis de divulgação por país | 02/01/2027 | 01/2028, ou antes se a lei mudar | Texto oficial da lei e endereços do aviso; prioridade para Paraguai, México e Argentina, com confiança menor | O que a lei de cada país manda divulgar; `DIVULGACAO` no `index.html` |
+
 ## Como ler
 
 - **No navegador**: o `index.html` do Webb lê direto (a resposta traz `Access-Control-Allow-Origin`).
@@ -248,6 +262,22 @@ O PDF do perfil e a extensão ficam em segundo plano, para quem não tem chave o
 **Para a 1.0.0** (combinado com o dono do produto em 01/01/2027): respostas conferidas com chaves reais; cobertura de executivos brasileiros medida; alguns dias de uso da barra nova, com os ajustes; filtros e paginação nas telas do grupo Salvo.
 
 **Outras ferramentas,** cada uma com código e chave próprios: a que estima gastos pode usar o número de funcionários da empresa e os PDF de demonstrações; a de limpeza de planilhas não deve enviar linhas reais a serviços de fora sem autorização da empresa; no sistema principal, só quando houver servidor, que guarda a chave.
+
+### O que a lei de cada país manda divulgar (pesquisa de 02/01/2027)
+
+Base do aviso da Busca avançada (`DIVULGACAO`). Companhias abertas divulgam em todos. Não é parecer jurídico.
+
+| País | Regra fora da bolsa | Fonte | Confiança |
+|---|---|---|---|
+| Brasil | S.A. publica (Lei 6.404, arts. 289 e 294; até R$ 78 milhões de receita, pode ser eletrônica). Ltda. não, nem a de grande porte | STJ, REsp 1.824.891, 21/03/2023; DREI, ofício de 2022 | Alta |
+| Argentina | Sociedades por ações entregam ao registro (Lei 19.550, art. 67). A IGJ fornece cópia; notas antigas citam interesse legítimo | argentina.gob.ar | Média |
+| Bolívia | S.A. publica o relatório anual na Gaceta Electrónica em seis meses (Código de Comercio, art. 331; Lei 779) | SEPREC | Alta para S.A.; outros tipos não conferidos |
+| Chile | Só a S.A. aberta publica (Lei 18.046, art. 76) | CMF, texto da lei | Alta para S.A.; SpA e Ltda. não conferidas |
+| Colômbia | Depósito na Câmara de Comércio, com cópia paga, ou na Supersociedades (Lei 222, art. 41; Decreto 19 de 2012). SIIS aberto | Supersociedades, texto da lei | Alta |
+| México | Os acionistas podem pedir a publicação no sistema da Secretaría de Economía (LGSM, art. 177) | Compilação não oficial da lei | Média |
+| Paraguai | Não foi encontrada obrigação para quem não emite títulos | BCP, emissores | Baixa |
+| Peru | Obrigação das empresas de fora da bolsa derrubada em 2016 (Expediente 0009-2014-AI/TC) | Tribunal Constitucional | Alta |
+| Uruguai | Registro na AIN acima do limite de receita; arquivo público dos últimos três anos, pago: 65 UI (Lei 16.060, art. 97 bis; Decreto 156/016) | AIN, gub.uy | Alta |
 
 ### Com arquivo gerado no repositório ou servidor (decidir antes)
 

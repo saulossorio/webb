@@ -121,6 +121,15 @@ t('a sigla entre parênteses vira nome de busca', () => {
   assert.deepStrictEqual(Array.from(M.nomesBusca('ADMINISTRACION NACIONAL DE TELECOMUNICACIONES (ANTEL)', '', 'UY')), ['ADMINISTRACION NACIONAL DE TELECOMUNICACIONES', 'ANTEL']);
 });
 
+t('todo país da busca diz o que a lei manda divulgar', () => {
+  assert.deepStrictEqual(Object.keys(M.DIVULGACAO).sort(), Object.keys(M.PAISES).sort());
+  // a data do código e a do controle de revisão andam juntas
+  const doc = fs.readFileSync(path.join(__dirname, '..', 'docs', 'fontes-de-dados.md'), 'utf8');
+  assert.ok(doc.includes(`| Leis de divulgação por país | ${M.DIVULGACAO_CONFERIDA.split('-').reverse().join('/')} |`), 'data do controle de revisão diferente da do código');
+  assert.ok(!/encontrad|localizad|pesquis/i.test(JSON.stringify(M.DIVULGACAO)), 'o aviso diz a regra, não a pesquisa');
+  for (const a of Object.values(M.DIVULGACAO)) { assert.ok(/^n[ao] /.test(a.em) && /^https:/.test(a.l[1])); assert.ok(/^[^:]+\.$/.test(a.d) && !/\bpode(m)? não\b|, mas |\bnem sempre\b/.test(a.d), 'frase completa, com o fato: ' + a.d); }
+});
+
 t('sem nome, nenhum dork', () => {
   assert.strictEqual(M.montarDorks({ nome: '' }).length, 0);
 });
