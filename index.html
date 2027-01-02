@@ -10,7 +10,7 @@
 <meta name="description" content="Webb: ferramentas para levantar dados de empresas, num único arquivo HTML.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -23.56 106 106'><g fill='%238dc63f'><polygon points='34,29.44 68,29.44 51,0'/><polygon points='0,29.44 34,29.44 17,58.89'/><polygon points='68,29.44 102,29.44 85,58.89'/></g></svg>">
 <script id="tema">/* Grin: aplica tema, contraste, densidade e tamanho salvos antes de a página aparecer */try{var r=document.documentElement,p=new URLSearchParams(location.search),t=p.get('theme')||localStorage.getItem('grin-theme'),c=p.get('contrast')||localStorage.getItem('grin-contrast');if(t==='hc'){t='light';c='more';}if(t&&t!=='system')r.dataset.theme=t;if(c&&c!=='system')r.dataset.contrast=c;if(localStorage.getItem('grin-density')==='comfortable')r.dataset.density='comfortable';var s=localStorage.getItem('grin-scale');if(s&&s!=='100')r.dataset.scale=s;}catch(e){}</script>
-<!-- Grin 3.39, copiado de https://github.com/saulossorio/grin/releases/tag/v3.39 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
+<!-- Grin 3.40, copiado de https://github.com/saulossorio/grin/releases/tag/v3.40 (dist/grin.inline.css e dist/grin.js). Fontes Geist e Geist Mono sob a licença SIL Open Font License 1.1 (OFL), reproduzida abaixo.
 
 Copyright 2026 The Geist Project Authors (https://github.com/vercel/geist-font)
 
@@ -107,7 +107,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 -->
 <style id="grin">
-/* Grin 3.39 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
+/* Grin 3.40 · CSS com as fontes dentro (Geist e Geist Mono, licença SIL OFL 1.1) · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 /* ---------- styles/fonts.css ---------- */
 /* Grin: fonts. Geist and Geist Mono, variable weight 100 to 900, from the official release
@@ -167,6 +167,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   --size-sidebar: 248px;
   --size-sidebar-collapsed: 72px;
   --size-drawer: 480px;
+  --size-drawer-record: 860px;
   --size-target-min: 24px;
   --size-avatar: 40px;
   --size-screen: 1200px;
@@ -979,7 +980,12 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 
 /* Toggle button: stays pressed while its option is on (aria-pressed="true") */
 .btn[aria-pressed="true"] { background: var(--brand-bg); border-color: var(--brand-border); color: var(--brand-fg); }
+.btn[aria-pressed="true"]:hover { background: var(--brand-bg); color: var(--brand-fg); }
 .btn[aria-pressed="true"] svg { color: currentColor; }
+/* Confirmation when the button turns on: the page adds .confirmed on that click and removes it on the next redraw */
+.btn.confirmed { animation: grin-confirm var(--dur-slow) var(--ease-spring); }
+@keyframes grin-confirm { 0% { transform: scale(1); box-shadow: 0 0 0 0 var(--ok-border); } 40% { transform: scale(1.18); } 100% { transform: scale(1); box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .btn.confirmed { animation: none; } }
 
 /* Phones: in a filter row or toolbar, .btn-text hides the text of a button that has an icon, leaving the icon and the
    count. The text stays for screen readers; the full name also goes in data-tooltip. */
@@ -1017,6 +1023,9 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .field-label { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--foreground); }
 .required { color: var(--crit-fg); margin-left: 2px; }
+/* Field width by the expected number of characters (34 px: padding and border). In a wrapping row, such as .record-form */
+.field.w-xs { width: calc(6ch + 34px); } .field.w-sm { width: calc(12ch + 34px); } .field.w-md { width: calc(24ch + 34px); } .field.w-lg { width: calc(40ch + 34px); } .field.w-full { width: 100%; }
+.field:is(.w-xs, .w-sm, .w-md, .w-lg, .w-full) { min-width: 0; max-width: 100%; }
 .field-hint { font-size: var(--text-sm); color: var(--muted-foreground); line-height: var(--leading-ui); }
 .field-message { display: flex; gap: 6px; align-items: flex-start; font-size: var(--text-sm); line-height: var(--leading-ui); color: var(--crit-fg); animation: grin-rise var(--dur) var(--ease); }
 .field-message.warn { color: var(--warn-fg); }
@@ -1650,7 +1659,8 @@ a.tab { text-decoration: none; }
 .drawer-heading { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .drawer-heading h2 { font-size: var(--text-xl); }
 .drawer-body { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 20px; padding: 20px 24px 24px; }
-.drawer-footer { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border-soft); }
+.drawer-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border-soft); }
+@media (max-width: 520px) { .drawer-footer > .btn { flex: 1 1 auto; } }
 
 /* Facts: two to four short numbers at the top of a record (Eventos 4 · Atualizado há 5 min) */
 .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--border); }
@@ -2389,13 +2399,53 @@ span.health, span.health:hover { background: transparent; cursor: inherit; }
   .record-meta dd { white-space: normal; }
   .record-tabs { padding-top: var(--space-4); }
 }
+
+/* Registro na gaveta (dialog.drawer.record): cabeçalho com avatar, nome, selos e ações em ícones; abas; blocos; rodapé com a posição */
+.drawer.record { --record-x: var(--space-6); width: min(var(--size-drawer-record), calc(100vw - 24px)); }
+.drawer.record .drawer-header { flex: none; flex-direction: column; align-items: stretch; gap: var(--space-3); padding-bottom: var(--space-3); }
+.drawer.record .record-id { gap: var(--space-3-5); }
+.drawer.record .avatar.lg { width: 52px; height: 52px; }
+.drawer.record .record-name { flex: 1 1 auto; }
+.drawer.record .record-title h2 { font-size: var(--text-xl); letter-spacing: normal; }
+.drawer.record .record-sub { font-size: var(--text-sm); }
+.drawer.record .record-tools { flex: none; gap: var(--space-0-5); margin-right: 0; }
+.drawer.record .record-foot { padding: var(--space-4) var(--record-x); }
+.drawer.record .record-foot .record-pos { display: inline; }
+
+/* Bloco do registro: título, texto da verificação, ações e conteúdo. Serve à gaveta e à página inteira */
+.record-block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.record-block-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 28px; }
+.record-block-header .overline { margin: 0; }
+.record-block-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1); margin-left: auto; }
+.record-check { margin-right: var(--space-1); font-size: var(--text-xs); color: var(--muted-foreground); font-variant-numeric: tabular-nums; }
+.record-check.recent { color: var(--brand-fg); }
+.record-check.never { color: var(--warn-fg); }
+.record-check.confirmed { animation: grin-fade var(--dur-slow) var(--ease); }
+.record-fields { display: grid; grid-template-columns: minmax(140px, 210px) minmax(0, 1fr); gap: 10px var(--space-4); margin: 0; padding: var(--space-3-5) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.record-fields dt { display: flex; align-items: flex-start; gap: var(--space-0-5); font-size: var(--text-sm); color: var(--muted-foreground); }
+.record-fields dt .help-button { margin-block: -2px; }
+.record-fields dd { min-width: 0; margin: 0; font-size: var(--text-sm); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.record-fields dd .link { padding: 0; font-size: inherit; font-weight: var(--weight-medium); }
+.record-empty { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px var(--space-4); border: 1px dashed var(--border-strong); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.record-empty p { margin: 0; }
+.record-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-5); }
+.record-form > .field-hint { flex-basis: 100%; margin: 0; }
+
+@media (max-width: 520px) {
+  .drawer.record .record-id { flex-wrap: wrap; }
+  .drawer.record .record-tools { order: -1; margin-left: auto; }
+  .drawer.record .avatar { order: -2; }
+  .drawer.record .record-name { flex-basis: 100%; }
+  .record-fields { grid-template-columns: minmax(96px, 38%) minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .record-check.confirmed { animation: none; } }
 </style>
 <script id="grin-js" defer>
-/* Grin 3.39 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
+/* Grin 3.40 · comportamentos em JavaScript; inclua com <script src="grin.js" defer> · https://github.com/saulossorio/grin
    Gerado por tools/bundle.mjs a partir dos arquivos do repositório. Não edite à mão. */
 'use strict';
 const Grin = (window.Grin = window.Grin || {});
-Grin.version = '3.39';
+Grin.version = '3.40';
 
 // ---------- scripts/utils.js ----------
 {
@@ -2766,6 +2816,97 @@ function swapView(update, { direction = 'forward' } = {}) {
 Object.assign(Grin, { swapView });
 }
 
+// ---------- scripts/morph.js ----------
+{
+// Grin: redraw of a part of the page that keeps the elements already on screen.
+// morph(el, html, { key }) makes the content of `el` equal to `html` (a string, or a node whose children are used).
+// Elements that exist on both sides stay and only change attributes and text, so the transitions of the components,
+// the focus and the scroll positions continue. Elements that exist on one side only are added or removed.
+//   Matching: elements pair up by tag and key, in order. The key is id, data-key, data-id, name or href; `key(el)`
+//     replaces it. Lists that change order need a key on each item.
+//   Form fields: the value on the page follows the html. The field in use keeps what the person typed until the html
+//     brings another value for it.
+//   data-morph="keep": the element stays as it is, with everything inside it. For parts filled by another script.
+//   Sortable and resizable tables, filters and comboboxes that Grin already set up are replaced by a new copy, because the
+//     set-up adds elements to them. Call setupTables() or setupFilters() afterwards, as with innerHTML.
+//   Parts that Grin adds stay (sidebar buttons and states, tab indicator). <i data-icon> becomes the SVG before the comparison.
+//   Listeners stay with the elements. Attach them once, or listen on a parent that is not redrawn.
+// Fires grin:morph on `el` at the end.
+const { paintIcons } = Grin;
+const FIELDS = { INPUT: 1, SELECT: 1, TEXTAREA: 1 };
+const OWN_PARTS = '.sidebar-toggle, .sidebar-menu-button, .tabs-indicator';
+const SET_UP = '[data-grin-table], [data-grin-filter], [data-grin-combobox]';
+const isOwn = (n) => n.nodeType === 1 && n.matches(OWN_PARTS);
+const ownClasses = (el) => (el.classList.contains('sidebar') ? ['collapsed', 'expanding', 'open'] : el.classList.contains('app') ? ['sidebar-collapsed'] : el.classList.contains('tabs') ? ['tabs-ready'] : []);
+const defaultKey = (el) => el.id || el.dataset.key || el.dataset.id || el.getAttribute('name') || el.getAttribute('href') || '';
+
+function morph(el, html, { key = defaultKey } = {}) {
+  let source = html;
+  if (typeof html === 'string') { const t = document.createElement('template'); t.innerHTML = html; source = t.content; }
+  paintIcons(source);
+  const nameOf = (n) => (n.nodeType === 1 ? `${n.nodeName}#${key(n)}` : String(n.nodeType));
+  const active = document.activeElement;
+  const fresh = (n) => document.importNode(n, true);
+
+  const attributes = (a, b) => {
+    const inSidebar = !!a.closest('.sidebar'), own = ownClasses(a);
+    for (const { name } of [...a.attributes]) {
+      if (!b.hasAttribute(name) && !(inSidebar && (name === 'data-tooltip' || name === 'aria-label')) && !(name === 'class' && own.length)) a.removeAttribute(name);
+    }
+    for (const { name, value } of [...b.attributes]) {
+      const v = name === 'class' ? [value, ...own.filter((c) => a.classList.contains(c) && !b.classList.contains(c))].join(' ') : value;
+      if (a.getAttribute(name) !== v) a.setAttribute(name, v);
+    }
+  };
+  // `before` is what the html said about the field on the previous drawing
+  const fieldState = (f) => (f.nodeName === 'SELECT' ? [...f.options].findIndex((o) => o.defaultSelected)
+    : f.type === 'checkbox' || f.type === 'radio' ? f.defaultChecked : f.defaultValue);
+  const field = (a, b, before) => {
+    if (a === active && before === fieldState(b)) return;
+    if (a.nodeName === 'SELECT') {
+      const i = fieldState(b), v = i < 0 ? (a.size > 1 || a.multiple ? -1 : 0) : i;
+      if (a.multiple) [...a.options].forEach((o) => { o.selected = o.defaultSelected; }); else if (a.selectedIndex !== v) a.selectedIndex = v;
+    } else if (a.type === 'checkbox' || a.type === 'radio') {
+      a.checked = b.defaultChecked; a.indeterminate = false;
+    } else if (a.type !== 'file' && a.value !== b.defaultValue) {
+      const at = a === active ? [a.selectionStart, a.selectionEnd] : null;
+      a.value = b.defaultValue;
+      if (at && at[0] != null) try { a.setSelectionRange(...at); } catch { /* types without a text selection */ }
+    }
+  };
+  const children = (a, b) => {
+    let na = a.firstChild;
+    for (const nb of [...b.childNodes]) {
+      while (na && isOwn(na)) na = na.nextSibling;
+      const name = nameOf(nb);
+      if (na && nameOf(na) !== name) {
+        let x = na.nextSibling; while (x && (isOwn(x) || nameOf(x) !== name)) x = x.nextSibling;
+        if (!x) { a.insertBefore(fresh(nb), na); continue; }
+        a.insertBefore(x, na); na = x;
+      }
+      if (!na) { a.appendChild(fresh(nb)); continue; }
+      const next = na.nextSibling;
+      if (nb.nodeType !== 1) { if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; } else if (na.dataset?.morph !== 'keep') {
+        if ((FIELDS[na.nodeName] && na.type !== nb.type) || na.matches(SET_UP)) a.replaceChild(fresh(nb), na);
+        else {
+          const before = FIELDS[na.nodeName] ? fieldState(na) : null;
+          attributes(na, nb);
+          if (na.nodeName !== 'TEXTAREA') children(na, nb); else if (na.defaultValue !== nb.defaultValue) na.defaultValue = nb.defaultValue;
+          if (FIELDS[na.nodeName]) field(na, nb, before);
+        }
+      }
+      na = next;
+    }
+    while (na) { const x = na.nextSibling; if (!isOwn(na)) na.remove(); na = x; }
+  };
+  children(el, source);
+  // moving an element takes the focus away from it
+  if (active && active !== document.body && active !== document.activeElement && active.isConnected) active.focus({ preventScroll: true });
+  el.dispatchEvent(new CustomEvent('grin:morph', { bubbles: true }));
+}
+Object.assign(Grin, { morph });
+}
+
 // ---------- components/popover/popover.js ----------
 {
 // Grin tooltip, popover and term.
@@ -3085,10 +3226,12 @@ function select(tab) {
   }
   place(list);
 }
+const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver((all) => all.forEach((e) => place(e.target))) : null;
 function place(list) {
   const on = list.querySelector('[role="tab"][aria-selected="true"], a.tab[aria-current="page"]');
   let bar = list.querySelector('.tabs-indicator');
   if (!on || !list.classList.contains('tabs')) return;
+  sizes?.observe(list); // tabs inside a closed dialog or a hidden panel have no size until it opens
   if (!bar) { bar = document.createElement('span'); bar.className = 'tabs-indicator'; bar.setAttribute('aria-hidden', 'true'); list.prepend(bar); list.classList.add('tabs-ready'); }
   bar.style.width = `${on.offsetWidth}px`; bar.style.height = `${on.offsetHeight}px`;
   bar.style.transform = `translate(${on.offsetLeft}px, ${on.offsetTop}px)`;
@@ -3096,6 +3239,7 @@ function place(list) {
 const placeAll = () => document.querySelectorAll('.tabs').forEach(place);
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', placeAll, { once: true }); else placeAll();
 addEventListener('resize', placeAll);
+addEventListener('grin:morph', placeAll); // a redraw with morph() may bring tabs or change the chosen one
 document.fonts?.ready.then(placeAll);
 }
 
@@ -3316,6 +3460,7 @@ const fold = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function setup(box) {
+  box.dataset.grinCombobox = '1'; // morph() replaces a combobox that was set up instead of comparing it
   const input = box.querySelector('.combobox-input'), list = box.querySelector('.combobox-list');
   const control = box.querySelector('.combobox-control'), hidden = box.querySelector('input[type="hidden"]');
   const multiple = box.classList.contains('multiple');
@@ -4392,24 +4537,39 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 /* CSS próprio do Webb, só com tokens do Grin */
 .app-logo-mark { fill: var(--brand-fg, #8dc63f); }
 /* Escolha do país, como no Vezen: lista de cartões e mapa das Américas lado a lado; o país sob o mouse acende nos dois */
+.legenda-form { margin: 0 0 var(--space-3); }
 .escolha-topo { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 12px; }
 .escolha-topo h2 { font-size: var(--text-lg); margin: 0; }
 .escolha-topo.topo-fonte { margin: var(--space-6) 0 var(--space-3); }
-.escolha-pais { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 24px 40px; align-items: center; }
+.escolha-pais { display: grid; grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: 24px 40px; align-items: start; }
 .pais-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .pais-op { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 12px; width: 100%; padding: 9px 14px; box-shadow: none; }
 .pais-op b { font-size: var(--text-base); }
-.pais-op .pais-sigla { font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .04em; color: var(--brand-fg); background: var(--brand-bg); border-radius: var(--radius-sm); padding: 3px 7px; }
+.pais-op .pais-sigla { min-width: 3.2em; text-align: center; font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: .04em; color: var(--brand-fg); background: var(--brand-bg); border-radius: var(--radius-sm); padding: 3px 0; } /* largura fixa: os nomes começam na mesma coluna */
 .pais-op .pais-n { color: var(--muted-foreground); font-size: var(--text-sm); }
 .mapa-pais { display: block; width: auto; max-width: min(100%, 480px); max-height: max(320px, calc(100vh - 270px)); height: auto; justify-self: center; }
 .mapa-fundo { fill: var(--muted); stroke: var(--surface); stroke-width: .75; }
 .mapa-p { fill: var(--brand-bg); stroke: var(--brand-fg); stroke-width: 1; stroke-linejoin: round; cursor: pointer; transition: fill var(--dur-fast) var(--ease); }
+/* :hover e :focus-visible em seletores separados: o Safari não repinta o mapa com :is() dentro de :has() */
 .mapa-p:hover, .mapa-p.sel,
-.escolha-pais:has([data-p=BR]:is(:hover, :focus-visible)) .mapa-p[data-p=BR], .escolha-pais:has([data-p=MX]:is(:hover, :focus-visible)) .mapa-p[data-p=MX],
-.escolha-pais:has([data-p=AR]:is(:hover, :focus-visible)) .mapa-p[data-p=AR], .escolha-pais:has([data-p=CL]:is(:hover, :focus-visible)) .mapa-p[data-p=CL],
-.escolha-pais:has([data-p=CO]:is(:hover, :focus-visible)) .mapa-p[data-p=CO], .escolha-pais:has([data-p=PE]:is(:hover, :focus-visible)) .mapa-p[data-p=PE] { fill: var(--primary); }
-.escolha-pais:has(.mapa-p[data-p=BR]:hover) .pais-op[data-p=BR], .escolha-pais:has(.mapa-p[data-p=MX]:hover) .pais-op[data-p=MX], .escolha-pais:has(.mapa-p[data-p=AR]:hover) .pais-op[data-p=AR],
-.escolha-pais:has(.mapa-p[data-p=CL]:hover) .pais-op[data-p=CL], .escolha-pais:has(.mapa-p[data-p=CO]:hover) .pais-op[data-p=CO], .escolha-pais:has(.mapa-p[data-p=PE]:hover) .pais-op[data-p=PE] { border-color: var(--primary); background: var(--brand-bg); }
+.escolha-pais:has(.pais-op[data-p=AR]:hover) .mapa-p[data-p=AR], .escolha-pais:has(.pais-op[data-p=AR]:focus-visible) .mapa-p[data-p=AR],
+.escolha-pais:has(.pais-op[data-p=BO]:hover) .mapa-p[data-p=BO], .escolha-pais:has(.pais-op[data-p=BO]:focus-visible) .mapa-p[data-p=BO],
+.escolha-pais:has(.pais-op[data-p=BR]:hover) .mapa-p[data-p=BR], .escolha-pais:has(.pais-op[data-p=BR]:focus-visible) .mapa-p[data-p=BR],
+.escolha-pais:has(.pais-op[data-p=CL]:hover) .mapa-p[data-p=CL], .escolha-pais:has(.pais-op[data-p=CL]:focus-visible) .mapa-p[data-p=CL],
+.escolha-pais:has(.pais-op[data-p=CO]:hover) .mapa-p[data-p=CO], .escolha-pais:has(.pais-op[data-p=CO]:focus-visible) .mapa-p[data-p=CO],
+.escolha-pais:has(.pais-op[data-p=MX]:hover) .mapa-p[data-p=MX], .escolha-pais:has(.pais-op[data-p=MX]:focus-visible) .mapa-p[data-p=MX],
+.escolha-pais:has(.pais-op[data-p=PE]:hover) .mapa-p[data-p=PE], .escolha-pais:has(.pais-op[data-p=PE]:focus-visible) .mapa-p[data-p=PE],
+.escolha-pais:has(.pais-op[data-p=PY]:hover) .mapa-p[data-p=PY], .escolha-pais:has(.pais-op[data-p=PY]:focus-visible) .mapa-p[data-p=PY],
+.escolha-pais:has(.pais-op[data-p=UY]:hover) .mapa-p[data-p=UY], .escolha-pais:has(.pais-op[data-p=UY]:focus-visible) .mapa-p[data-p=UY] { fill: var(--primary); }
+.escolha-pais:has(.mapa-p[data-p=AR]:hover) .pais-op[data-p=AR],
+.escolha-pais:has(.mapa-p[data-p=BO]:hover) .pais-op[data-p=BO],
+.escolha-pais:has(.mapa-p[data-p=BR]:hover) .pais-op[data-p=BR],
+.escolha-pais:has(.mapa-p[data-p=CL]:hover) .pais-op[data-p=CL],
+.escolha-pais:has(.mapa-p[data-p=CO]:hover) .pais-op[data-p=CO],
+.escolha-pais:has(.mapa-p[data-p=MX]:hover) .pais-op[data-p=MX],
+.escolha-pais:has(.mapa-p[data-p=PE]:hover) .pais-op[data-p=PE],
+.escolha-pais:has(.mapa-p[data-p=PY]:hover) .pais-op[data-p=PY],
+.escolha-pais:has(.mapa-p[data-p=UY]:hover) .pais-op[data-p=UY] { border-color: var(--primary); background: var(--brand-bg); }
 .pais-escolhido { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: var(--radius-xl); background: var(--surface); box-shadow: var(--shadow-xs); }
 .pais-mini { width: 72px; flex: none; }
 .pais-mini .mapa-pais { max-width: 72px; }
@@ -4436,8 +4596,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .li-sobre { white-space: pre-line; margin: 0; }
 .ficha .alert { margin-bottom: var(--space-3); }
 .gaveta-ficha { height: calc(100vh - 48px); } /* a ficha abre no diálogo largo do Grin (880 px) com a altura toda: tem tabelas e muitos cartões */
-.gaveta-ficha .drawer-footer { flex-wrap: wrap; } /* como o rodapé do diálogo do Grin: no celular os botões quebram linha e dividem a largura */
-@media (max-width: 520px) { .gaveta-ficha .drawer-footer > .btn { flex: 1 1 auto; } }
 .aviso-padrao { max-width: 640px; margin-bottom: var(--space-5); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); }
 .aviso-padrao p { margin: 0 0 var(--space-2); }
 .aviso-padrao p:last-child { margin-bottom: 0; }
@@ -4489,7 +4647,6 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .lista-cab .secao-titulo { margin-top: 0; display: flex; align-items: center; gap: var(--space-2); }
 .lista-entrada { display: flex; flex-direction: column; gap: var(--space-3); max-width: 720px; }
 .lista-entrada .tab-panel { padding-top: 0; }
-.lista-entrada .tabs .tab svg { width: 16px; height: 16px; }
 .lista-entrada .textarea { width: 100%; }
 .lista-rodape { display: flex; align-items: center; gap: var(--space-3); justify-content: space-between; flex-wrap: wrap; }
 .lista-rodape .field-hint { margin: 0; }
@@ -4668,7 +4825,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '1.0.2';
+const VERSAO_APP = '1.1.0';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos, no idioma dele, e as fontes usados nas buscas. Um país novo é só uma entrada nova aqui.
@@ -5087,9 +5244,9 @@ function sancoesDe(base, cnpj, hoje = new Date().toISOString().slice(0, 10)) {
   return { atualizado: base.atualizado || '', listas: base.listas || {}, itens, vigentes: vig, selo };
 }
 
-// R$ 497,5 bi; R$ 12,3 mi; R$ 850 mil
+// R$ 497,55 bi; R$ 12,30 mi; R$ 850 mil: duas casas em bilhões e milhões, como nas outras ferramentas
 function fmtCompacto(v) {
-  const a = Math.abs(v), f = (x, u) => `R$ ${x.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} ${u}`;
+  const a = Math.abs(v), f = (x, u) => `R$ ${x.toLocaleString('pt-BR', u === 'mil' ? { maximumFractionDigits: 1 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${u}`;
   return a >= 1e9 ? f(v / 1e9, 'bi') : a >= 1e6 ? f(v / 1e6, 'mi') : a >= 1e3 ? f(v / 1e3, 'mil') : fmtMoeda(v);
 }
 
@@ -5958,7 +6115,7 @@ function botaoBaixar(alvo, { xs = false, disabled = false } = {}) {
 }
 // a escolha fica numa janelinha do Grin (#painel-dados, fora do #app), aberta pelo botão só com ícone ao lado de Buscar
 // redesenha a janelinha dos dados; "Todos" fica parcial quando só alguns estão marcados
-function pintarGrupos() { const p = $('#painel-dados'); p.innerHTML = htmlGrupos(); const t = p.querySelector('[data-grupo-todos]'); if (t) t.indeterminate = t.hasAttribute('data-parcial'); }
+function pintarGrupos() { const p = $('#painel-dados'); pintar(p, htmlGrupos()); const t = p.querySelector('[data-grupo-todos]'); if (t) t.indeterminate = t.hasAttribute('data-parcial'); }
 const BOTAO_DADOS = '<button type="button" class="btn icon" data-popover="painel-dados" aria-haspopup="dialog" aria-expanded="false" aria-label="Dados buscados" data-tooltip="Dados buscados"><i data-icon="filter"></i></button>';
 function htmlGrupos() {
   const n = GRUPOS.filter((g) => UI.grupos.has(g.id)).length;
@@ -6246,29 +6403,6 @@ const NAV_SALVOS = [
   { rota: '#/salvos/empresas', icone: 'building', rotulo: 'Empresas', tipo: 'cnpj' },
   { rota: '#/salvos/listas', icone: 'list', rotulo: 'Listas', tipo: 'lista' },
 ];
-/* Redesenho da barra no lugar, o mesmo método do Laika e do Vezen: compara o HTML novo com o que está na tela e muda só
-   atributos, textos e os itens que entram ou saem. Trocar o innerHTML a cada troca de tela recriava todos os nomes, e
-   cada um repetia a entrada do Grin (grin-fade). Os ícones já vêm em SVG (Grin.icon), iguais aos da tela. A dica e o
-   nome que o sidebar.js do Grin põe nos itens da barra recolhida ficam. */
-const chaveNav = (n) => (n.nodeType === 1 ? n.nodeName + '#' + (n.getAttribute('href') || n.getAttribute('class') || '') : String(n.nodeType));
-function morfarNav(a, b) {
-  let na = a.firstChild;
-  for (const nb of [...b.childNodes]) {
-    if (na && chaveNav(na) !== chaveNav(nb)) {
-      let x = na.nextSibling; while (x && chaveNav(x) !== chaveNav(nb)) x = x.nextSibling;
-      if (x) { a.insertBefore(x, na); na = x; } else { a.insertBefore(nb.cloneNode(true), na); continue; }
-    }
-    if (!na) { a.appendChild(nb.cloneNode(true)); continue; }
-    if (nb.nodeType === 1) {
-      const doGrin = na.hasAttribute('data-tooltip') && !nb.hasAttribute('data-tooltip');
-      for (const { name } of [...na.attributes]) if (!nb.hasAttribute(name) && !(doGrin && (name === 'data-tooltip' || name === 'aria-label'))) na.removeAttribute(name);
-      for (const { name, value } of [...nb.attributes]) if (na.getAttribute(name) !== value) na.setAttribute(name, value);
-      morfarNav(na, nb);
-    } else if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue;
-    na = na.nextSibling;
-  }
-  while (na) { const x = na.nextSibling; a.removeChild(na); na = x; }
-}
 function renderNav() {
   const r = rotaAtual();
   const ic = (nome) => (window.Grin && Grin.icon ? Grin.icon(nome) : `<i data-icon="${nome}"></i>`);
@@ -6276,16 +6410,20 @@ function renderNav() {
   const html = '<span class="nav-heading">Buscar</span>' + NAV.map((n) => item(n, r.startsWith(n.rota))).join('')
     + `<span class="nav-heading">Salvo</span>${NAV_SALVOS.map((x) => item(x, r === x.rota)).join('')}`;
   for (const [id, rota] of [['#nav-ajuda', '#/ajuda'], ['#nav-chaves', '#/chaves']]) { const a = $(id); if (a) { if (r.startsWith(rota)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } } // Ajuda: último item do rodapé (Grin 3.27)
-  const nav = $('#nav');
-  if (nav.dataset.html === html) return;
-  if (nav.dataset.html === undefined) nav.innerHTML = html; else { const t = document.createElement('template'); t.innerHTML = html; morfarNav(nav, t.content); }
-  nav.dataset.html = html;
-  if (window.Grin && Grin.paintIcons) Grin.paintIcons(nav);
+  Grin.morph($('#nav'), html); // muda só o que é diferente: recriar os nomes repetiria a entrada deles (grin-fade)
+}
+// Redesenha uma parte da tela com Grin.morph: os elementos que continuam nela não são recriados, e as transições, o foco e a
+// rolagem continuam. Os termos do glossário ligados no texto saem antes da comparação e voltam depois, porque o HTML novo não os tem
+function pintar(el, html) {
+  el.querySelectorAll('.term[data-gl]').forEach((x) => { const p = x.parentNode; x.replaceWith(x.textContent); p.normalize(); });
+  Grin.morph(el, html); linkarTermos(el);
 }
 function render() {
   if (window.Grin && Grin.hideTip) Grin.hideTip();
   renderNav();
-  $('#app').innerHTML = TELAS[rotaAtual()]();
+  const app = $('#app'), r = rotaAtual(), html = TELAS[r]();
+  if (app.dataset.rota === r) pintar(app, html); else app.innerHTML = html; // tela nova: conteúdo novo
+  app.dataset.rota = r;
   montarSalvos();
   if (rotaAtual() === '#/ajuda') marcarIndice();
   if (rotaAtual() === '#/ajuda/glossario') { glFiltrar(); const id = location.hash.split('/')[3]; if (id) setTimeout(() => glIrPara(id), 60); }
@@ -7433,7 +7571,7 @@ function barraSalvos(tipo) {
   const falta = v.barra && campos.some((c) => c.options && c.options.some((o) => !((v.campos.find((y) => y.key === c.key) || {}).options || []).includes(o)));
   if (v.barra && !falta) return v.barra;
   const d = document.createElement('div');
-  d.className = 'table-toolbar'; d.setAttribute('role', 'toolbar'); d.setAttribute('aria-label', 'Busca e filtros');
+  d.className = 'table-toolbar'; d.id = 'barra-salvos'; Object.assign(d.dataset, { tipo, morph: 'keep' }); d.setAttribute('role', 'toolbar'); d.setAttribute('aria-label', 'Busca e filtros');
   d.innerHTML = `<div class="search"><i data-icon="search"></i><input class="input" type="text" role="searchbox" data-busca-salvos="${tipo}" aria-label="Buscar em ${SALVOS[tipo].titulo}" placeholder="Buscar" autocomplete="off" value="${esc(v.q)}"><button type="button" class="btn ghost icon xs" data-acao="limpar-busca-salvos" data-tipo="${tipo}" aria-label="Limpar busca" hidden><i data-icon="x"></i></button></div>
     <div class="field-filter"><div class="chip-group"><button type="button" class="btn field-filter-add"><i data-icon="filter"></i>Filtros<span class="count-inline" hidden></span></button></div></div>
     <button type="button" class="link" data-acao="limpar-salvos" data-tipo="${tipo}" hidden>Limpar tudo</button>`;
@@ -7449,8 +7587,7 @@ const resumoSalvos = (tipo, total, n) => (total === n ? plural(n, SALVOS[tipo].u
 function pintarSalvos(tipo) {
   const alvo = $('#tabela-salvos'); if (!alvo) return;
   const v = vistaSalvos(tipo), l = UI.salvos.filter((s) => doTipo(s, tipo)), linhas = filtrarSalvos(l, v, v.campos);
-  alvo.innerHTML = htmlSalvos(tipo, linhas);
-  Grin.paintIcons(alvo);
+  pintar(alvo, htmlSalvos(tipo, linhas));
   const desc = document.querySelector('#app .page-description'); if (desc) desc.textContent = resumoSalvos(tipo, linhas.length, l.length);
   const c = v.barra.querySelector('.count-inline'); c.textContent = v.filtros.length; c.hidden = !v.filtros.length;
   v.barra.querySelector('[data-acao="limpar-busca-salvos"]').hidden = !v.q;
@@ -7459,7 +7596,8 @@ function pintarSalvos(tipo) {
 function montarSalvos() {
   const lugar = $('#barra-salvos'); if (!lugar) return;
   const tipo = lugar.dataset.tipo;
-  lugar.replaceWith(barraSalvos(tipo)); pintarSalvos(tipo);
+  const b = barraSalvos(tipo); if (b !== lugar) lugar.replaceWith(b);
+  pintarSalvos(tipo);
 }
 function telaSalvas(tipo) {
   lerSalvos();
@@ -7470,7 +7608,7 @@ function telaSalvas(tipo) {
     desc: n ? plural(n, S.um, S.varios) : '',
     acoes: S.acao,
   });
-  const corpo = n ? `<div id="barra-salvos" data-tipo="${tipo}"></div><section id="tabela-salvos" aria-label="${S.titulo}"></section>`
+  const corpo = n ? `<div id="barra-salvos" data-tipo="${tipo}" data-morph="keep"></div><section id="tabela-salvos" data-morph="keep" aria-label="${S.titulo}"></section>`
     : `<div class="empty-state"><span class="empty-state-icon"><i data-icon="${S.icone}"></i></span><h3>${UI.salvos === null ? 'Lendo' : S.vazio}</h3><p>${S.texto}</p></div>`;
   return cab + `<main class="page-content"><div class="lista-tabela">${corpo}</div></main>`;
 }
@@ -7487,7 +7625,7 @@ function htmlSalvos(tipo, todas) {
     s.itens.forEach((x) => (x.ficha ? conta[x.ficha.situacao.tom]++ : erros++));
     const sit = tipo !== 'lista' && s.itens[0].ficha ? badgeSituacao(s.itens[0].ficha.situacao)
       : ['ok', 'warn', 'crit'].filter((t) => conta[t]).map((t) => `<span class="badge ${t}"><i data-icon="${ICONE_TOM[t]}"></i>${conta[t]}</span>`).join('') + (erros ? `<span class="badge"><i data-icon="search"></i>${erros}</span>` : '');
-    return `<tr>
+    return `<tr data-key="${esc(s.id)}">
       <td class="quebra"><a href="#/empresas/cnpj" data-acao="abrir-salvo" data-id="${esc(s.id)}">${esc(s.nome)}</a></td>
       <td>${tipo === 'lista' ? plural(s.itens.length, 'CNPJ', 'CNPJs') : DOCS[s.tipo] ? `<span class="doc-salvo"><span class="mono" title="${esc(DOCS[s.tipo].formatar(s.itens[0].cnpj))}">${esc(DOCS[s.tipo].formatar(s.itens[0].cnpj))}</span> <small class="text-secondary">${esc(DOCS[s.tipo].pais)}</small></span>` : `<span class="mono">${esc(formatarCNPJ(s.itens[0].cnpj))}</span>`}</td>
       <td><div class="lista-resumo">${sit}</div></td>
@@ -7601,6 +7739,7 @@ function telaDorks() {
   return cabecalho({ titulo: 'Busca avançada', desc: 'Buscas do Google para achar demonstrações financeiras de uma empresa.' }) + `
   <main class="page-content">
     <form class="form-dorks" data-form="dorks" novalidate>
+      <p class="field-hint legenda-form"><span class="required" aria-hidden="true">*</span> obrigatório</p>
       <div class="field-grid">
         <div class="field"><label class="field-label" for="d-pais">País</label><select class="select" id="d-pais" data-campo="pais">${PAISES_WEBB.map(([k, n]) => `<option value="${k}"${e.pais === k ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
         ${campo('nome', 'Empresa<span class="required" aria-hidden="true">*</span>', ' placeholder="Razão social"', `A forma societária (${e.pais === 'BR' ? 'S.A., Ltda.' : 'S.A., S.R.L.'}) sai da busca.`)}
@@ -7853,7 +7992,7 @@ document.addEventListener('input', (ev) => {
   gravarDorks();
   if (campo === 'pais') { renderAqui(); $('#d-pais').focus({ preventScroll: true }); return; } // termos, exemplos e fontes mudam com o país
   // só a lista muda: o formulário fica, para não perder o foco
-  $('#lista-dorks').innerHTML = htmlDorks();
+  pintar($('#lista-dorks'), htmlDorks());
   if (window.Grin && Grin.paintIcons) Grin.paintIcons($('#lista-dorks'));
 });
 window.addEventListener('beforeunload', (ev) => { if (UI.lista.rodando) { ev.preventDefault(); ev.returnValue = ''; } });

@@ -188,7 +188,7 @@ t('dados financeiros: companhia aberta, banco e empresa fechada', () => {
   assert.strictEqual(b.fonte, 'bcb'); assert.ok(b.banco);
   assert.strictEqual(M.financeiroDe(rec, bc, '12345678000100'), null);
   assert.strictEqual(M.financeiroDe(null, null, '11222333000181'), null, 'sem arquivos, sem dado');
-  assert.strictEqual(M.fmtCompacto(497549000000), 'R$ 497,5 bi');
+  assert.strictEqual(M.fmtCompacto(497549000000), 'R$ 497,55 bi');
 });
 
 t('demonstrações completas e empregados da CVM', () => {

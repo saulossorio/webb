@@ -2,6 +2,17 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.1.0] - 2027-01-02
+
+### Mudado
+- **Mudanças na mesma tela sem redesenho completo** (`Grin.morph`, Grin 3.40): as transições, o foco e a rolagem continuam.
+- Valores em bilhões e milhões com duas casas (R$ 497,55 bi), como nas outras ferramentas.
+- Busca avançada: legenda "* obrigatório".
+- Escolha do país: a lista começa no alto, com as mesmas medidas do Vezen.
+
+### Corrigido
+- Escolha do país: Bolívia, Paraguai e Uruguai também acendem no mapa com o mouse ou o foco na lista. No Safari, nenhum país acendia.
+
 ## [1.0.2] - 2027-01-02
 
 ### Corrigido
