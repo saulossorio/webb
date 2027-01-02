@@ -4518,6 +4518,9 @@ if (document.readyState === 'loading') document.addEventListener('DOMContentLoad
 .lista-tabela { min-width: 0; }
 .lista-tabela > .table-wrap { margin-top: 0; }
 #tabela-salvos > .pagination { padding-inline: 0; }
+/* Celular: contagem e Linhas por página numa linha, páginas na outra; a página e as setas nunca se separam */
+.paginas { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+@media (max-width: 520px) { .pagination > .pag-dir { display: contents; } .pagination .paginas { margin-left: auto; } }
 .doc-salvo { display: inline-flex; align-items: baseline; gap: var(--space-1); }
 .doc-salvo .mono { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table td > .row { flex-wrap: nowrap; } /* botões da linha sempre lado a lado: sem espaço, a tabela rola */
@@ -4665,7 +4668,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '1.0.1';
+const VERSAO_APP = '1.0.2';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos, no idioma dele, e as fontes usados nas buscas. Um país novo é só uma entrada nova aqui.
@@ -7498,7 +7501,7 @@ function htmlSalvos(tipo, todas) {
   return `<div class="table-wrap"><table class="table">
     <thead><tr>${th('nome', tipo === 'lista' ? 'Lista' : tipo === 'li' ? 'Perfil' : 'Empresa')}${th(tipo === 'lista' ? 'n' : 'documento', tipo === 'lista' ? 'Conteúdo' : tipo === 'li' ? 'Endereço' : 'Documento')}${th(tipo === 'lista' ? '' : 'situacao', tipo === 'li' ? 'Leitura' : 'Situação')}${th('criada', 'Salva em')}<th scope="col" class="sticky-end"><span class="sr-only">Ações</span></th></tr></thead>
     <tbody>${linhas}</tbody></table></div>
-    <div class="pagination"><span class="tabular">${ini + 1}–${ini + l.length} de ${todas.length}</span><div class="row"><label class="rows-per-page">Linhas por página <select class="select" data-linhas-salvos="${tipo}">${TAMANHOS_SALVOS.map((n) => `<option${n === tam ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span class="tabular">Página ${v.pagina} de ${paginas}</span>${passo(-1, 'Página anterior', 'chevron-left', v.pagina > 1)}${passo(1, 'Próxima página', 'chevron-right', v.pagina < paginas)}</div></div>`;
+    <div class="pagination"><span class="tabular">${ini + 1}–${ini + l.length} de ${todas.length}</span><div class="row pag-dir"><label class="rows-per-page">Linhas por página <select class="select" data-linhas-salvos="${tipo}">${TAMANHOS_SALVOS.map((n) => `<option${n === tam ? ' selected' : ''}>${n}</option>`).join('')}</select></label><span class="paginas"><span class="tabular">Página ${v.pagina} de ${paginas}</span>${passo(-1, 'Página anterior', 'chevron-left', v.pagina > 1)}${passo(1, 'Próxima página', 'chevron-right', v.pagina < paginas)}</span></div></div>`;
 }
 const salvoPorId = (id) => (UI.salvos || []).find((s) => s.id === id);
 function confirmar(titulo, texto, rotulo) {

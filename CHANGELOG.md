@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.0.2] - 2027-01-02
+
+### Corrigido
+- Listas salvas no celular: a página e as setas ficam juntas na mesma linha.
+
 ## [1.0.1] - 2027-01-02
 
 ### Corrigido
