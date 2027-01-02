@@ -2,6 +2,14 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.43.2] - 2027-01-02
+
+### Adicionado
+- Busca avançada do Paraguai: busca no site da Bolsa de Valores de Asunción, que publica os balanços de cada empresa registrada.
+
+### Corrigido
+- Divulgação de demonstrações: no Paraguai, o endereço passa a ser o dos balanços por empresa; na Argentina, o texto informa a consulta pública e a taxa.
+
 ## [0.43.1] - 2027-01-02
 
 ### Corrigido
