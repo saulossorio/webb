@@ -22,7 +22,7 @@ O que não foi testado vem das fontes citadas e pode ter mudado.
 | LinkedIn: meios de ler um perfil | 05/12/2026; PDF em 10/12/2026 | 06/2027 | Extensão, PDF do perfil, termos de uso | O que falta |
 | Serper e People Data Labs: cota grátis, preço e acesso pela página | 01/01/2027 | 04/2027 | Cota e preço no site oficial; resposta com chave real (pendente); cobertura de executivos brasileiros (pendente) | Plano de 01/01/2027 |
 | Termos contábeis por país | 02/01/2027 | 01/2028 | Demonstrações do último exercício; México, Paraguai, Bolívia e Uruguai têm poucas lidas | O que falta; `PAISES` no `index.html` |
-| Leis de divulgação por país | 02/01/2027 | 01/2028, ou antes se a lei mudar | Texto oficial da lei e endereços do aviso; prioridade para Paraguai, México e Argentina, com confiança menor | O que a lei de cada país manda divulgar; `DIVULGACAO` no `index.html` |
+| Leis de divulgação por país | 02/01/2027 | 01/2028, ou antes se a lei mudar | Texto da lei e endereços do alerta; prioridade para o portal do Paraguai, a Resolução General 9/2026 da IGJ e a dispensa de depósito na Colômbia | O que a lei de cada país manda divulgar; `DIVULGACAO` no `index.html` |
 
 ## Como ler
 
@@ -263,21 +263,23 @@ O PDF do perfil e a extensão ficam em segundo plano, para quem não tem chave o
 
 **Outras ferramentas,** cada uma com código e chave próprios: a que estima gastos pode usar o número de funcionários da empresa e os PDF de demonstrações; a de limpeza de planilhas não deve enviar linhas reais a serviços de fora sem autorização da empresa; no sistema principal, só quando houver servidor, que guarda a chave.
 
-### O que a lei de cada país manda divulgar (pesquisa de 02/01/2027)
+### O que a lei de cada país manda divulgar (conferido em 02/01/2027)
 
-Base do aviso da Busca avançada (`DIVULGACAO`). Companhias abertas divulgam em todos. Não é parecer jurídico.
+Base do alerta da Busca avançada (`DIVULGACAO`). Companhias com valores registrados divulgam em todos. Não é parecer jurídico. "Texto lido" indica que o artigo foi lido; quando a cópia não é oficial, a tabela diz.
 
-| País | Regra fora da bolsa | Fonte | Confiança |
+| País | Regra | O que foi lido | Confiança |
 |---|---|---|---|
-| Brasil | S.A. publica (Lei 6.404, arts. 289 e 294; até R$ 78 milhões de receita, pode ser eletrônica). Ltda. não, nem a de grande porte | STJ, REsp 1.824.891, 21/03/2023; DREI, ofício de 2022 | Alta |
-| Argentina | Sociedades por ações entregam ao registro (Lei 19.550, art. 67). A IGJ fornece cópia; notas antigas citam interesse legítimo | argentina.gob.ar | Média |
-| Bolívia | S.A. publica o relatório anual na Gaceta Electrónica em seis meses (Código de Comercio, art. 331; Lei 779) | SEPREC | Alta para S.A.; outros tipos não conferidos |
-| Chile | Só a S.A. aberta publica (Lei 18.046, art. 76) | CMF, texto da lei | Alta para S.A.; SpA e Ltda. não conferidas |
-| Colômbia | Depósito na Câmara de Comércio, com cópia paga, ou na Supersociedades (Lei 222, art. 41; Decreto 19 de 2012). SIIS aberto | Supersociedades, texto da lei | Alta |
-| México | Os acionistas podem pedir a publicação no sistema da Secretaría de Economía (LGSM, art. 177) | Compilação não oficial da lei | Média |
-| Paraguai | Não foi encontrada obrigação para quem não emite títulos | BCP, emissores | Baixa |
-| Peru | Obrigação das empresas de fora da bolsa derrubada em 2016 (Expediente 0009-2014-AI/TC) | Tribunal Constitucional | Alta |
-| Uruguai | Registro na AIN acima do limite de receita; arquivo público dos últimos três anos, pago: 65 UI (Lei 16.060, art. 97 bis; Decreto 156/016) | AIN, gub.uy | Alta |
+| Brasil | S.A. publica (Lei 6.404, art. 289); fechada com receita bruta de até R$ 78 milhões publica em meio eletrônico (art. 294). Ltda. não, nem a de grande porte | Planalto, texto lido; notícia do STJ sobre o REsp 1.824.891 | Alta |
+| Argentina | Sociedades por ações e Ltda. acima do limite do art. 299 enviam o balanço ao órgão de controle (Lei 19.550, art. 67). A IGJ confirma que vale para todas as sociedades por ações. A cópia é pedida pela plataforma TAD, com taxa; a página não exige interesse legítimo, e um guia antigo de terceiros exige | Cópia não oficial da lei; Resolução General 4/2025 no Boletín Oficial; página do serviço. A Resolução General 9/2026 mudou a entrega e não foi lida | Alta para a entrega; média para quem pode pedir |
+| Bolívia | S.A. publica o relatório anual na Gaceta Electrónica em seis meses (Código de Comercio, art. 331, redação da Lei 779). Sociedades e empresas unipessoais anexam balanço e resultados na renovação anual da matrícula | Lei 779 em cópia não oficial; nota do SEPREC de 16/12/2025; guia de trâmites de 2026. A Gaceta abre e tem a busca Memorias | Alta |
+| Chile | S.A. aberta publica no site e envia à CMF (Lei 18.046, art. 76). A fechada envia só aos acionistas que pedem (art. 75) | Cópia não oficial, texto lido. SpA e Ltda. não conferidas e fora do alerta | Alta |
+| Colômbia | Depósito na Câmara de Comércio, com cópia paga (Lei 222, art. 41). Quem entrega à Supersociedades fica dispensado (Decreto 19 de 2012, art. 150) | Art. 41 em cópia não oficial; art. 150 só em resumo de busca. O SIIS abre, sem uma consulta de empresa feita | Alta; média para a dispensa |
+| México | Os acionistas podem pedir a publicação no sistema da Secretaría de Economía (LGSM, art. 177, redação de 13/06/2014). Emissoras informam à comissão, à bolsa e ao público (disposições gerais, art. 33). Há duas bolsas, BMV e BIVA | Art. 177 em cópia não oficial; art. 33 lido em arquivo do governo | Alta |
+| Paraguai | A Lei 5.810 trata da oferta pública e dos emissores (arts. 1 e 4). Nas sociedades em geral, o balanço fica na sede, à disposição dos sócios (Lei 1.034, art. 88). O portal de dados tem uma seção de demonstrações financeiras | Leis em cópia não oficial, texto lido. O site do Banco Central recusa acesso automático: o portal só foi visto em resultados de busca e na imprensa | Média |
+| Peru | Obrigação das empresas não supervisionadas anulada em 2016 (Expediente 00009-2014-PI/TC). Busca feita sem achar norma que a tenha restabelecido | Nota do Tribunal Constitucional; a consulta da SMV abre | Alta |
+| Uruguai | Registro na AIN acima de 26.300.000 UI de receita, ou de 4.000.000 UI com 90% de fonte estrangeira (Lei 16.060, art. 97 bis; Decreto 156/016, art. 3). Arquivo público por três anos, 65 UI cada | Texto da lei no IMPO; perguntas frequentes da AIN; ficha do trâmite | Alta |
+
+Endereços testados em 02/01/2027: todos responderam, menos o do Paraguai (acesso automático recusado). O da Bolívia usado na 0.43.0 tinha saído do ar e foi trocado pelo da Gaceta. Na revisão, abrir cada endereço antes de trocar a data.
 
 ### Com arquivo gerado no repositório ou servidor (decidir antes)
 

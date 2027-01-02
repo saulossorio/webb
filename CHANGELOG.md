@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.43.1] - 2027-01-02
+
+### Corrigido
+- Divulgação de demonstrações: endereço da Bolívia, que estava fora do ar; dispensa de depósito na Colômbia; bolsas do México; regra das demais sociedades no Paraguai; origem do limite no Uruguai. No Peru, o endereço passa a ser o da consulta de demonstrações.
+
 ## [0.43.0] - 2027-01-02
 
 ### Adicionado

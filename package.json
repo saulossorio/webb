@@ -1,6 +1,6 @@
 {
   "name": "webb",
-  "version": "0.43.0",
+  "version": "0.43.1",
   "private": true,
   "description": "Webb: ferramentas para levantar dados de empresas, num único arquivo HTML.",
   "scripts": {
