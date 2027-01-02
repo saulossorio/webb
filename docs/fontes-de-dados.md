@@ -166,7 +166,20 @@ Outras pendências:
 - **Contratos federais por CNPJ:** só na API do Portal da Transparência (com chave) ou no Compras.gov.br (sem chave, sem CORS: precisa de servidor).
 - **Receita dos bancos (Banco Central, IF.data):** o serviço do Banco Central respondeu erro 500 em 05/12/2026; desde 07/12/2026 a tarefa semanal gera `dados/receitas-ifdata.json`. Se o serviço voltar a falhar, o arquivo fica como estava e a tarefa termina sem erro.
 - **Listas de CUIT, NIT, RUT, RFC e RUC:** hoje só um documento por vez; a lista existe só para CNPJ.
-- **Busca avançada em outros países:** feito na 0.42.0 (`PAISES`). Conferido em 01/01/2027: no Uruguai as demonstrações estão em `bvm.com.uy`, com “ingresos operativos netos”; no Paraguai, emissores em `bcp.gov.py`; na Bolívia, prospectos e emissores em `asfi.gob.bo`. Falta conferir numa demonstração real os termos da Argentina, do Chile, da Colômbia, do México e do Peru, que seguem as normas internacionais (IFRS).
+- **Busca avançada em outros países:** feito na 0.42.0 (`PAISES`); termos revistos na 0.42.1 com a contagem em demonstrações reais (02/01/2027, `pdftotext`):
+
+  | País | Receita na busca | Conferido em | Observação |
+  |---|---|---|---|
+  | Argentina | ingresos por ventas; ingresos de actividades ordinarias | Molinos, Loma Negra, INVAP, MAV | O balanço é "estado de situación financiera"; o relatório, "memoria y balance". A MAV não usa nenhum dos dois: sai pela busca das demonstrações |
+  | Bolívia | ventas netas; ingresos por ventas | SOBOCE, CRE; Cervecería Boliviana (trecho) | A CRE, cooperativa de energia, sai só pela busca das demonstrações |
+  | Chile | ingresos de actividades ordinarias; ingresos ordinarios | Cencosud, Sodimac, El Colorado | |
+  | Colômbia | ingresos de actividades ordinarias; ingresos operacionales | Juan Valdez, Idear, Grupo Argos, Metro de Medellín, Terminal de Transporte | |
+  | México | ventas netas; ingresos totales | Herdez; Bimbo e Chedraui em notícias | O relatório sai como "informe anual" ou "reporte anual". Só uma demonstração lida por inteiro |
+  | Paraguai | ventas netas; ingresos operativos | ANDE; Izaguirre Barrail (trecho) | Base pequena: poucas empresas publicam |
+  | Peru | ventas netas; ingresos de actividades ordinarias | Aceros Arequipa, Petroperú, Austral, Ferreycorp | |
+  | Uruguai | ingresos operativos; ingresos de actividades ordinarias | ANCAP; PAMER, Aluminios del Uruguay, Industria Sulfúrica (trechos) | Arquivos em `bvm.com.uy` |
+
+  "Estados financieros" aparece em todas as demonstrações lidas: é a segunda busca da lista, para quando o termo da receita for outro.
 - **LinkedIn (Pessoas).** Objetivo do dono do produto: colar o link de um perfil (primeiro profissionais, depois empresas) e o Webb trazer tudo o que der, organizado (contato, cargo atual ou último, empresa, data do último post, formação), **sem abrir o LinkedIn** e **para qualquer pessoa, em qualquer computador**. O que já foi visto em 05/12/2026:
   - Não há API oficial para perfis de terceiros.
   - A página pública do perfil, sem login, traz os dados em JSON-LD (schema.org Person e os posts com data): nome, foto, título, empresas atuais e anteriores com ano, formação com anos, local, idiomas, "Sobre", seguidores e posts recentes. Contato (e-mail, telefone) não vem sem login.

@@ -2,6 +2,11 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [0.42.1] - 2027-01-02
+
+### Mudado
+- Busca avançada: termos de receita, balanço e relatório anual de cada país revistos com demonstrações reais de empresas de lá.
+
 ## [0.42.0] - 2027-01-01
 
 ### Corrigido

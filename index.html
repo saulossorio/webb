@@ -4661,23 +4661,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { SEGMENTO
 
 <script id="motor">
 /* O motor do Webb, sem tela: países, dorks e leitura da ficha CNPJ. Roda também no Node (tests/). */
-const VERSAO_APP = '0.42.0';
+const VERSAO_APP = '0.42.1';
 const VERSAO_GRIN = typeof Grin !== 'undefined' ? Grin.version : ''; // a do bloco grin-js embutido (no Node, nos testes, não há Grin)
 
 // Cada país traz os termos, no idioma dele, e as fontes usados nas buscas. Um país novo é só uma entrada nova aqui.
 // termos.receita e termos.dfs: uma lista; os sinônimos entram juntos, com OR. regulador: onde as companhias abertas entregam;
-// bolsa: quando é ela que publica os arquivos (no Uruguai, as demonstrações saem com “ingresos operativos netos”, conferido em 01/01/2027).
+// bolsa: quando é ela que publica os arquivos. Termos conferidos em demonstrações reais em 02/01/2027 (docs/fontes-de-dados.md).
 // Formas societárias em espanhol: S.A., S.A.S., S.A.C., S.A.E.C.A., S.A.B. de C.V., S.R.L., SpA, Ltda. e por extenso
 const FORMAS_ES = /(?:^|[\s,])(?:SOCIEDAD\s+(?:AN[OÓ]NIMA|POR\s+ACCIONES|(?:COMERCIAL\s+)?DE\s+RESPONSABILIDAD\s+LIMITADA)(?:\s+(?:CERRADA|ABIERTA|EMISORA|SIMPLIFICADA|UNIPERSONAL|BURS[AÁ]TIL|DE\s+CAPITAL\s+(?:VARIABLE|ABIERTO)))*|S[\s.]{0,2}A(?:[\s.]{0,2}(?:E[\s.]{0,2}C[\s.]{0,2}A|P[\s.]{0,2}I(?:[\s.]{0,2}B)?|C[\s.]{0,2}I(?:[\s.]{0,2}F)?|A[\s.]{0,2}I|I[\s.]{0,2}C(?:[\s.]{0,2}F)?|[ABCESU]))?\.?(?:\s+DE\s+C[\s.]{0,2}V\.?)?|S\.?\s?DE\s+R[\s.]{0,2}L\.?(?:\s+DE\s+C[\s.]{0,2}V\.?)?|(?:E[\s.]{0,2}I|S)[\s.]{0,2}R[\s.]{0,2}L\.?|S\.?P\.?A\.?|LTDA\.?|LIMITADA)(?=\s|$|[,-])/gi;
-const termosES = (t) => ({ receita: ['ingresos de actividades ordinarias', 'ventas netas'], dfs: ['estados financieros'], balanco: 'estado de situación financiera', publicacao: 'memoria anual', noticia: ['facturación', 'ventas'], ...t });
+const termosES = (t) => ({ dfs: ['estados financieros'], balanco: 'estado de situación financiera', publicacao: ['memoria anual'], noticia: ['facturación', 'ventas'], ...t });
 const PAISES = {
-  AR: { nome: 'Argentina', formas: FORMAS_ES, tld: 'ar', termos: termosES({ dfs: ['estados financieros', 'estados contables'], balanco: 'estado de situación patrimonial', publicacao: 'memoria y balance' }), regulador: { rotulo: 'CNV', site: 'cnv.gov.ar' } },
-  BO: { nome: 'Bolívia', formas: FORMAS_ES, tld: 'bo', termos: termosES({ receita: ['ingresos por ventas', 'ventas netas'], balanco: 'balance general' }), regulador: { rotulo: 'ASFI', site: 'asfi.gob.bo' } },
-  CL: { nome: 'Chile', formas: FORMAS_ES, tld: 'cl', termos: termosES({ noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'CMF', site: 'cmfchile.cl' } },
-  CO: { nome: 'Colômbia', formas: FORMAS_ES, tld: 'co', termos: termosES({ receita: ['ingresos de actividades ordinarias', 'ingresos operacionales'], publicacao: 'informe de gestión', noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'Superfinanciera', site: 'superfinanciera.gov.co' } },
-  MX: { nome: 'México', formas: FORMAS_ES, tld: 'mx', termos: termosES({ receita: ['ingresos netos', 'ventas netas'], publicacao: 'informe anual', noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'BMV', site: 'bmv.com.mx' } },
-  PY: { nome: 'Paraguai', formas: FORMAS_ES, tld: 'py', termos: termosES({ receita: ['ingresos por ventas', 'ingresos operativos'], dfs: ['estados financieros', 'estados contables'], balanco: 'balance general' }), regulador: { rotulo: 'BCP', site: 'bcp.gov.py' } },
-  PE: { nome: 'Peru', formas: FORMAS_ES, tld: 'pe', termos: termosES({}), regulador: { rotulo: 'SMV', site: 'smv.gob.pe' } },
+  AR: { nome: 'Argentina', formas: FORMAS_ES, tld: 'ar', termos: termosES({ receita: ['ingresos por ventas', 'ingresos de actividades ordinarias'], dfs: ['estados financieros', 'estados contables'], publicacao: ['memoria y balance'] }), regulador: { rotulo: 'CNV', site: 'cnv.gov.ar' } },
+  BO: { nome: 'Bolívia', formas: FORMAS_ES, tld: 'bo', termos: termosES({ receita: ['ventas netas', 'ingresos por ventas'], balanco: 'balance general' }), regulador: { rotulo: 'ASFI', site: 'asfi.gob.bo' } },
+  CL: { nome: 'Chile', formas: FORMAS_ES, tld: 'cl', termos: termosES({ receita: ['ingresos de actividades ordinarias', 'ingresos ordinarios'], noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'CMF', site: 'cmfchile.cl' } },
+  CO: { nome: 'Colômbia', formas: FORMAS_ES, tld: 'co', termos: termosES({ receita: ['ingresos de actividades ordinarias', 'ingresos operacionales'], publicacao: ['informe de gestión'], noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'Superfinanciera', site: 'superfinanciera.gov.co' } },
+  MX: { nome: 'México', formas: FORMAS_ES, tld: 'mx', termos: termosES({ receita: ['ventas netas', 'ingresos totales'], publicacao: ['informe anual', 'reporte anual'], noticia: ['ingresos', 'ventas'] }), regulador: { rotulo: 'BMV', site: 'bmv.com.mx' } },
+  PY: { nome: 'Paraguai', formas: FORMAS_ES, tld: 'py', termos: termosES({ receita: ['ventas netas', 'ingresos operativos'], dfs: ['estados financieros', 'estados contables'], balanco: 'balance general' }), regulador: { rotulo: 'BCP', site: 'bcp.gov.py' } },
+  PE: { nome: 'Peru', formas: FORMAS_ES, tld: 'pe', termos: termosES({ receita: ['ventas netas', 'ingresos de actividades ordinarias'] }), regulador: { rotulo: 'SMV', site: 'smv.gob.pe' } },
   UY: { nome: 'Uruguai', formas: FORMAS_ES, tld: 'uy', termos: termosES({ receita: ['ingresos operativos', 'ingresos de actividades ordinarias'], dfs: ['estados financieros', 'estados contables'] }), regulador: { rotulo: 'BCU', site: 'bcu.gub.uy' }, bolsa: { rotulo: 'Bolsa de Valores de Montevideo', site: 'bvm.com.uy' } },
   BR: {
     nome: 'Brasil',
@@ -4792,7 +4792,7 @@ function montarDorks(e) {
     if (tipo === 'receita') add('release', 'Releases e notícias', 'Releases e notícias de resultado costumam citar a receita líquida.', juntar(N, aspas(T.release), termo, ano));
     return lista;
   }
-  add('publicacao', 'Relatório anual', `Páginas e arquivos com “${T.publicacao}”.`, juntar(N, aspas(T.publicacao), ano));
+  add('publicacao', 'Relatório anual', `Páginas e arquivos com ${T.publicacao.map((t) => `“${t}”`).join(' ou ')}.`, juntar(N, ou(T.publicacao), ano));
   if (tipo === 'receita') add('release', 'Notícias', `Notícias com ${T.noticia.map((t) => `“${t}”`).join(' ou ')}.`, juntar(N, ou(T.noticia), ano));
   add('pais', `Só em sites .${pais.tld}`, `Qualquer página do país com o nome da empresa, para separar de empresas com o mesmo nome.`, juntar(`site:${pais.tld}`, N, ano));
   return lista;
